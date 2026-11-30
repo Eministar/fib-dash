@@ -232,6 +232,7 @@ export function MenuBar() {
       </nav>
 
       <div className="ml-auto flex items-center gap-0.5">
+        <span className="os-classification mr-2 hidden xl:inline-flex" title="Verschlusssache – nur für den Dienstgebrauch">VS · NfD</span>
         {workspaceCount > 1 && (
           <span className="os-menubar-item os-mono hidden text-[11.5px] text-[color:var(--os-text-2)] sm:inline-flex" title="Aktive Arbeitsfläche">
             {activeWorkspace + 1}/{workspaceCount}

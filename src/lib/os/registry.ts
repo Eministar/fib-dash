@@ -110,6 +110,11 @@ function frame(def: Omit<OsAppDefinition, 'kind' | 'window' | 'multiInstance'> &
   return { kind: 'frame', window: STANDARD, multiInstance: true, ...def }
 }
 
+/** Eigenständig in FIB OS gebaute App – arbeitet direkt mit den API-Endpunkten. */
+function native(def: Omit<OsAppDefinition, 'kind' | 'window' | 'multiInstance'> & Partial<Pick<OsAppDefinition, 'window' | 'multiInstance'>>): OsAppDefinition {
+  return { kind: 'native', window: { ...WIDE, minWidth: 520 }, multiInstance: true, ...def }
+}
+
 export const SETTINGS_APP_ID = 'system-settings'
 export const VIEWER_APP_ID = 'viewer'
 
@@ -136,7 +141,7 @@ export const STATIC_APPS: OsAppDefinition[] = [
     id: 'notes', name: 'Notizen', description: 'Gemeinsame und persönliche Notizen.',
     icon: 'notes', tint: 'bronze', category: 'workspace', path: '/notes', permissions: ['notes:view'], window: COMPACT,
   }),
-  frame({
+  native({
     id: 'personnel', name: 'Personal', description: 'Personalakten, Dienstnummern, Ränge und Ausbildungen der Agents.',
     icon: 'agents', tint: 'navy', category: 'personnel', path: '/agents', permissions: ['agents:view'], window: WIDE,
     matchPaths: ['/agents', '/terminated-agents'], keywords: ['agents', 'personalverwaltung', 'dienstnummer', 'mitarbeiter'],
@@ -347,7 +352,6 @@ export function resolveAppForPath(target: string, apps: readonly OsAppDefinition
   const path = pathOnly(target)
   let best: { app: OsAppDefinition; length: number } | null = null
   for (const app of apps) {
-    if (app.kind !== 'frame') continue
     for (const prefix of appPaths(app)) {
       if (path === prefix || path.startsWith(`${prefix}/`)) {
         if (!best || prefix.length > best.length) best = { app, length: prefix.length }

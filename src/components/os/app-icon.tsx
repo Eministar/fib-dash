@@ -53,17 +53,21 @@ const ICONS: Record<Exclude<OsIconKey, `unit:${string}`>, LucideIcon> = {
 }
 
 /** Flächenfarbe und Symbolfarbe je Tint – gedämpft, ohne Verläufe. */
+/** Kräftige Big-Sur-Farben; das Licht macht der Verlauf in .os-app-icon. */
 export const TINTS: Record<OsTint, { bg: string; fg: string }> = {
-  graphite: { bg: '#2b2e34', fg: '#e6e8ec' },
-  navy: { bg: '#1c2a45', fg: '#b9cdf2' },
-  slate: { bg: '#27323d', fg: '#c3d2df' },
-  oxblood: { bg: '#3d1f24', fg: '#f0b9b5' },
-  olive: { bg: '#2c3224', fg: '#cfdbb0' },
-  bronze: { bg: '#3a2f1d', fg: '#ecd29b' },
-  steel: { bg: '#2a3542', fg: '#c9d6e4' },
-  plum: { bg: '#2f2338', fg: '#dcc4ea' },
-  teal: { bg: '#1c3333', fg: '#a9dcd4' },
+  graphite: { bg: '#4a4a52', fg: '#ffffff' },
+  navy: { bg: '#1d4fc4', fg: '#ffffff' },
+  slate: { bg: '#4f6378', fg: '#ffffff' },
+  oxblood: { bg: '#b3263a', fg: '#ffffff' },
+  olive: { bg: '#5f8a26', fg: '#ffffff' },
+  bronze: { bg: '#c98a14', fg: '#ffffff' },
+  steel: { bg: '#5b7a9c', fg: '#ffffff' },
+  plum: { bg: '#7d3dc4', fg: '#ffffff' },
+  teal: { bg: '#0f9a8f', fg: '#ffffff' },
 }
+
+/** Akten-Apps tragen einen manilafarbenen Reiter im Symbol. */
+const DOSSIER_APPS = new Set(['personnel', 'investigations', 'ordnungen', 'sanctions', 'terminations', 'quality', 'corruption', 'agreements'])
 
 function mix(hex: string, amount: number) {
   // Unit-Farben dunkel abmischen, damit beliebige Farben ruhig wirken.
@@ -77,18 +81,19 @@ function iconFor(key: OsIconKey): LucideIcon {
   return ICONS[key as keyof typeof ICONS] ?? FileText
 }
 
-export const AppIcon = memo(function AppIcon({ app, size = 48, className }: { app: Pick<OsAppDefinition, 'icon' | 'tint' | 'color' | 'name'>; size?: number; className?: string }) {
+export const AppIcon = memo(function AppIcon({ app, size = 48, className }: { app: Pick<OsAppDefinition, 'icon' | 'tint' | 'color' | 'name'> & { id?: string }; size?: number; className?: string }) {
   const Icon = iconFor(app.icon)
   const tint = TINTS[app.tint]
-  const bg = app.color ? mix(app.color, 0.42) : tint.bg
+  const bg = app.color ? mix(app.color, 0.85) : tint.bg
   const fg = app.color ? '#f2f2f2' : tint.fg
   return (
     <span
       className={`os-app-icon ${className ?? ''}`}
+      data-dossier={app.id && DOSSIER_APPS.has(app.id) && size >= 28 ? 'true' : undefined}
       style={{ width: size, height: size, ['--icon-bg' as string]: bg, ['--icon-fg' as string]: fg }}
       aria-hidden
     >
-      <Icon size={Math.round(size * 0.5)} strokeWidth={1.6} />
+      <Icon size={Math.round(size * 0.52)} strokeWidth={1.9} />
     </span>
   )
 })

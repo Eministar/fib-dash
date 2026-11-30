@@ -1,11 +1,10 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { Bell, ChevronLeft, Cloud, CloudOff, Layers, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 
-import { OS_CATEGORY_LABELS, OS_CATEGORY_ORDER, SETTINGS_APP_ID } from '@/lib/os/registry'
+import { OS_CATEGORY_LABELS, OS_CATEGORY_ORDER } from '@/lib/os/registry'
 
 import { AppIcon } from './app-icon'
 import { useOs, useOsState, usePrefs } from './core/os-context'
@@ -16,7 +15,8 @@ import { NotificationBanners, NotificationCenter } from './notification-center'
 import { Spotlight } from './spotlight'
 import { useResolvedTheme } from './core/theme'
 
-const SettingsApp = dynamic(() => import('./apps/settings-app').then((module) => module.SettingsApp), { ssr: false })
+import { NATIVE_APPS } from './apps/native-registry'
+import { WindowChromeProvider, type WindowChrome } from './kit/window-chrome'
 
 /** Am Telefon bleiben höchstens so viele Apps im Speicher – ältere schließen sich selbst. */
 const MAX_LIVE_APPS = 5
@@ -103,6 +103,22 @@ function MobileAppView({ id, visible }: { id: string; visible: boolean }) {
   if (!window) return null
   const app = appById(window.appId)
   if (!app) return null
+  const NativeApp = app.kind === 'native' ? NATIVE_APPS[app.id] : null
+  const noop = () => undefined
+  const chrome: WindowChrome = {
+    windowId: id,
+    focused: visible,
+    path: window.path,
+    props: window.props,
+    maximizable: false,
+    mode: 'fullscreen',
+    dragHandlers: { onPointerDown: noop, onDoubleClick: noop, onContextMenu: noop },
+    close: () => void wm.close(id),
+    minimize: () => wm.goHome(),
+    zoom: noop,
+    navigate: (path, title) => wm.reportLocation(id, path, title ?? window.title),
+    setDirty: (dirty) => wm.reportDirty(id, dirty),
+  }
 
   return (
     <section className="os-mobile-app" data-hidden={visible ? 'false' : 'true'} aria-hidden={!visible} inert={!visible || undefined} aria-label={app.name}>
@@ -119,7 +135,7 @@ function MobileAppView({ id, visible }: { id: string; visible: boolean }) {
       <div className="relative min-h-0 flex-1">
         {window.mounted && (app.kind === 'frame' && window.src
           ? <FrameHost windowId={id} src={window.src} reloadKey={window.reloadKey} title={app.name} invert={theme === 'light' && lightContent} interactive />
-          : app.id === SETTINGS_APP_ID ? <SettingsApp section={window.props?.section} /> : null)}
+          : NativeApp ? <WindowChromeProvider value={chrome}><NativeApp /></WindowChromeProvider> : null)}
       </div>
       {/* Wischen nach oben oder Tippen auf den Balken: zurück zum Startbildschirm. */}
       <div

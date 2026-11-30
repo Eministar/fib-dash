@@ -9,10 +9,10 @@ import { z } from 'zod'
 
 import { DEFAULT_DESKTOP_APPS, DEFAULT_DOCK_APPS } from './registry'
 
-export const WALLPAPERS = ['bureau', 'contour', 'grid', 'operation', 'dawn', 'graphite', 'custom'] as const
+export const WALLPAPERS = ['nightfall', 'bureau', 'contour', 'grid', 'operation', 'dawn', 'graphite', 'custom'] as const
 export type WallpaperId = (typeof WALLPAPERS)[number]
 
-export const ACCENTS = ['steel', 'blue', 'gold', 'green', 'red'] as const
+export const ACCENTS = ['gold', 'blue', 'steel', 'green', 'red'] as const
 export type AccentId = (typeof ACCENTS)[number]
 
 export const AUTO_LOCK_OPTIONS = [0, 5, 10, 15, 30, 60] as const
@@ -34,7 +34,7 @@ export const preferencesSchema = z.object({
   version: z.literal(1).catch(1),
   appearance: z.object({
     theme: z.enum(['auto', 'light', 'dark']).catch('dark'),
-    accent: z.enum(ACCENTS).catch('steel'),
+    accent: z.enum(ACCENTS).catch('gold'),
     reduceTransparency: z.boolean().catch(false),
     /** `system` folgt `prefers-reduced-motion`. */
     motion: z.enum(['system', 'reduced', 'full']).catch('system'),
@@ -42,7 +42,7 @@ export const preferencesSchema = z.object({
     lightAppContent: z.boolean().catch(true),
   }).catch(() => defaultPreferences().appearance),
   desktop: z.object({
-    wallpaper: z.enum(WALLPAPERS).catch('bureau'),
+    wallpaper: z.enum(WALLPAPERS).catch('nightfall'),
     customWallpaperUrl: customWallpaper.catch(''),
     iconSize: z.enum(['small', 'medium', 'large']).catch('medium'),
     icons: z.array(desktopIcon).max(80).catch([]),
@@ -81,9 +81,9 @@ export type OsPreferences = z.infer<typeof preferencesSchema>
 export function defaultPreferences(): OsPreferences {
   return {
     version: 1,
-    appearance: { theme: 'dark', accent: 'steel', reduceTransparency: false, motion: 'system', lightAppContent: true },
+    appearance: { theme: 'dark', accent: 'gold', reduceTransparency: false, motion: 'system', lightAppContent: true },
     desktop: {
-      wallpaper: 'bureau',
+      wallpaper: 'nightfall',
       customWallpaperUrl: '',
       iconSize: 'medium',
       icons: [],

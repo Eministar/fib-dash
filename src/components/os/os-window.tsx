@@ -1,7 +1,6 @@
 'use client'
 
-import dynamic from 'next/dynamic'
-import { ArrowLeft, ArrowRight, Copy, Maximize2, Minus, RotateCw, Square, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RotateCw } from 'lucide-react'
 import { memo, useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react'
 
 import {
@@ -21,18 +20,11 @@ import { useOs, useOsState, usePrefs } from './core/os-context'
 import type { OsWindow as OsWindowState } from './core/types'
 import { FrameHost } from './frame-host'
 import { openMenu, type MenuEntry } from './menu'
+import { NATIVE_APPS } from './apps/native-registry'
+import { TrafficLights, WindowChromeProvider, type WindowChrome } from './kit/window-chrome'
 
-const SettingsApp = dynamic(() => import('./apps/settings-app').then((module) => module.SettingsApp), {
-  ssr: false,
-  loading: () => <div className="os-frame-loading" aria-hidden />,
-})
 
 const EDGES: ResizeEdge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
-
-function pathLabel(path: string | null) {
-  if (!path) return ''
-  return decodeURIComponent(path.split(/[?#]/)[0]).replace(/^\//, '').replace(/\//g, ' › ')
-}
 
 export const OsWindow = memo(function OsWindow({ id, slot, onSnapPreview, invertContent }: {
   id: string
@@ -141,7 +133,7 @@ export const OsWindow = memo(function OsWindow({ id, slot, onSnapPreview, invert
   const startDrag = (event: ReactPointerEvent, kind: 'move' | 'resize', edge?: ResizeEdge) => {
     if (event.button !== 0 || slot) return
     if (kind === 'move' && window.mode === 'fullscreen') return
-    if ((event.target as Element).closest('button')) return
+    if ((event.target as Element).closest('button, input, select, textarea, a, [data-no-drag]')) return
     event.preventDefault()
     wm.focus(id)
     dragRef.current = {
@@ -156,7 +148,7 @@ export const OsWindow = memo(function OsWindow({ id, slot, onSnapPreview, invert
   }
 
   const onTitleDoubleClick = (event: React.MouseEvent) => {
-    if ((event.target as Element).closest('button')) return
+    if ((event.target as Element).closest('button, input, select, textarea, a, [data-no-drag]')) return
     if (titleDoubleClick === 'maximize' && app.window.maximizable) wm.toggleMaximize(id)
     else if (titleDoubleClick === 'minimize') wm.minimize(id)
   }
@@ -227,7 +219,26 @@ export const OsWindow = memo(function OsWindow({ id, slot, onSnapPreview, invert
   }
   const canResize = app.window.resizable && window.mode === 'normal' && !slot && device !== 'phone'
   const title = window.title || app.name
-  const subtitle = isFrame && title !== app.name ? app.name : ''
+  const NativeApp = isFrame ? null : NATIVE_APPS[app.id]
+
+  const chrome: WindowChrome = {
+    windowId: id,
+    focused,
+    path: window.path,
+    props: window.props,
+    maximizable: app.window.maximizable,
+    mode: window.mode,
+    dragHandlers: {
+      onPointerDown: (event) => startDrag(event, 'move'),
+      onDoubleClick: onTitleDoubleClick,
+      onContextMenu: onTitleContextMenu,
+    },
+    close: () => void wm.close(id),
+    minimize: () => wm.minimize(id),
+    zoom: () => (window.mode === 'fullscreen' ? wm.toggleFullscreen(id) : wm.toggleMaximize(id)),
+    navigate: (path, nextTitle) => wm.reportLocation(id, path, nextTitle ?? window.title),
+    setDirty: (dirty) => wm.reportDirty(id, dirty),
+  }
 
   return (
     <div
@@ -256,63 +267,47 @@ export const OsWindow = memo(function OsWindow({ id, slot, onSnapPreview, invert
       }}
       onPointerDownCapture={() => { if (!slot && !focused) wm.focus(id) }}
     >
-      <div
-        className="os-titlebar"
-        onPointerDown={(event) => startDrag(event, 'move')}
-        onDoubleClick={onTitleDoubleClick}
-        onContextMenu={onTitleContextMenu}
-      >
-        <AppIcon app={app} size={18} />
-        <div className="os-titlebar-title">
-          <strong>{title}</strong>
-          {subtitle && <span>{subtitle}</span>}
-          {!subtitle && isFrame && window.path && <span>{pathLabel(window.path)}</span>}
-        </div>
-        {window.dirty && <span className="os-dirty-dot" title="Ungespeicherte Eingaben" aria-label="Ungespeicherte Eingaben" />}
-        {isFrame && device !== 'phone' && (
-          <div className="flex items-center" aria-label="Navigation">
-            <button type="button" className="os-tb-button" aria-label="Zurück" title="Zurück" onClick={() => wm.back(id)}><ArrowLeft size={15} /></button>
-            <button type="button" className="os-tb-button" aria-label="Vorwärts" title="Vorwärts" onClick={() => wm.forward(id)}><ArrowRight size={15} /></button>
-            <button type="button" className="os-tb-button" aria-label="Neu laden" title="Neu laden" onClick={() => wm.reload(id)}><RotateCw size={14} /></button>
+      <WindowChromeProvider value={chrome}>
+        {isFrame && (
+          <div className="os-titlebar" onPointerDown={(event) => startDrag(event, 'move')} onDoubleClick={onTitleDoubleClick} onContextMenu={onTitleContextMenu}>
+            <div className="flex items-center gap-3">
+              <TrafficLights chrome={chrome} />
+              {device !== 'phone' && (
+                <div className="flex items-center" aria-label="Navigation">
+                  <button type="button" className="os-tb-button" aria-label="Zurück" title="Zurück" onClick={() => wm.back(id)}><ChevronLeft size={17} /></button>
+                  <button type="button" className="os-tb-button" aria-label="Vorwärts" title="Vorwärts" onClick={() => wm.forward(id)}><ChevronRight size={17} /></button>
+                </div>
+              )}
+            </div>
+            <div className="os-titlebar-title">
+              <AppIcon app={app} size={16} />
+              <strong>{title}</strong>
+              {title !== app.name && <span>— {app.name}</span>}
+              {window.dirty && <span className="os-dirty-dot" title="Ungespeicherte Eingaben" aria-label="Ungespeicherte Eingaben" />}
+            </div>
+            <div className="flex items-center justify-end gap-0.5">
+              <button type="button" className="os-tb-button" aria-label="Neu laden" title="Neu laden" onClick={() => wm.reload(id)}><RotateCw size={14} /></button>
+            </div>
           </div>
         )}
-        <span className="mx-1 h-4 w-px bg-[color:var(--os-hairline-strong)]" aria-hidden />
-        <div className="flex items-center gap-0.5">
-          <button type="button" className="os-tb-button" aria-label="Minimieren" title={`Minimieren (${shortcutLabel('minimizeWindow', mac)})`} onClick={() => wm.minimize(id)}>
-            <Minus size={15} />
-          </button>
-          {app.window.maximizable && (
-            <button
-              type="button"
-              className="os-tb-button"
-              aria-label={window.mode === 'maximized' ? 'Verkleinern' : 'Maximieren'}
-              title={`${window.mode === 'maximized' ? 'Verkleinern' : 'Maximieren'} (${shortcutLabel('toggleMaximize', mac)}) – Rechtsklick für Anordnen`}
-              onClick={() => (window.mode === 'fullscreen' ? wm.toggleFullscreen(id) : wm.toggleMaximize(id))}
-              onContextMenu={onTitleContextMenu}
-            >
-              {window.mode === 'fullscreen' ? <Maximize2 size={13} /> : window.mode === 'maximized' ? <Copy size={13} /> : <Square size={12} />}
-            </button>
-          )}
-          <button type="button" className="os-tb-button" data-role="close" aria-label="Schließen" title={`Schließen (${shortcutLabel('closeWindow', mac)})`} onClick={() => void wm.close(id)}>
-            <X size={15} />
-          </button>
-        </div>
-      </div>
 
-      <div className="os-window-body">
-        {window.mounted && (isFrame && window.src ? (
-          <FrameHost
-            windowId={id}
-            src={window.src}
-            reloadKey={window.reloadKey}
-            title={`${app.name}: ${title}`}
-            invert={invertContent}
-            interactive={!interacting && !slot}
-          />
-        ) : app.id === 'system-settings' ? (
-          <SettingsApp section={window.props?.section} />
-        ) : null)}
-      </div>
+        <div className="os-window-body">
+          {window.mounted && (isFrame && window.src ? (
+            <FrameHost
+              windowId={id}
+              src={window.src}
+              reloadKey={window.reloadKey}
+              title={`${app.name}: ${title}`}
+              invert={invertContent}
+              interactive={!interacting && !slot}
+            />
+          ) : NativeApp ? (
+            <div className="absolute inset-0" style={{ pointerEvents: interacting ? 'none' : undefined }}>
+              <NativeApp />
+            </div>
+          ) : null)}
+        </div>
+      </WindowChromeProvider>
 
       {canResize && EDGES.map((edge) => (
         <div key={edge} className="os-resize" data-edge={edge} onPointerDown={(event) => startDrag(event, 'resize', edge)} aria-hidden />

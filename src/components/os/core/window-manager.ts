@@ -220,7 +220,8 @@ export class WindowManager {
         id,
         appId: app.id,
         title: app.name,
-        path: src,
+        // Native Apps steuern ihre Ansicht über den Pfad (Deep Links, Wiederherstellung).
+        path: src ?? path ?? app.path ?? null,
         src,
         reloadKey: 0,
         bounds,
@@ -533,6 +534,11 @@ export class WindowManager {
 
   navigate(id: string, path: string) {
     if (!isSafeInternalPath(path)) return
+    const window = this.state.windows[id]
+    if (window && this.app(window.appId)?.kind === 'native') {
+      this.patch(id, () => ({ path }))
+      return
+    }
     const api = this.frameApi(id)
     if (api) {
       api.navigate(path)

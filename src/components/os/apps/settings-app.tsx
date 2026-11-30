@@ -12,6 +12,8 @@ import { ACCENTS, AUTO_LOCK_OPTIONS, DOCK_SIZE, MAX_WORKSPACES, defaultPreferenc
 import { SHORTCUTS, shortcutKeys } from '@/lib/os/shortcuts'
 
 import { AppIcon } from '../app-icon'
+import { AppShell, ToolbarTitle } from '../kit/ui'
+import { useWindowChrome } from '../kit/window-chrome'
 import { useOs, usePrefs, usePrefsSync } from '../core/os-context'
 import { WALLPAPER_DEFS } from '../wallpapers'
 import { SETTINGS_SECTIONS, type SettingsSectionId } from './settings-sections'
@@ -32,9 +34,9 @@ const ICONS: Record<SettingsSectionId, LucideIcon> = {
 }
 
 const ACCENT_SWATCH: Record<(typeof ACCENTS)[number], { color: string; label: string }> = {
+  gold: { color: '#c9a24a', label: 'Bureau-Gold' },
   steel: { color: '#7d93ab', label: 'Stahl' },
   blue: { color: '#4f8cf7', label: 'Blau' },
-  gold: { color: '#b8973f', label: 'Gold' },
   green: { color: '#48a079', label: 'Grün' },
   red: { color: '#c25e58', label: 'Rot' },
 }
@@ -87,32 +89,34 @@ export function SettingsApp({ section: requested }: { section?: string }) {
   }, [requested])
 
   const current = SETTINGS_SECTIONS.find((item) => item.id === section)!
+  const sidebar = (
+    <ul className="space-y-px pt-1" aria-label="Bereiche">
+      {SETTINGS_SECTIONS.map((item) => {
+        const Icon = ICONS[item.id]
+        const active = item.id === section
+        return (
+          <li key={item.id}>
+            <button
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => setSection(item.id)}
+              className="flex h-[30px] w-full items-center gap-2.5 rounded-[6px] px-2 text-left text-[13px]"
+              style={{ background: active ? 'var(--os-accent-strong)' : undefined, color: active ? 'var(--os-accent-ink)' : undefined }}
+            >
+              {/* Farbige Symbolkacheln wie in den macOS-Systemeinstellungen. */}
+              <span className="flex h-[20px] w-[20px] flex-none items-center justify-center rounded-[5px] text-white shadow-[inset_0_0.5px_0_rgba(255,255,255,0.3)]" style={{ background: SECTION_COLORS[item.id] }} aria-hidden>
+                <Icon size={12} strokeWidth={2.2} />
+              </span>
+              {item.label}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
   return (
-    <div className="flex h-full bg-[color:var(--os-sunken)] text-[color:var(--os-text)]" style={{ userSelect: 'text' }}>
-      <nav className="w-[210px] flex-none overflow-y-auto border-r border-[color:var(--os-hairline)] bg-[color:var(--os-surface-solid)] p-2" aria-label="Bereiche">
-        <ul className="space-y-0.5">
-          {SETTINGS_SECTIONS.map((item) => {
-            const Icon = ICONS[item.id]
-            const active = item.id === section
-            return (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => setSection(item.id)}
-                  className="flex w-full items-center gap-2.5 rounded-[7px] px-2.5 py-1.5 text-left text-[13px]"
-                  style={{ background: active ? 'var(--os-accent-strong)' : undefined, color: active ? 'var(--os-accent-ink)' : undefined }}
-                >
-                  <Icon size={15} strokeWidth={1.8} aria-hidden />
-                  {item.label}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
-      <main className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
-        <h2 className="mb-4 text-[19px] font-semibold tracking-[-0.01em]">{current.label}</h2>
+    <AppShell sidebar={sidebar} sidebarWidth={230} toolbar={<ToolbarTitle title={current.label} />}>
+      <div className="mx-auto max-w-[640px] px-6 py-5" style={{ userSelect: 'text' }}>
         {section === 'general' && <GeneralSection />}
         {section === 'appearance' && <AppearanceSection />}
         {section === 'desktop' && <DesktopSection />}
@@ -125,9 +129,30 @@ export function SettingsApp({ section: requested }: { section?: string }) {
         {section === 'security' && <SecuritySection />}
         {section === 'privacy' && <PrivacySection />}
         {section === 'about' && <AboutSection />}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   )
+}
+
+/** Fenster-Einstieg: der gewünschte Bereich kommt aus den Startparametern des Fensters. */
+export function SettingsWindow() {
+  const chrome = useWindowChrome()
+  return <SettingsApp section={chrome.props?.section} />
+}
+
+const SECTION_COLORS: Record<SettingsSectionId, string> = {
+  general: '#8e8e93',
+  appearance: '#1c1c1e',
+  desktop: '#30b0c7',
+  dock: '#1c1c1e',
+  windows: '#5e5ce6',
+  notifications: '#ff3b30',
+  keyboard: '#8e8e93',
+  accessibility: '#0a84ff',
+  account: '#b8923a',
+  security: '#34c759',
+  privacy: '#0a84ff',
+  about: '#8e8e93',
 }
 
 function usePatch() {

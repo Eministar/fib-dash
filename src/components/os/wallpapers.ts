@@ -14,6 +14,12 @@ export interface WallpaperDef {
 
 export const WALLPAPER_DEFS: WallpaperDef[] = [
   {
+    id: 'nightfall',
+    name: 'Los Santos bei Nacht',
+    tone: 'dark',
+    style: () => ({ backgroundColor: '#0b0d1e', backgroundImage: 'url(/os/wallpapers/los-santos.svg)' }),
+  },
+  {
     id: 'bureau',
     name: 'Bureau',
     tone: 'dark',
