@@ -23,7 +23,7 @@ function databaseDouble(failTable = '', occupiedTable = '') {
       const table = sql.match(/(?:FROM|COLUMNS FROM) `([^`]+)`/)?.[1]
       if (sql.startsWith('SHOW COLUMNS')) {
         const model = models.find((model) => model.dbName === 'bot_' + table)!
-        return model.fields.map((field) => ({ Field: field.dbName ?? field.name }))
+        return model.fields.map((field, index) => ({ Field: field.dbName ?? field.name, Key: index === 0 ? 'PRI' : '' }))
       }
       if (sql.startsWith('SELECT COUNT')) return [{ n: BigInt(table === occupiedTable ? 1 : (written.get(table ?? 'bot_config') ?? []).length) }]
       if (source && sql.startsWith('SELECT ')) return table === 'welcome_settings' && values[0] === 0 ? [sample] : []

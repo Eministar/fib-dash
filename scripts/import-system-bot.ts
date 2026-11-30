@@ -76,8 +76,9 @@ export async function importSystemBot(args: string[], environment: Record<string
       const fields = model.fields.filter((field) => field.kind === 'scalar')
       for (const field of fields) if (!columnNames.has(field.dbName ?? field.name)) throw new Error(`${oldTable}.${field.dbName ?? field.name} fehlt. Zuerst die letzte Java-Bot-Datenbankmigration ausführen.`)
       const columns = fields.map((field) => quote(field.dbName ?? field.name)).join(', ')
-      const primary = fields.filter((field) => field.isId).map((field) => field.name)
-      const order = (model.primaryKey?.fields ?? primary).map((name) => quote(fields.find((field) => field.name === name)!.dbName ?? name)).join(', ')
+      const primary = sourceColumns.filter((column: { Key: string }) => column.Key === 'PRI').map((column: { Field: string }) => column.Field as string)
+      if (!primary.length) throw new Error(`${oldTable}: Kein Primärschlüssel gefunden; stabiler Import nicht möglich.`)
+      const order = primary.map(quote).join(', ')
       let count = 0
       for (;;) {
         const rows = await source.query(`SELECT ${columns} FROM ${quote(oldTable)} ORDER BY ${order} LIMIT 250 OFFSET ?`, [count])
