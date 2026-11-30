@@ -6,6 +6,8 @@
     "node": "22.x"
   },
   "scripts": {
+    "bot:import": "tsx scripts/import-system-bot.ts",
+    "bot:setup-db": "tsx scripts/import-system-bot.ts --prepare-schema",
     "postinstall": "prisma generate",
     "dev": "next dev",
     "build": "prisma generate && next build",
@@ -61,6 +63,7 @@
     "framer-motion": "^12.38.0",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.9.0",
+    "mariadb": "^3.4.5",
     "next": "16.2.4",
     "react": "19.2.5",
     "react-day-picker": "^9.14.0",

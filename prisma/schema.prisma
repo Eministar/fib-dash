@@ -3162,3 +3162,394 @@ enum KummerkastenStatus {
   IN_PROGRESS
   DONE
 }
+
+// ---------------------------------------------------------------------------
+// System-Bot (ehemals Java-Bot „FIB-NeroV-System“). Die Tabellen entsprechen
+// 1:1 der alten Bot-Datenbank; nur die Zeitstempel sind echte DATETIME-Spalten
+// statt ISO-Strings. Import: scripts/import-system-bot.ts
+// ---------------------------------------------------------------------------
+
+/// Ersetzt die config.properties des Java-Bots (Schlüssel wie dort, z. B. `permissions.admin-role-ids`).
+model BotConfigEntry {
+  key       String   @id @db.VarChar(120)
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+
+  @@map("bot_config")
+}
+
+model BotWelcomeSettings {
+  guildId   String   @id @map("guild_id") @db.VarChar(32)
+  enabled   Boolean  @default(true)
+  channelId String?  @map("channel_id") @db.VarChar(32)
+  updatedAt DateTime @map("updated_at")
+
+  @@map("bot_welcome_settings")
+}
+
+model BotWelcomeEvent {
+  id               BigInt   @id @default(autoincrement())
+  guildId          String   @map("guild_id") @db.VarChar(32)
+  userId           String   @map("user_id") @db.VarChar(32)
+  userTag          String   @map("user_tag") @db.VarChar(128)
+  accountCreatedAt DateTime @map("account_created_at")
+  memberCount      Int      @map("member_count")
+  sentChannelId    String   @map("sent_channel_id") @db.VarChar(32)
+  sentMessageId    String?  @map("sent_message_id") @db.VarChar(32)
+  createdAt        DateTime @map("created_at")
+
+  @@index([guildId, userId])
+  @@map("bot_welcome_events")
+}
+
+model BotAdminLogSettings {
+  guildId         String   @id @map("guild_id") @db.VarChar(32)
+  enabled         Boolean  @default(false)
+  logChannelId    String?  @map("log_channel_id") @db.VarChar(32)
+  generalThreadId String?  @map("general_thread_id") @db.VarChar(32)
+  roleThreadId    String?  @map("role_thread_id") @db.VarChar(32)
+  memberThreadId  String?  @map("member_thread_id") @db.VarChar(32)
+  channelThreadId String?  @map("channel_thread_id") @db.VarChar(32)
+  messageThreadId String?  @map("message_thread_id") @db.VarChar(32)
+  updatedAt       DateTime @map("updated_at")
+
+  @@map("bot_admin_log_settings")
+}
+
+model BotTicketSettings {
+  guildId                     String   @id @map("guild_id") @db.VarChar(32)
+  enabled                     Boolean  @default(true)
+  panelChannelId              String?  @map("panel_channel_id") @db.VarChar(32)
+  panelMessageId              String?  @map("panel_message_id") @db.VarChar(32)
+  panelTitle                  String   @map("panel_title") @db.Text
+  panelDescription            String   @map("panel_description") @db.Text
+  ticketParentChannelId       String?  @map("ticket_parent_channel_id") @db.VarChar(32)
+  closedTicketParentChannelId String?  @map("closed_ticket_parent_channel_id") @db.VarChar(32)
+  logChannelId                String?  @map("log_channel_id") @db.VarChar(32)
+  transcriptChannelId         String?  @map("transcript_channel_id") @db.VarChar(32)
+  updatedAt                   DateTime @map("updated_at")
+
+  @@map("bot_ticket_settings")
+}
+
+model BotApplicationSettings {
+  guildId          String   @id @map("guild_id") @db.VarChar(32)
+  enabled          Boolean  @default(true)
+  panelChannelId   String?  @map("panel_channel_id") @db.VarChar(32)
+  panelMessageId   String?  @map("panel_message_id") @db.VarChar(32)
+  panelTitle       String   @map("panel_title") @db.Text
+  panelDescription String   @map("panel_description") @db.Text
+  updatedAt        DateTime @map("updated_at")
+
+  @@map("bot_application_settings")
+}
+
+model BotApplicationUnit {
+  guildId         String   @map("guild_id") @db.VarChar(32)
+  unitKey         String   @map("unit_key") @db.VarChar(64)
+  name            String   @db.Text
+  description     String   @db.Text
+  enabled         Boolean  @default(true)
+  status          String?  @db.VarChar(32)
+  displayCategory String?  @map("display_category") @db.Text
+  displayPosition Int      @default(100) @map("display_position")
+  managerRoleIds  String?  @map("manager_role_ids") @db.Text
+  managerUserIds  String?  @map("manager_user_ids") @db.Text
+  updatedAt       DateTime @map("updated_at")
+
+  @@id([guildId, unitKey])
+  @@map("bot_application_units")
+}
+
+model BotGhostPingSettings {
+  guildId      String   @id @map("guild_id") @db.VarChar(32)
+  enabled      Boolean  @default(true)
+  logChannelId String?  @map("log_channel_id") @db.VarChar(32)
+  updatedAt    DateTime @map("updated_at")
+
+  @@map("bot_ghost_ping_settings")
+}
+
+model BotAutoBanSettings {
+  guildId        String   @id @map("guild_id") @db.VarChar(32)
+  enabled        Boolean  @default(false)
+  channelId      String?  @map("channel_id") @db.VarChar(32)
+  panelMessageId String?  @map("panel_message_id") @db.VarChar(32)
+  banCount       Int      @default(0) @map("ban_count")
+  bypassRoleIds  String?  @map("bypass_role_ids") @db.Text
+  bypassUserIds  String?  @map("bypass_user_ids") @db.Text
+  updatedAt      DateTime @map("updated_at")
+
+  @@map("bot_auto_ban_settings")
+}
+
+model BotAutoModSettings {
+  guildId                 String   @id @map("guild_id") @db.VarChar(32)
+  enabled                 Boolean  @default(false)
+  logChannelId            String?  @map("log_channel_id") @db.VarChar(32)
+  slurEnabled             Boolean  @default(true) @map("slur_enabled")
+  slurTimeoutMinutes      Int      @default(20160) @map("slur_timeout_minutes")
+  insultEnabled           Boolean  @default(true) @map("insult_enabled")
+  insultTimeoutMinutes    Int      @default(60) @map("insult_timeout_minutes")
+  customWords             String?  @map("custom_words") @db.Text
+  customTimeoutMinutes    Int      @default(1440) @map("custom_timeout_minutes")
+  whitelistWords          String?  @map("whitelist_words") @db.Text
+  spamEnabled             Boolean  @default(true) @map("spam_enabled")
+  spamMessageLimit        Int      @default(6) @map("spam_message_limit")
+  spamWindowSeconds       Int      @default(8) @map("spam_window_seconds")
+  spamTimeoutMinutes      Int      @default(10) @map("spam_timeout_minutes")
+  duplicateEnabled        Boolean  @default(true) @map("duplicate_enabled")
+  duplicateLimit          Int      @default(4) @map("duplicate_limit")
+  duplicateTimeoutMinutes Int      @default(15) @map("duplicate_timeout_minutes")
+  mentionEnabled          Boolean  @default(true) @map("mention_enabled")
+  mentionLimit            Int      @default(6) @map("mention_limit")
+  mentionTimeoutMinutes   Int      @default(30) @map("mention_timeout_minutes")
+  inviteEnabled           Boolean  @default(true) @map("invite_enabled")
+  inviteTimeoutMinutes    Int      @default(0) @map("invite_timeout_minutes")
+  exemptRoleIds           String?  @map("exempt_role_ids") @db.Text
+  exemptChannelIds        String?  @map("exempt_channel_ids") @db.Text
+  violationCount          Int      @default(0) @map("violation_count")
+  updatedAt               DateTime @map("updated_at")
+
+  @@map("bot_automod_settings")
+}
+
+model BotJoinRoleSettings {
+  guildId   String   @id @map("guild_id") @db.VarChar(32)
+  enabled   Boolean  @default(false)
+  roleIds   String?  @map("role_ids") @db.Text
+  updatedAt DateTime @map("updated_at")
+
+  @@map("bot_join_role_settings")
+}
+
+
+
+model BotStickySettings {
+  guildId         String   @id @map("guild_id") @db.VarChar(32)
+  enabled         Boolean  @default(false)
+  channelId       String?  @map("channel_id") @db.VarChar(32)
+  messageId       String?  @map("message_id") @db.VarChar(32)
+  templateText    String   @map("template_text") @db.Text
+  approverRoleIds String?  @map("approver_role_ids") @db.Text
+  updatedAt       DateTime @map("updated_at")
+
+  @@map("bot_sticky_settings")
+}
+
+
+model BotFeedbackSettings {
+  guildId   String   @id @map("guild_id") @db.VarChar(32)
+  enabled   Boolean  @default(false)
+  channelId String?  @map("channel_id") @db.VarChar(32)
+  messageId String?  @map("message_id") @db.VarChar(32)
+  updatedAt DateTime @map("updated_at")
+
+  @@map("bot_feedback_settings")
+}
+
+model BotTicketCategorySettings {
+  guildId         String   @map("guild_id") @db.VarChar(32)
+  categoryKey     String   @map("category_key") @db.VarChar(64)
+  enabled         Boolean  @default(true)
+  viewerRoleIds   String?  @map("viewer_role_ids") @db.Text
+  viewerUserIds   String?  @map("viewer_user_ids") @db.Text
+  parentChannelId String?  @map("parent_channel_id") @db.VarChar(32)
+  autoSnippetKey  String?  @map("auto_snippet_key") @db.VarChar(64)
+  updatedAt       DateTime @map("updated_at")
+
+  @@id([guildId, categoryKey])
+  @@map("bot_ticket_category_settings")
+}
+
+model BotTicketChannel {
+  channelId       String    @id @map("channel_id") @db.VarChar(32)
+  guildId         String    @map("guild_id") @db.VarChar(32)
+  ownerId         String    @map("owner_id") @db.VarChar(32)
+  categoryKey     String    @map("category_key") @db.VarChar(64)
+  subject         String    @db.Text
+  status          String    @db.VarChar(16)
+  createdAt       DateTime  @map("created_at")
+  closedAt        DateTime? @map("closed_at")
+  closedById      String?   @map("closed_by_id") @db.VarChar(32)
+  closeReason     String?   @map("close_reason") @db.Text
+  firstResponseAt DateTime? @map("first_response_at")
+  claimedById     String    @default("") @map("claimed_by_id") @db.VarChar(32)
+  claimSuffix     String    @default("") @map("claim_suffix") @db.VarChar(100)
+
+  @@index([guildId, ownerId, categoryKey, status])
+  @@map("bot_ticket_channels")
+}
+
+model BotTicketParticipant {
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  channelId String   @map("channel_id") @db.VarChar(32)
+  userId    String   @map("user_id") @db.VarChar(32)
+  addedById String   @map("added_by_id") @db.VarChar(32)
+  createdAt DateTime @map("created_at")
+
+  @@id([channelId, userId])
+  @@map("bot_ticket_participants")
+}
+
+model BotTicketSnippet {
+  guildId     String   @map("guild_id") @db.VarChar(32)
+  snippetKey  String   @map("snippet_key") @db.VarChar(64)
+  title       String   @db.Text
+  body        String   @db.Text
+  categoryKey String?  @map("category_key") @db.VarChar(64)
+  createdById String?  @map("created_by_id") @db.VarChar(32)
+  updatedAt   DateTime @map("updated_at")
+
+  @@id([guildId, snippetKey])
+  @@map("bot_ticket_snippets")
+}
+
+model BotMemberList {
+  guildId   String   @map("guild_id") @db.VarChar(32)
+  listKey   String   @map("list_key") @db.VarChar(64)
+  title     String   @db.Text
+  channelId String?  @map("channel_id") @db.VarChar(32)
+  messageId String?  @map("message_id") @db.VarChar(32)
+  roleIds   String?  @map("role_ids") @db.Text
+  updatedAt DateTime @map("updated_at")
+
+  @@id([guildId, listKey])
+  @@map("bot_member_lists")
+}
+
+model BotPoll {
+  pollId         String    @id @map("poll_id") @db.VarChar(64)
+  guildId        String    @map("guild_id") @db.VarChar(32)
+  channelId      String    @map("channel_id") @db.VarChar(32)
+  messageId      String?   @map("message_id") @db.VarChar(32)
+  question       String    @db.Text
+  creatorId      String    @map("creator_id") @db.VarChar(32)
+  allowedRoleIds String?   @map("allowed_role_ids") @db.Text
+  anonymous      Boolean   @default(false)
+  multiChoice    Boolean   @default(false) @map("multi_choice")
+  status         String    @db.VarChar(16)
+  createdAt      DateTime  @map("created_at")
+  closesAt       DateTime  @map("closes_at")
+  closedAt       DateTime? @map("closed_at")
+  updatedAt      DateTime  @map("updated_at")
+
+  @@index([guildId, status])
+  @@map("bot_polls")
+}
+
+model BotPollOption {
+  pollId      String @map("poll_id") @db.VarChar(64)
+  optionIndex Int    @map("option_index")
+  label       String @db.Text
+
+  @@id([pollId, optionIndex])
+  @@map("bot_poll_options")
+}
+
+model BotPollVote {
+  pollId      String   @map("poll_id") @db.VarChar(64)
+  userId      String   @map("user_id") @db.VarChar(32)
+  optionIndex Int      @map("option_index")
+  createdAt   DateTime @map("created_at")
+
+  @@id([pollId, userId, optionIndex])
+  @@map("bot_poll_votes")
+}
+
+model BotFaqEntry {
+  guildId     String   @map("guild_id") @db.VarChar(32)
+  faqKey      String   @map("faq_key") @db.VarChar(64)
+  title       String   @db.Text
+  keywords    String   @db.Text
+  answer      String   @db.Text
+  enabled     Boolean  @default(true)
+  createdById String?  @map("created_by_id") @db.VarChar(32)
+  updatedAt   DateTime @map("updated_at")
+
+  @@id([guildId, faqKey])
+  @@map("bot_faq_entries")
+}
+
+model BotGiveaway {
+  giveawayId      String    @id @map("giveaway_id") @db.VarChar(64)
+  guildId         String    @map("guild_id") @db.VarChar(32)
+  channelId       String    @map("channel_id") @db.VarChar(32)
+  messageId       String?   @map("message_id") @db.VarChar(32)
+  prize           String    @db.Text
+  hostId          String    @map("host_id") @db.VarChar(32)
+  winnerCount     Int       @default(1) @map("winner_count")
+  requiredRoleIds String?   @map("required_role_ids") @db.Text
+  status          String    @db.VarChar(16)
+  createdAt       DateTime  @map("created_at")
+  endsAt          DateTime  @map("ends_at")
+  endedAt         DateTime? @map("ended_at")
+  winnerIds       String?   @map("winner_ids") @db.Text
+  updatedAt       DateTime  @map("updated_at")
+
+  @@index([guildId, status])
+  @@map("bot_giveaways")
+}
+
+model BotGiveawayEntry {
+  giveawayId String   @map("giveaway_id") @db.VarChar(64)
+  userId     String   @map("user_id") @db.VarChar(32)
+  createdAt  DateTime @map("created_at")
+
+  @@id([giveawayId, userId])
+  @@map("bot_giveaway_entries")
+}
+
+model BotActivityCheck {
+  checkId     String    @id @map("check_id") @db.VarChar(64)
+  guildId     String    @map("guild_id") @db.VarChar(32)
+  channelId   String    @map("channel_id") @db.VarChar(32)
+  messageId   String?   @map("message_id") @db.VarChar(32)
+  title       String    @db.Text
+  roleId      String    @map("role_id") @db.VarChar(32)
+  startedById String    @map("started_by_id") @db.VarChar(32)
+  status      String    @db.VarChar(16)
+  createdAt   DateTime  @map("created_at")
+  endsAt      DateTime  @map("ends_at")
+  endedAt     DateTime? @map("ended_at")
+  updatedAt   DateTime  @map("updated_at")
+
+  @@index([guildId, status])
+  @@map("bot_activity_checks")
+}
+
+model BotActivityCheckEntry {
+  checkId   String   @map("check_id") @db.VarChar(64)
+  userId    String   @map("user_id") @db.VarChar(32)
+  createdAt DateTime @map("created_at")
+
+  @@id([checkId, userId])
+  @@map("bot_activity_check_entries")
+}
+
+model BotLawBook {
+  guildId      String @map("guild_id") @db.VarChar(32)
+  bookKey      String @map("book_key") @db.VarChar(64)
+  name         String @db.Text
+  beschreibung String @db.Text
+  farbe        Int    @default(0)
+  position     Int    @default(0)
+
+  @@id([guildId, bookKey])
+  @@map("bot_law_books")
+}
+
+model BotLawParagraph {
+  guildId    String @map("guild_id") @db.VarChar(32)
+  bookKey    String @map("book_key") @db.VarChar(64)
+  nummer     String @db.VarChar(64)
+  name       String @db.Text
+  text       String @db.Text
+  haftMonate Int    @default(0) @map("haft_monate")
+  geldstrafe Int    @default(0)
+  punkte     Int    @default(0)
+  position   Int    @default(0)
+
+  @@id([guildId, bookKey, nummer])
+  @@map("bot_law_paragraphs")
+}

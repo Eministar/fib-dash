@@ -1,0 +1,4507 @@
+[
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "admin",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "logs-setup",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Text-, News- oder Forum-Channel, in dem die Log-Threads liegen",
+            "channel_types": [
+              0,
+              5,
+              15
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "Admin-Logs aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "create-threads",
+            "description": "Fehlende Threads oder Forum-Posts direkt erstellen",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          }
+        ],
+        "description": "📜 Log-Channel setzen und Threads oder Forum-Posts pro Log-Art erstellen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "logs-status",
+        "options": [],
+        "description": "📜 Aktuelle Admin-Log-Konfiguration anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "logs-threads",
+        "options": [],
+        "description": "📜 Fehlende Log-Threads oder Forum-Posts neu erstellen oder reparieren",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "🛡️ Admin-System verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "bewerbung",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "setup",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "panel-channel",
+            "description": "Channel für das Bewerbungsstatus-Panel",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "title",
+            "description": "Panel-Titel",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 100
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "description",
+            "description": "Panel-Beschreibung",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 800
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "Bewerbungen für diese Unit öffnen oder schließen",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          }
+        ],
+        "description": "⚙️ Bewerbungsstatus-Panel konfigurieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "panel",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Optionaler Ziel-Channel",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          }
+        ],
+        "description": "📨 Gespeichertes Bewerbungsstatus-Panel senden",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "📁 Bewerbungsstatus anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "unit-create",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 2,
+            "name": "key",
+            "description": "Kurzer Unit-Key, z. B. swat oder detective",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 32
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "name",
+            "description": "Name der Unit",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 80
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "description",
+            "description": "Beschreibung im Panel",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 300
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "status",
+            "description": "Bewerbungsstatus",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "🟢 Offen",
+                "value": "OPEN"
+              },
+              {
+                "name_localizations": {},
+                "name": "🟠 Nur schriftliche Bewerbungen",
+                "value": "WRITTEN_ONLY"
+              },
+              {
+                "name_localizations": {},
+                "name": "🔴 Geschlossen",
+                "value": "CLOSED"
+              }
+            ],
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "category",
+            "description": "Panel-Kategorie, z. B. Units, Spezial Units oder Akademie",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 80
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "position",
+            "description": "Reihenfolge im Panel. Kleinere Zahl steht weiter oben.",
+            "description_localizations": {},
+            "type": 4,
+            "required": false
+          }
+        ],
+        "description": "➕ Unit für den Bewerbungsstatus erstellen oder bearbeiten",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "unit-edit",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 2,
+            "name": "key",
+            "description": "Kurzer Unit-Key, z. B. swat oder detective",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 32
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "name",
+            "description": "Neuer Name der Unit",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 80
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "description",
+            "description": "Beschreibung im Panel",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 300
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "clear-description",
+            "description": "Beschreibung entfernen",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "status",
+            "description": "Bewerbungsstatus",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "🟢 Offen",
+                "value": "OPEN"
+              },
+              {
+                "name_localizations": {},
+                "name": "🟠 Nur schriftliche Bewerbungen",
+                "value": "WRITTEN_ONLY"
+              },
+              {
+                "name_localizations": {},
+                "name": "🔴 Geschlossen",
+                "value": "CLOSED"
+              }
+            ],
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "category",
+            "description": "Panel-Kategorie, z. B. Units, Spezial Units oder Akademie",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 80
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "position",
+            "description": "Reihenfolge im Panel. Kleinere Zahl steht weiter oben.",
+            "description_localizations": {},
+            "type": 4,
+            "required": false
+          }
+        ],
+        "description": "✏️ Bestehende Unit bearbeiten",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "unit-status",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 2,
+            "name": "key",
+            "description": "Unit-Key. Ohne Angabe: Allgemein FIB",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 32
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "status",
+            "description": "Bewerbungsstatus",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "🟢 Offen",
+                "value": "OPEN"
+              },
+              {
+                "name_localizations": {},
+                "name": "🟠 Nur schriftliche Bewerbungen",
+                "value": "WRITTEN_ONLY"
+              },
+              {
+                "name_localizations": {},
+                "name": "🔴 Geschlossen",
+                "value": "CLOSED"
+              }
+            ],
+            "required": false
+          }
+        ],
+        "description": "🔓 Bewerbungsstatus für FIB oder Unit setzen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "unit-display",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 2,
+            "name": "key",
+            "description": "Kurzer Unit-Key, z. B. swat oder detective",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 32
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "category",
+            "description": "Panel-Kategorie, z. B. Units, Spezial Units oder Akademie",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 80
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "position",
+            "description": "Reihenfolge im Panel. Kleinere Zahl steht weiter oben.",
+            "description_localizations": {},
+            "type": 4,
+            "required": false
+          }
+        ],
+        "description": "↕️ Kategorie und Reihenfolge einer Unit setzen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "role-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "role",
+            "description": "Rolle, die den Status dieser Unit verwalten darf",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 2,
+            "name": "key",
+            "description": "Unit-Key. Ohne Angabe: Allgemein FIB",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 32
+          }
+        ],
+        "description": "🛡️ Manager-Rolle für FIB oder Unit hinzufügen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "role-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "role",
+            "description": "Rolle, die den Status dieser Unit verwalten darf",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 2,
+            "name": "key",
+            "description": "Unit-Key. Ohne Angabe: Allgemein FIB",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 32
+          }
+        ],
+        "description": "🛡️ Manager-Rolle für FIB oder Unit entfernen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "📋 Bewerbungsstatus verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "autoban",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "setup",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Kanal, in dem jede Nachricht sofort zum Bann führt",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "Auto-Bann aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          }
+        ],
+        "description": "⚙️ Bärenfallen-Kanal setzen oder Status ändern",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "📁 Bärenfallen-Konfiguration anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "bypass-role-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle, die von der Bärenfalle ignoriert wird",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Bypass-Rolle hinzufügen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "bypass-role-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle, die von der Bärenfalle ignoriert wird",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Bypass-Rolle entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "bypass-user-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "User, der von der Bärenfalle ignoriert wird",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Bypass-User hinzufügen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "bypass-user-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "User, der von der Bärenfalle ignoriert wird",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Bypass-User entfernen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "🔨 Bärenfalle verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "automod",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "📁 AutoMod-Konfiguration anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "setup",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "System aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "log-channel",
+            "description": "Channel für AutoMod-Meldungen",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          }
+        ],
+        "description": "⚙️ AutoMod aktivieren und Log-Channel setzen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "woerter",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "ausdruecke-enabled",
+            "description": "Filter für harte Ausdrücke",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "min_value": 0,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "ausdruecke-minuten",
+            "description": "Timeout in Minuten (0 = nur löschen)",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 40320
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "beleidigungen-enabled",
+            "description": "Filter für Beleidigungen",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "min_value": 0,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "beleidigungen-minuten",
+            "description": "Timeout in Minuten (0 = nur löschen)",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 40320
+          },
+          {
+            "min_value": 0,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "eigene-minuten",
+            "description": "Timeout für eigene Sperrwörter in Minuten",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 40320
+          }
+        ],
+        "description": "🔤 Strafen für verbotene Ausdrücke und Beleidigungen setzen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "wort-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "wort",
+            "description": "Wort oder Wortstamm",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "🔤 Eigenes Sperrwort hinzufügen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "wort-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "wort",
+            "description": "Wort oder Wortstamm",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "🔤 Eigenes Sperrwort entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "wort-liste",
+        "options": [],
+        "description": "🔤 Eigene Sperrwörter und Ausnahmen anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "whitelist-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "wort",
+            "description": "Wort oder Wortstamm",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "✅ Wort von allen Filtern ausnehmen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "whitelist-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "wort",
+            "description": "Wort oder Wortstamm",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "✅ Ausnahme entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "spam",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "System aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "min_value": 2,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "nachrichten",
+            "description": "Nachrichten bis zum Eingreifen",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 30
+          },
+          {
+            "min_value": 1,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "sekunden",
+            "description": "Zeitfenster in Sekunden",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 300
+          },
+          {
+            "min_value": 0,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "minuten",
+            "description": "Timeout in Minuten (0 = nur löschen)",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 40320
+          }
+        ],
+        "description": "🚨 Nachrichtenflut konfigurieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "duplikate",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "System aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "min_value": 2,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "anzahl",
+            "description": "Gleiche Nachrichten bis zum Eingreifen",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 20
+          },
+          {
+            "min_value": 0,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "minuten",
+            "description": "Timeout in Minuten (0 = nur löschen)",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 40320
+          }
+        ],
+        "description": "🔁 Wiederholte Nachrichten konfigurieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "mentions",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "System aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "min_value": 1,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "limit",
+            "description": "Erlaubte Erwähnungen pro Nachricht",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 50
+          },
+          {
+            "min_value": 0,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "minuten",
+            "description": "Timeout in Minuten (0 = nur löschen)",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 40320
+          }
+        ],
+        "description": "📣 Massen-Pings konfigurieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "invites",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "System aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "min_value": 0,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "minuten",
+            "description": "Timeout in Minuten (0 = nur löschen)",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 40320
+          }
+        ],
+        "description": "🔗 Fremde Server-Einladungen konfigurieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "bypass-role-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Ausgenommene Rolle",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Rolle vom AutoMod ausnehmen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "bypass-role-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Rollen-Ausnahme entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "bypass-channel-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Ausgenommener Channel",
+            "description_localizations": {},
+            "type": 7,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Channel vom AutoMod ausnehmen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "bypass-channel-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Channel",
+            "description_localizations": {},
+            "type": 7,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Channel-Ausnahme entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "test",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "text",
+            "description": "Zu prüfender Text",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "🧪 Text gegen die Filter prüfen, ohne zu bestrafen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "🤖 AutoMod verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "backup",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "create",
+        "options": [],
+        "description": "💾 Backup sofort erstellen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "list",
+        "options": [],
+        "description": "📁 Backups anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "⚙️ Backup-System anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "diff",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 3,
+            "name": "name",
+            "description": "Dateiname oder Backup-ID aus /backup list",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 120
+          }
+        ],
+        "description": "🔍 Änderungen gegenüber einem Backup anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "load",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 3,
+            "name": "name",
+            "description": "Dateiname oder Backup-ID aus /backup list",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 120
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "bereich",
+            "description": "Was wiederhergestellt wird (Standard: alles)",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Alles",
+                "value": "alles"
+              },
+              {
+                "name_localizations": {},
+                "name": "Nur Rollen",
+                "value": "rollen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Nur Channel-Rechte",
+                "value": "rechte"
+              },
+              {
+                "name_localizations": {},
+                "name": "Nur Mitglieder-Rollen",
+                "value": "member-rollen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Nur Channel-Einstellungen",
+                "value": "channels"
+              }
+            ],
+            "required": false
+          }
+        ],
+        "description": "♻️ Backup laden, nur Server-Owner",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "delete",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 3,
+            "name": "name",
+            "description": "Dateiname oder Backup-ID aus /backup list",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 120
+          }
+        ],
+        "description": "🗑️ Backup löschen, nur Server-Owner",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "💾 Server-Backups verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "mod",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "massrole-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle, die vergeben wird",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "ziel",
+            "description": "Auf wen die Rolle angewendet wird",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Alle Mitglieder",
+                "value": "alle"
+              },
+              {
+                "name_localizations": {},
+                "name": "Nur Menschen",
+                "value": "menschen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Nur Bots",
+                "value": "bots"
+              }
+            ],
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "mit-rolle",
+            "description": "Nur Mitglieder mit dieser Rolle",
+            "description_localizations": {},
+            "type": 8,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "ohne-rolle",
+            "description": "Nur Mitglieder ohne diese Rolle",
+            "description_localizations": {},
+            "type": 8,
+            "required": false
+          }
+        ],
+        "description": "🚀 Rolle an viele Mitglieder vergeben",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "massrole-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle, die entzogen wird",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "ziel",
+            "description": "Auf wen die Rolle angewendet wird",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Alle Mitglieder",
+                "value": "alle"
+              },
+              {
+                "name_localizations": {},
+                "name": "Nur Menschen",
+                "value": "menschen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Nur Bots",
+                "value": "bots"
+              }
+            ],
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "mit-rolle",
+            "description": "Nur Mitglieder mit dieser Rolle",
+            "description_localizations": {},
+            "type": 8,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "ohne-rolle",
+            "description": "Nur Mitglieder ohne diese Rolle",
+            "description_localizations": {},
+            "type": 8,
+            "required": false
+          }
+        ],
+        "description": "🧹 Rolle vielen Mitgliedern entziehen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "massrole-status",
+        "options": [],
+        "description": "📊 Live-Stand der aktuellen Massenaktion anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "kick",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "Mitglied",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "grund",
+            "description": "Grund",
+            "description_localizations": {},
+            "type": 3,
+            "required": false
+          }
+        ],
+        "description": "👢 Mitglied kicken",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "ban",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "Mitglied",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "grund",
+            "description": "Grund",
+            "description_localizations": {},
+            "type": 3,
+            "required": false
+          },
+          {
+            "min_value": 0,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "loeschtage",
+            "description": "Tage an Nachrichten löschen (0-7)",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 7
+          }
+        ],
+        "description": "🔨 Mitglied bannen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "unban",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user-id",
+            "description": "User-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "grund",
+            "description": "Grund",
+            "description_localizations": {},
+            "type": 3,
+            "required": false
+          }
+        ],
+        "description": "♻️ Bann aufheben",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "timeout",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "Mitglied",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          },
+          {
+            "min_value": 1,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "minuten",
+            "description": "Dauer in Minuten (1-40320)",
+            "description_localizations": {},
+            "type": 4,
+            "required": true,
+            "max_value": 40320
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "grund",
+            "description": "Grund",
+            "description_localizations": {},
+            "type": 3,
+            "required": false
+          }
+        ],
+        "description": "⏳ Mitglied stummschalten (Timeout)",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "untimeout",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "Mitglied",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          }
+        ],
+        "description": "✅ Timeout aufheben",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "clear",
+        "options": [
+          {
+            "min_value": 1,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "anzahl",
+            "description": "Anzahl (1-100)",
+            "description_localizations": {},
+            "type": 4,
+            "required": true,
+            "max_value": 100
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "Nur Nachrichten dieses Users",
+            "description_localizations": {},
+            "type": 6,
+            "required": false
+          }
+        ],
+        "description": "🧽 Nachrichten löschen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "slowmode",
+        "options": [
+          {
+            "min_value": 0,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "sekunden",
+            "description": "Sekunden (0-21600)",
+            "description_localizations": {},
+            "type": 4,
+            "required": true,
+            "max_value": 21600
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Channel (Standard: aktueller)",
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          }
+        ],
+        "description": "🐌 Slowmode setzen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "nick",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "Mitglied",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "name",
+            "description": "Neuer Name (leer = zurücksetzen)",
+            "description_localizations": {},
+            "type": 3,
+            "required": false
+          }
+        ],
+        "description": "✏️ Nickname ändern",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "🛠️ Moderationswerkzeuge",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "ticket",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "setup",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "panel-channel",
+            "description": "Channel, in dem das Ticket-Panel liegt",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "ticket-parent",
+            "description": "Kategorie, in der neue Ticket-Channel erstellt werden",
+            "channel_types": [
+              4
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "closed-parent",
+            "description": "Kategorie, in die geschlossene Tickets verschoben werden",
+            "channel_types": [
+              4
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "log-channel",
+            "description": "Channel für Ticket-Logs",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "transcript-channel",
+            "description": "Channel für Ticket-Transkripte und Transcript-Links",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "title",
+            "description": "Titel des wiederverwendbaren Ticket-Panels",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 100
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "description",
+            "description": "Beschreibung des Ticket-Panels",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 800
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "Ticketsystem aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "create-categories",
+            "description": "Eigene Discord-Kategorie für jede Ticket-Kategorie erstellen",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          }
+        ],
+        "description": "⚙️ Ticket-Panel und Standard-Channel einstellen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "panel",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Optionaler Ziel-Channel für dieses Panel",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          }
+        ],
+        "description": "📨 Gespeichertes Ticket-Panel senden",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "📁 Ticket-Konfiguration anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "category-info",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "category",
+            "description": "Ticket-Kategorie",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Allgemeine Bewerbung",
+                "value": "bewerbungen"
+              },
+              {
+                "name_localizations": {},
+                "name": "FIB-Bewerbung",
+                "value": "fib-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Bewerbung",
+                "value": "unit-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Termine",
+                "value": "termine"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beschwerde / Meldung",
+                "value": "beschwerde"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Angelegenheiten",
+                "value": "unit-angelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Behördenangelegenheiten",
+                "value": "behoerdenangelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leitungsebene",
+                "value": "leitungsanliegen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leadership-Ebene",
+                "value": "leadership-ebene"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beförderung / Dienstgrad",
+                "value": "befoerderung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Versetzungsantrag",
+                "value": "versetzungsantrag"
+              }
+            ],
+            "required": false
+          }
+        ],
+        "description": "🛡️ Rollen und Personen einer Ticket-Kategorie einsehen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "category",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "category",
+            "description": "Ticket-Kategorie",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Allgemeine Bewerbung",
+                "value": "bewerbungen"
+              },
+              {
+                "name_localizations": {},
+                "name": "FIB-Bewerbung",
+                "value": "fib-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Bewerbung",
+                "value": "unit-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Termine",
+                "value": "termine"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beschwerde / Meldung",
+                "value": "beschwerde"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Angelegenheiten",
+                "value": "unit-angelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Behördenangelegenheiten",
+                "value": "behoerdenangelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leitungsebene",
+                "value": "leitungsanliegen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leadership-Ebene",
+                "value": "leadership-ebene"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beförderung / Dienstgrad",
+                "value": "befoerderung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Versetzungsantrag",
+                "value": "versetzungsantrag"
+              }
+            ],
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "Kategorie aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "ticket-parent",
+            "description": "Kategorie, in der neue Ticket-Channel erstellt werden",
+            "channel_types": [
+              4
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 2,
+            "name": "auto-snippet",
+            "description": "Kategorie-Snippet, das bei neuen Tickets automatisch gesendet wird",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 80
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "clear-auto-snippet",
+            "description": "Automatisches Snippet für diese Kategorie entfernen",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "create-category",
+            "description": "Eigene Discord-Kategorie automatisch erstellen",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          }
+        ],
+        "description": "📁 Ticket-Kategorie aktivieren oder Ziel-Kategorie setzen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "role-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "category",
+            "description": "Ticket-Kategorie",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Allgemeine Bewerbung",
+                "value": "bewerbungen"
+              },
+              {
+                "name_localizations": {},
+                "name": "FIB-Bewerbung",
+                "value": "fib-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Bewerbung",
+                "value": "unit-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Termine",
+                "value": "termine"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beschwerde / Meldung",
+                "value": "beschwerde"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Angelegenheiten",
+                "value": "unit-angelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Behördenangelegenheiten",
+                "value": "behoerdenangelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leitungsebene",
+                "value": "leitungsanliegen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leadership-Ebene",
+                "value": "leadership-ebene"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beförderung / Dienstgrad",
+                "value": "befoerderung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Versetzungsantrag",
+                "value": "versetzungsantrag"
+              }
+            ],
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "role",
+            "description": "Rolle, die diese Tickets sehen, schreiben und verwalten darf",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Rolle für eine Ticket-Kategorie freigeben",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "role-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "category",
+            "description": "Ticket-Kategorie",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Allgemeine Bewerbung",
+                "value": "bewerbungen"
+              },
+              {
+                "name_localizations": {},
+                "name": "FIB-Bewerbung",
+                "value": "fib-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Bewerbung",
+                "value": "unit-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Termine",
+                "value": "termine"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beschwerde / Meldung",
+                "value": "beschwerde"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Angelegenheiten",
+                "value": "unit-angelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Behördenangelegenheiten",
+                "value": "behoerdenangelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leitungsebene",
+                "value": "leitungsanliegen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leadership-Ebene",
+                "value": "leadership-ebene"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beförderung / Dienstgrad",
+                "value": "befoerderung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Versetzungsantrag",
+                "value": "versetzungsantrag"
+              }
+            ],
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "role",
+            "description": "Rolle, deren Ticket-Zugriff entfernt wird",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Rollenfreigabe einer Ticket-Kategorie entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "user-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "category",
+            "description": "Ticket-Kategorie",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Allgemeine Bewerbung",
+                "value": "bewerbungen"
+              },
+              {
+                "name_localizations": {},
+                "name": "FIB-Bewerbung",
+                "value": "fib-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Bewerbung",
+                "value": "unit-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Termine",
+                "value": "termine"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beschwerde / Meldung",
+                "value": "beschwerde"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Angelegenheiten",
+                "value": "unit-angelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Behördenangelegenheiten",
+                "value": "behoerdenangelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leitungsebene",
+                "value": "leitungsanliegen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leadership-Ebene",
+                "value": "leadership-ebene"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beförderung / Dienstgrad",
+                "value": "befoerderung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Versetzungsantrag",
+                "value": "versetzungsantrag"
+              }
+            ],
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "Person, die diese Tickets sehen darf",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          }
+        ],
+        "description": "👤 Person für eine Ticket-Kategorie freigeben",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "user-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "category",
+            "description": "Ticket-Kategorie",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Allgemeine Bewerbung",
+                "value": "bewerbungen"
+              },
+              {
+                "name_localizations": {},
+                "name": "FIB-Bewerbung",
+                "value": "fib-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Bewerbung",
+                "value": "unit-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Termine",
+                "value": "termine"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beschwerde / Meldung",
+                "value": "beschwerde"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Angelegenheiten",
+                "value": "unit-angelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Behördenangelegenheiten",
+                "value": "behoerdenangelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leitungsebene",
+                "value": "leitungsanliegen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leadership-Ebene",
+                "value": "leadership-ebene"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beförderung / Dienstgrad",
+                "value": "befoerderung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Versetzungsantrag",
+                "value": "versetzungsantrag"
+              }
+            ],
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "Person, die entfernt werden soll",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          }
+        ],
+        "description": "👤 Personenfreigabe einer Ticket-Kategorie entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "Person, die Zugriff erhalten soll",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          }
+        ],
+        "description": "👤 Person zum aktuellen Ticket hinzufügen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "Person, deren Zugriff entfernt werden soll",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          }
+        ],
+        "description": "👤 Person aus dem aktuellen Ticket entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "add-role",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "role",
+            "description": "Rolle, die Zugriff erhalten soll",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Ganze Rolle zum aktuellen Ticket hinzufügen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "remove-role",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "role",
+            "description": "Rolle, deren Zugriff entfernt werden soll",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Rolle aus dem aktuellen Ticket entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "claim",
+        "options": [],
+        "description": "👤 Aktuelles Ticket claimen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "changecat",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "category",
+            "description": "Ticket-Kategorie",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Allgemeine Bewerbung",
+                "value": "bewerbungen"
+              },
+              {
+                "name_localizations": {},
+                "name": "FIB-Bewerbung",
+                "value": "fib-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Bewerbung",
+                "value": "unit-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Termine",
+                "value": "termine"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beschwerde / Meldung",
+                "value": "beschwerde"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Angelegenheiten",
+                "value": "unit-angelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Behördenangelegenheiten",
+                "value": "behoerdenangelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leitungsebene",
+                "value": "leitungsanliegen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leadership-Ebene",
+                "value": "leadership-ebene"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beförderung / Dienstgrad",
+                "value": "befoerderung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Versetzungsantrag",
+                "value": "versetzungsantrag"
+              }
+            ],
+            "required": true
+          }
+        ],
+        "description": "📁 Aktuelles Ticket in eine andere Kategorie verschieben",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "set-status",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "status",
+            "description": "Neuer Bearbeitungsstatus",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "⚪ Wartend",
+                "value": "wartend"
+              },
+              {
+                "name_localizations": {},
+                "name": "🔵 In Bearbeitung",
+                "value": "in-bearbeitung"
+              },
+              {
+                "name_localizations": {},
+                "name": "🟢 Angenommen",
+                "value": "angenommen"
+              },
+              {
+                "name_localizations": {},
+                "name": "🔴 Abgelehnt",
+                "value": "abgelehnt"
+              }
+            ],
+            "required": true
+          }
+        ],
+        "description": "⚪ Bearbeitungsstatus des aktuellen Tickets ändern",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "rename",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "name",
+            "description": "Neuer Ticket-Channel-Name",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 80
+          }
+        ],
+        "description": "⚙️ Aktuelles Ticket umbenennen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "close",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "reason",
+            "description": "Grund für das Schließen",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 400
+          }
+        ],
+        "description": "🔒 Aktuelles Ticket schließen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "reopen",
+        "options": [],
+        "description": "🔓 Geschlossenes Ticket wieder öffnen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "transcript",
+        "options": [],
+        "description": "📄 Transkript vom aktuellen Ticket exportieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "snippet-save",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 2,
+            "name": "name",
+            "description": "Name des Snippets, z. B. fib-bewerbung",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 80
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "category",
+            "description": "Ticket-Kategorie",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Allgemeine Bewerbung",
+                "value": "bewerbungen"
+              },
+              {
+                "name_localizations": {},
+                "name": "FIB-Bewerbung",
+                "value": "fib-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Bewerbung",
+                "value": "unit-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Termine",
+                "value": "termine"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beschwerde / Meldung",
+                "value": "beschwerde"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Angelegenheiten",
+                "value": "unit-angelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Behördenangelegenheiten",
+                "value": "behoerdenangelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leitungsebene",
+                "value": "leitungsanliegen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leadership-Ebene",
+                "value": "leadership-ebene"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beförderung / Dienstgrad",
+                "value": "befoerderung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Versetzungsantrag",
+                "value": "versetzungsantrag"
+              }
+            ],
+            "required": false
+          }
+        ],
+        "description": "📝 Ticket-Snippet erstellen oder überschreiben",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "snippet-send",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 2,
+            "name": "name",
+            "description": "Name des Snippets, z. B. fib-bewerbung",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 80
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "note",
+            "description": "Optionaler Hinweis, der beim Senden ergänzt wird",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 600
+          }
+        ],
+        "description": "📨 Snippet im aktuellen Ticket senden",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "snippet-list",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "category",
+            "description": "Ticket-Kategorie",
+            "description_localizations": {},
+            "type": 3,
+            "choices": [
+              {
+                "name_localizations": {},
+                "name": "Allgemeine Bewerbung",
+                "value": "bewerbungen"
+              },
+              {
+                "name_localizations": {},
+                "name": "FIB-Bewerbung",
+                "value": "fib-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Bewerbung",
+                "value": "unit-bewerbung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Termine",
+                "value": "termine"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beschwerde / Meldung",
+                "value": "beschwerde"
+              },
+              {
+                "name_localizations": {},
+                "name": "Unit-Angelegenheiten",
+                "value": "unit-angelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Behördenangelegenheiten",
+                "value": "behoerdenangelegenheiten"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leitungsebene",
+                "value": "leitungsanliegen"
+              },
+              {
+                "name_localizations": {},
+                "name": "Leadership-Ebene",
+                "value": "leadership-ebene"
+              },
+              {
+                "name_localizations": {},
+                "name": "Beförderung / Dienstgrad",
+                "value": "befoerderung"
+              },
+              {
+                "name_localizations": {},
+                "name": "Versetzungsantrag",
+                "value": "versetzungsantrag"
+              }
+            ],
+            "required": false
+          }
+        ],
+        "description": "📋 Gespeicherte Ticket-Snippets anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "snippet-delete",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 2,
+            "name": "name",
+            "description": "Name des Snippets, z. B. fib-bewerbung",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 80
+          }
+        ],
+        "description": "🗑️ Ticket-Snippet löschen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "snippet-defaults",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "overwrite",
+            "description": "Bestehende Standard-Snippets überschreiben",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          }
+        ],
+        "description": "🧩 Standard-Snippets für alle Ticket-Kategorien anlegen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "🎫 Ticketsystem verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "poll",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "create",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 3,
+            "name": "frage",
+            "description": "Frage der Abstimmung",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 240
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 3,
+            "name": "optionen",
+            "description": "Optionen mit Semikolon trennen, z. B. Ja;Nein;Enthaltung",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 800
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "dauer",
+            "description": "Laufzeit wie 30m, 12h oder 3d",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 8
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Nur Mitglieder mit dieser Rolle dürfen abstimmen",
+            "description_localizations": {},
+            "type": 8,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "anonym",
+            "description": "Stimmen im Ergebnis nicht personenbezogen anzeigen",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "mehrfachauswahl",
+            "description": "Mehrere Optionen pro Person erlauben",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Channel, in dem die Abstimmung gepostet wird",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          }
+        ],
+        "description": "➕ Abstimmung erstellen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "close",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Poll-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "🔒 Abstimmung schließen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "cancel",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Poll-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "🚫 Abstimmung abbrechen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "edit",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Poll-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 3,
+            "name": "frage",
+            "description": "Neue Frage der Abstimmung",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 240
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "dauer",
+            "description": "Neue Laufzeit ab jetzt, z. B. 30m, 12h oder 3d",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 8
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Neue Rolle, die abstimmen darf",
+            "description_localizations": {},
+            "type": 8,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "anonym",
+            "description": "Stimmen im Ergebnis nicht personenbezogen anzeigen",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "mehrfachauswahl",
+            "description": "Mehrere Optionen pro Person erlauben",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Neuer Channel für die Abstimmungs-Nachricht",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          }
+        ],
+        "description": "✏️ Abstimmung bearbeiten",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "result",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Poll-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "📊 Ergebnis anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "export",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Poll-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "📤 Ergebnis als CSV exportieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "history",
+        "options": [],
+        "description": "🕘 Geschlossene Abstimmungen anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "list",
+        "options": [],
+        "description": "📋 Offene Abstimmungen anzeigen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "📊 Abstimmungen mit Rollenlogik verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "giveaway",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "start",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "preis",
+            "description": "Was wird verlost?",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 240
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "dauer",
+            "description": "Laufzeit wie 30m, 12h, 3d oder 1w",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 8
+          },
+          {
+            "min_value": 1,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "gewinner",
+            "description": "Anzahl der Gewinner (Standard 1)",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 25
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Nur Mitglieder mit dieser Rolle dürfen teilnehmen",
+            "description_localizations": {},
+            "type": 8,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "veranstalter",
+            "description": "Veranstalter des Giveaways (Standard: du)",
+            "description_localizations": {},
+            "type": 6,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Channel, in dem das Giveaway gepostet wird",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          }
+        ],
+        "description": "▶️ Giveaway starten",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "end",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Giveaway-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "🏁 Giveaway sofort beenden und Gewinner ziehen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "reroll",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Giveaway-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          },
+          {
+            "min_value": 1,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "anzahl",
+            "description": "Anzahl neuer Gewinner (Standard: ursprüngliche Anzahl)",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 25
+          }
+        ],
+        "description": "🎲 Neue Gewinner ziehen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "cancel",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Giveaway-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "🚫 Giveaway abbrechen ohne Gewinner",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "edit",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Giveaway-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "preis",
+            "description": "Neuer Preis",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 240
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "dauer",
+            "description": "Neue Laufzeit ab jetzt, z. B. 30m, 12h, 3d",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 8
+          },
+          {
+            "min_value": 1,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "gewinner",
+            "description": "Neue Anzahl der Gewinner",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 25
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Neue Rolle, die teilnehmen darf",
+            "description_localizations": {},
+            "type": 8,
+            "required": false
+          }
+        ],
+        "description": "✏️ Laufendes Giveaway bearbeiten",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "entries",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Giveaway-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "👥 Teilnehmer eines Giveaways anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "list",
+        "options": [],
+        "description": "📋 Laufende Giveaways anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "history",
+        "options": [],
+        "description": "🕘 Beendete Giveaways anzeigen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "🎉 Giveaways mit Auto-Ende und Reroll verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "aktivcheck",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "start",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle, die sich melden muss",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "zeit",
+            "description": "Frist wie 3d, 12h oder 24.09.2026 20:00",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 32
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "titel",
+            "description": "Überschrift des Checks",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 100
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Channel, in dem der Check gepostet wird",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          }
+        ],
+        "description": "▶️ Aktivitätscheck starten",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "end",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Check-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "🏁 Check sofort auswerten",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "cancel",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Check-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "🛑 Check abbrechen ohne Auswertung",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "id",
+            "description": "Check-ID",
+            "description_localizations": {},
+            "type": 3,
+            "required": true
+          }
+        ],
+        "description": "📊 Zwischenstand eines laufenden Checks",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "list",
+        "options": [],
+        "description": "📋 Laufende Checks anzeigen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "📋 Aktivitätschecks mit Button und Frist verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "sticky",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "setup",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Channel für das Sticky-Rangvergabesystem",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle, die Rangvergaben mit Haken bestätigen darf",
+            "description_localizations": {},
+            "type": 8,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "Sticky-System aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "vorlage",
+            "description": "Text der Sticky-Vorlage",
+            "description_localizations": {},
+            "type": 3,
+            "required": false,
+            "max_length": 1800
+          }
+        ],
+        "description": "⚙️ Sticky-System einrichten oder aktualisieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "panel",
+        "options": [],
+        "description": "📨 Sticky-Panel neu ans Ende setzen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "📁 Sticky-Konfiguration anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "role-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle, die Rangvergaben mit Haken bestätigen darf",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Bestätiger-Rolle hinzufügen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "role-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle, die Rangvergaben mit Haken bestätigen darf",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Bestätiger-Rolle entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "template",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "vorlage",
+            "description": "Text der Sticky-Vorlage",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 1800
+          }
+        ],
+        "description": "📝 Sticky-Vorlage ändern",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "📌 Sticky-Rangvergabe verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "faq",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "save",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "name",
+            "description": "FAQ-Name, z. B. bewerbung",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 64
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "title",
+            "description": "Titel der FAQ",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 120
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "keywords",
+            "description": "Keywords mit Komma trennen",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 600
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "answer",
+            "description": "Antworttext",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 1800
+          }
+        ],
+        "description": "➕ FAQ erstellen oder überschreiben",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "delete",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "name",
+            "description": "FAQ-Name, z. B. bewerbung",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 64
+          }
+        ],
+        "description": "🗑️ FAQ löschen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "set-enabled",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "name",
+            "description": "FAQ-Name, z. B. bewerbung",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 64
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "FAQ aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": true
+          }
+        ],
+        "description": "🟢 FAQ aktivieren oder deaktivieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "list",
+        "options": [],
+        "description": "📋 Gespeicherte FAQs anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "test",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "text",
+            "description": "Text, gegen den die FAQ-Regeln getestet werden",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 1000
+          }
+        ],
+        "description": "🧪 FAQ-Erkennung testen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "❓ FAQ-Antwortvorschläge verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "info",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "panel",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Optionaler Ziel-Channel",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          }
+        ],
+        "description": "📨 Info-Panel mit FAQ-Dropdown posten",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "faq",
+        "options": [],
+        "description": "❓ Häufige Fragen privat anzeigen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "📖 Infos und häufige Fragen zum FIB",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "feedback",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "setup",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Feedback-Channel",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "Feedback-Sticky aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          }
+        ],
+        "description": "⚙️ Feedback-Channel einrichten",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "panel",
+        "options": [],
+        "description": "📌 Feedback-Anleitung neu ans Ende setzen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "📁 Feedback-Konfiguration anzeigen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "💬 Feedback-Sticky verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "ghostping",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "setup",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "Ghost-Ping-System aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "log-channel",
+            "description": "Optionaler Ziel-Channel für Ghost-Ping-Meldungen",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": false
+          }
+        ],
+        "description": "⚙️ Ghost-Ping-System konfigurieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "📁 Ghost-Ping-Konfiguration anzeigen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "👻 Ghost-Ping-System verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "joinrole",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle, die neue Member automatisch bekommen",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "➕ Join-Rolle hinzufügen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle, die neue Member automatisch bekommen",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "➖ Join-Rolle entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "enable",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "Join-Role aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": true
+          }
+        ],
+        "description": "🟢 Join-Role aktivieren oder deaktivieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "📁 Join-Role-Konfiguration anzeigen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "🛡️ Join-Rollen verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "memberlist",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "create",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "name",
+            "description": "Name der Memberliste",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 80
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Channel für die öffentliche Memberliste",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": true
+          }
+        ],
+        "description": "📋 Memberliste erstellen und senden",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "configure",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "name",
+            "description": "Name der Memberliste",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 80
+          }
+        ],
+        "description": "🛡️ Rollen der Memberliste auswählen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "rename",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "name",
+            "description": "Name der Memberliste",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 80
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "new-name",
+            "description": "Neuer Name der Memberliste",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 80
+          }
+        ],
+        "description": "⚙️ Memberliste umbenennen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "refresh",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 2,
+            "name": "name",
+            "description": "Name der Memberliste",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 80
+          }
+        ],
+        "description": "🔄 Memberliste aktualisieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "📁 Memberlisten anzeigen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "👤 Memberlisten verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "welcome",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "setup",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "📁 Channel für Willkommensnachrichten",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "✅ Welcome-Modul aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          }
+        ],
+        "description": "⚙️ Welcome-Channel setzen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "test",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "👤 Nutzer für die Testnachricht",
+            "description_localizations": {},
+            "type": 6,
+            "required": false
+          }
+        ],
+        "description": "🧪 Test-Willkommensnachricht in den Welcome-Channel senden",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "status",
+        "options": [],
+        "description": "📁 Aktuelle Welcome-Konfiguration anzeigen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "👤 Welcome-Modul verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "status",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "setup",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "channel",
+            "description": "Channel für die öffentliche Statusnachricht",
+            "channel_types": [
+              0,
+              5
+            ],
+            "description_localizations": {},
+            "type": 7,
+            "required": true
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 12,
+            "name": "url",
+            "description": "Health-URL vom Dashboard, z. B. https://domain.tld/api/health",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 300
+          },
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "enabled",
+            "description": "Statusnachricht aktivieren oder deaktivieren",
+            "description_localizations": {},
+            "type": 5,
+            "required": false
+          },
+          {
+            "min_value": 30,
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "intervall",
+            "description": "Update-Intervall in Sekunden, mindestens 30",
+            "description_localizations": {},
+            "type": 4,
+            "required": false,
+            "max_value": 3600
+          }
+        ],
+        "description": "⚙️ Dashboard-Statusnachricht einrichten oder aktualisieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "refresh",
+        "options": [],
+        "description": "🔄 Dashboard-Status sofort neu prüfen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "show",
+        "options": [],
+        "description": "📁 Dashboard-Status-Konfiguration anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "disable",
+        "options": [],
+        "description": "⛔ Automatische Dashboard-Statusupdates deaktivieren",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "📡 Dashboard-Status anzeigen",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "system",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "reload",
+        "options": [],
+        "description": "🔄 Konfiguration neu laden",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "perms-status",
+        "options": [],
+        "description": "🛡️ Bot-Berechtigungen anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "perm-role-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle mit Bot-Verwaltungsrechten",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Rolle für Bot-Verwaltung freigeben",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "perm-role-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "rolle",
+            "description": "Rolle ohne Bot-Verwaltungsrechte",
+            "description_localizations": {},
+            "type": 8,
+            "required": true
+          }
+        ],
+        "description": "🛡️ Rollenfreigabe entfernen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "perm-user-add",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "User mit Bot-Verwaltungsrechten",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          }
+        ],
+        "description": "👤 User für Bot-Verwaltung freigeben",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "perm-user-remove",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "user",
+            "description": "User ohne Bot-Verwaltungsrechte",
+            "description_localizations": {},
+            "type": 6,
+            "required": true
+          }
+        ],
+        "description": "👤 User-Freigabe entfernen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "⚙️ Bot-System verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "strafbuch",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "import",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "name": "datei",
+            "description": "JSON-Datei des Gesetzbuchs",
+            "description_localizations": {},
+            "type": 11,
+            "required": true
+          }
+        ],
+        "description": "📥 Gesetzbuch aus JSON importieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "export",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "buch",
+            "description": "Key des Gesetzbuchs, z. B. stgb",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 64
+          }
+        ],
+        "description": "📤 Gesetzbuch als JSON exportieren",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "delete",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": false,
+            "min_length": 1,
+            "name": "buch",
+            "description": "Key des Gesetzbuchs, z. B. stgb",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 64
+          }
+        ],
+        "description": "🗑️ Gesetzbuch löschen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "list",
+        "options": [],
+        "description": "📋 Gespeicherte Gesetzbücher anzeigen",
+        "description_localizations": {},
+        "type": 1
+      },
+      {
+        "name_localizations": {},
+        "name": "panel",
+        "options": [],
+        "description": "📨 Strafbuch-Panel in diesem Kanal posten",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "⚖️ Gesetzbücher verwalten",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  },
+  {
+    "name_localizations": {},
+    "nsfw": false,
+    "name": "gesetz",
+    "options": [
+      {
+        "name_localizations": {},
+        "name": "suche",
+        "options": [
+          {
+            "name_localizations": {},
+            "autocomplete": true,
+            "min_length": 1,
+            "name": "begriff",
+            "description": "Nummer, Name oder Wortlaut",
+            "description_localizations": {},
+            "type": 3,
+            "required": true,
+            "max_length": 200
+          }
+        ],
+        "description": "🔎 Paragraph suchen",
+        "description_localizations": {},
+        "type": 1
+      }
+    ],
+    "description": "⚖️ Paragraphen durchsuchen",
+    "description_localizations": {},
+    "contexts": [
+      0,
+      1
+    ],
+    "default_member_permissions": null,
+    "type": 1,
+    "integration_types": [
+      0
+    ]
+  }
+]

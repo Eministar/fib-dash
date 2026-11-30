@@ -51,6 +51,11 @@ const EXCLUDED_MODELS = new Set([
   'ChangeSetEntry',
 ])
 
+/** System-Bot-Tabellen (Bot*) laufen ohne Änderungshistorie: hohe Schreibfrequenz, keine Dashboard-Daten. */
+function isExcludedModel(model: string | undefined) {
+  return !!model && (EXCLUDED_MODELS.has(model) || /^Bot[A-Z]/.test(model))
+}
+
 const PRIMARY_KEYS: Record<string, string[]> = {
   UserGroupMembership: ['userId', 'groupId'],
   UserUnitAssignment: ['userId', 'unitId'],
@@ -170,14 +175,14 @@ function collectNestedModels(model: string, value: unknown, target: Set<string>,
 
 function collectCascadeModels(model: string, target: Set<string>): void {
   for (const dependent of DELETE_AFFECTED_MODELS[model] ?? []) {
-    if (EXCLUDED_MODELS.has(dependent) || target.has(dependent)) continue
+    if (isExcludedModel(dependent) || target.has(dependent)) continue
     target.add(dependent)
     collectCascadeModels(dependent, target)
   }
 }
 
 async function snapshotModel(client: SnapshotClient, changeSetId: string, model: string): Promise<void> {
-  if (EXCLUDED_MODELS.has(model)) return
+  if (isExcludedModel(model)) return
   const delegate = client[delegateName(model)] as SnapshotDelegate | undefined
   if (!delegate?.findMany) return
 
@@ -240,7 +245,7 @@ export async function prepareMutationCapture(params: {
   args: unknown
 }): Promise<MutationCapture | null> {
   const context = currentChangeTracking()
-  if (!context || !MUTATION_OPERATIONS.has(params.operation) || EXCLUDED_MODELS.has(params.model)) return null
+  if (!context || !MUTATION_OPERATIONS.has(params.operation) || isExcludedModel(params.model)) return null
 
   const args = params.args as { data?: unknown; where?: unknown } | undefined
   const beforeRows = await rowsBeforeMutation(params.client, params.model, params.operation, args)

@@ -7,6 +7,8 @@ export async function register() {
       console.warn('[Dev] Discord-Bot und Hintergrund-Jobs sind im Entwicklungsmodus aus. FIB_DEV_BACKGROUND=1 schaltet sie ein.')
       return
     }
+    const { ensureSystemBot } = await import('./lib/system-bot/runtime')
+    await ensureSystemBot()
     const { ensureLeadershipGroupSync } = await import('./lib/units/leadership-groups-server')
     ensureLeadershipGroupSync()
     const { ensureClipCompressionWorker } = await import('./lib/media/clip-compression')
