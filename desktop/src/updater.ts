@@ -48,6 +48,7 @@ function checkedText() {
 
 // ── Update-Bildschirm beim Start ─────────────────────────────────────
 
+
 function showScreen(update: Update) {
   document.body.classList.add('updating')
   $('update-screen').hidden = false
