@@ -21,8 +21,10 @@ import type { OsPreferences } from '@/lib/os/preferences'
 import type { Store } from './store'
 import type { DeviceMode, LockReason, OsOverlay, OsPanel, OsState, OsWindow, PersistedSession } from './types'
 
-export const MENUBAR_HEIGHT = 30
-export const TABLET_MENUBAR_HEIGHT = 34
+export const MENUBAR_HEIGHT = 0
+export const TABLET_MENUBAR_HEIGHT = 0
+export const TASKBAR_HEIGHT = 52
+export const TABLET_TASKBAR_HEIGHT = 58
 
 export interface ConfirmLike {
   (options: { title: string; description?: string; confirmLabel?: string; cancelLabel?: string; tone?: 'danger' | 'default' }): Promise<boolean>
@@ -114,9 +116,9 @@ export class WindowManager {
   /** Bereich unter der Menüleiste und über dem Dock. */
   workArea(state: OsState = this.state): Bounds {
     const prefs = this.deps.getPrefs()
-    const top = state.device === 'tablet' ? TABLET_MENUBAR_HEIGHT : MENUBAR_HEIGHT
-    const dockSize = state.device === 'tablet' ? Math.max(prefs.dock.size, 56) : prefs.dock.size
-    const reserve = prefs.dock.autohide ? 4 : dockSize + 22
+    const top = 0
+    const taskbar = state.device === 'tablet' ? TABLET_TASKBAR_HEIGHT : TASKBAR_HEIGHT
+    const reserve = prefs.dock.autohide ? 4 : taskbar
     return { x: 0, y: top, width: state.viewport.width, height: Math.max(200, state.viewport.height - top - reserve) }
   }
 

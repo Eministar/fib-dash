@@ -21,8 +21,10 @@ import { TrafficLights, useWindowChrome } from './window-chrome'
 
 /* ───────── Fenster-Layout ───────── */
 
-export function AppShell({ sidebar, toolbar, children, inspector, sidebarWidth = 220 }: {
+export function AppShell({ sidebar, sidebarHeader, toolbar, children, inspector, sidebarWidth = 220 }: {
   sidebar?: ReactNode
+  /** Kopf der Seitenleiste – App-Symbol und Name. */
+  sidebarHeader?: ReactNode
   toolbar: ReactNode
   children: ReactNode
   inspector?: ReactNode
@@ -39,8 +41,8 @@ export function AppShell({ sidebar, toolbar, children, inspector, sidebarWidth =
           className="os-surface flex flex-none flex-col border-r-[0.5px] border-[color:var(--os-hairline)]"
           style={{ width: sidebarWidth, background: 'var(--os-sidebar)' }}
         >
-          <div className="flex flex-none items-center px-[14px]" style={{ height: 'var(--os-toolbar-h)' }} {...chrome.dragHandlers}>
-            <TrafficLights chrome={chrome} />
+          <div className="flex flex-none items-center gap-2.5 px-4" style={{ height: 'var(--os-toolbar-h)' }} {...chrome.dragHandlers}>
+            {sidebarHeader}
           </div>
           <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3">{sidebar}</nav>
         </aside>
@@ -51,8 +53,8 @@ export function AppShell({ sidebar, toolbar, children, inspector, sidebarWidth =
           style={{ height: 'var(--os-toolbar-h)', background: chrome.focused ? 'var(--os-titlebar)' : 'var(--os-titlebar-inactive)' }}
           {...chrome.dragHandlers}
         >
-          {!showSidebar && <div className="mr-2"><TrafficLights chrome={chrome} /></div>}
           {toolbar}
+          <TrafficLights chrome={chrome} />
         </header>
         <div className="flex min-h-0 flex-1">
           <main className="relative min-w-0 flex-1 overflow-auto">{children}</main>

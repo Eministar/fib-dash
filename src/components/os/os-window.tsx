@@ -270,24 +270,20 @@ export const OsWindow = memo(function OsWindow({ id, slot, onSnapPreview, invert
       <WindowChromeProvider value={chrome}>
         {isFrame && (
           <div className="os-titlebar" onPointerDown={(event) => startDrag(event, 'move')} onDoubleClick={onTitleDoubleClick} onContextMenu={onTitleContextMenu}>
-            <div className="flex items-center gap-3">
-              <TrafficLights chrome={chrome} />
-              {device !== 'phone' && (
-                <div className="flex items-center" aria-label="Navigation">
-                  <button type="button" className="os-tb-button" aria-label="Zurück" title="Zurück" onClick={() => wm.back(id)}><ChevronLeft size={17} /></button>
-                  <button type="button" className="os-tb-button" aria-label="Vorwärts" title="Vorwärts" onClick={() => wm.forward(id)}><ChevronRight size={17} /></button>
-                </div>
-              )}
-            </div>
+            {device !== 'phone' && (
+              <div className="flex items-center" aria-label="Navigation">
+                <button type="button" className="os-tb-button" aria-label="Zurück" title="Zurück" onClick={() => wm.back(id)}><ChevronLeft size={16} /></button>
+                <button type="button" className="os-tb-button" aria-label="Vorwärts" title="Vorwärts" onClick={() => wm.forward(id)}><ChevronRight size={16} /></button>
+                <button type="button" className="os-tb-button" aria-label="Neu laden" title="Neu laden" onClick={() => wm.reload(id)}><RotateCw size={13} /></button>
+              </div>
+            )}
             <div className="os-titlebar-title">
               <AppIcon app={app} size={16} />
               <strong>{title}</strong>
-              {title !== app.name && <span>— {app.name}</span>}
+              {title !== app.name && <span>{app.name}</span>}
               {window.dirty && <span className="os-dirty-dot" title="Ungespeicherte Eingaben" aria-label="Ungespeicherte Eingaben" />}
             </div>
-            <div className="flex items-center justify-end gap-0.5">
-              <button type="button" className="os-tb-button" aria-label="Neu laden" title="Neu laden" onClick={() => wm.reload(id)}><RotateCw size={14} /></button>
-            </div>
+            <TrafficLights chrome={chrome} />
           </div>
         )}
 

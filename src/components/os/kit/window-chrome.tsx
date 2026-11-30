@@ -1,6 +1,5 @@
 'use client'
 
-import { Minus, Plus, X } from 'lucide-react'
 import { createContext, useContext, type MouseEvent, type PointerEvent } from 'react'
 
 export interface WindowChrome {
@@ -35,25 +34,23 @@ export function useWindowChrome() {
   return chrome
 }
 
-/** Die drei Ampelknöpfe – Schließen, Minimieren, Zoomen (Alt/⌥ = Vollbild). */
+/** Fensterknöpfe rechts: Minimieren, Maximieren/Wiederherstellen, Schließen. */
 export function TrafficLights({ chrome }: { chrome: WindowChrome }) {
+  const maximized = chrome.mode === 'maximized' || chrome.mode === 'fullscreen'
   return (
-    <div className="os-traffic" role="group" aria-label="Fenstersteuerung" onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-      <button type="button" className="os-light" data-kind="close" aria-label="Schließen" onClick={chrome.close}>
-        <X size={8} strokeWidth={3} />
+    <div className="os-caption" role="group" aria-label="Fenstersteuerung" onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+      <button type="button" aria-label="Minimieren" title="Minimieren" onClick={chrome.minimize}>
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M0 5h10" stroke="currentColor" strokeWidth="1" /></svg>
       </button>
-      <button type="button" className="os-light" data-kind="min" aria-label="Minimieren" onClick={chrome.minimize}>
-        <Minus size={8} strokeWidth={3} />
+      <button type="button" aria-label={maximized ? 'Wiederherstellen' : 'Maximieren'} title={maximized ? 'Wiederherstellen' : 'Maximieren'} disabled={!chrome.maximizable} onClick={chrome.zoom}>
+        {maximized ? (
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden fill="none" stroke="currentColor" strokeWidth="1"><rect x="0.5" y="2.5" width="7" height="7" rx="1" /><path d="M2.5 2.5V1.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1" /></svg>
+        ) : (
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden fill="none" stroke="currentColor" strokeWidth="1"><rect x="0.5" y="0.5" width="9" height="9" rx="1.5" /></svg>
+        )}
       </button>
-      <button
-        type="button"
-        className="os-light"
-        data-kind="max"
-        aria-label={chrome.mode === 'maximized' ? 'Verkleinern' : 'Zoomen'}
-        disabled={!chrome.maximizable}
-        onClick={chrome.zoom}
-      >
-        <Plus size={8} strokeWidth={3} />
+      <button type="button" data-kind="close" aria-label="Schließen" title="Schließen" onClick={chrome.close}>
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M0 0l10 10M10 0L0 10" stroke="currentColor" strokeWidth="1" /></svg>
       </button>
     </div>
   )

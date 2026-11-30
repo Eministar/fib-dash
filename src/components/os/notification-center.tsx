@@ -171,7 +171,7 @@ export function NotificationBanners() {
 
   if (!queue.length) return null
   return (
-    <div className="pointer-events-none absolute right-3 top-[calc(var(--os-menubar-h)+10px)] z-[9150] flex flex-col gap-2" role="region" aria-label="Neue Mitteilungen" aria-live="polite">
+    <div className="pointer-events-none absolute bottom-[calc(var(--os-taskbar-h)+12px)] right-3 z-[9150] flex flex-col-reverse gap-2" role="region" aria-label="Neue Mitteilungen" aria-live="polite">
       {queue.map((item) => (
         <div key={item.id} className="os-toast os-panel pointer-events-auto">
           <button

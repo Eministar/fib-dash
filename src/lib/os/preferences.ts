@@ -9,10 +9,10 @@ import { z } from 'zod'
 
 import { DEFAULT_DESKTOP_APPS, DEFAULT_DOCK_APPS } from './registry'
 
-export const WALLPAPERS = ['nightfall', 'bureau', 'contour', 'grid', 'operation', 'dawn', 'graphite', 'custom'] as const
+export const WALLPAPERS = ['bloom', 'nightfall', 'bureau', 'contour', 'grid', 'operation', 'dawn', 'graphite', 'custom'] as const
 export type WallpaperId = (typeof WALLPAPERS)[number]
 
-export const ACCENTS = ['gold', 'blue', 'steel', 'green', 'red'] as const
+export const ACCENTS = ['blue', 'gold', 'steel', 'green', 'red'] as const
 export type AccentId = (typeof ACCENTS)[number]
 
 export const AUTO_LOCK_OPTIONS = [0, 5, 10, 15, 30, 60] as const
@@ -31,10 +31,10 @@ const desktopIcon = z.object({
 const customWallpaper = z.string().max(500).refine((value) => value === '' || /^https:\/\/[^\s"'()<>]+$/i.test(value))
 
 export const preferencesSchema = z.object({
-  version: z.literal(1).catch(1),
+  version: z.literal(2).catch(2),
   appearance: z.object({
     theme: z.enum(['auto', 'light', 'dark']).catch('dark'),
-    accent: z.enum(ACCENTS).catch('gold'),
+    accent: z.enum(ACCENTS).catch('blue'),
     reduceTransparency: z.boolean().catch(false),
     /** `system` folgt `prefers-reduced-motion`. */
     motion: z.enum(['system', 'reduced', 'full']).catch('system'),
@@ -42,11 +42,11 @@ export const preferencesSchema = z.object({
     lightAppContent: z.boolean().catch(true),
   }).catch(() => defaultPreferences().appearance),
   desktop: z.object({
-    wallpaper: z.enum(WALLPAPERS).catch('nightfall'),
+    wallpaper: z.enum(WALLPAPERS).catch('bloom'),
     customWallpaperUrl: customWallpaper.catch(''),
     iconSize: z.enum(['small', 'medium', 'large']).catch('medium'),
     icons: z.array(desktopIcon).max(80).catch([]),
-    showWidgets: z.boolean().catch(true),
+    showWidgets: z.boolean().catch(false),
     widgets: z.array(z.enum(['clock', 'duty', 'notifications'])).max(3).catch(['clock', 'duty', 'notifications']),
     initialized: z.boolean().catch(false),
   }).catch(() => defaultPreferences().desktop),
@@ -80,14 +80,14 @@ export type OsPreferences = z.infer<typeof preferencesSchema>
 
 export function defaultPreferences(): OsPreferences {
   return {
-    version: 1,
-    appearance: { theme: 'dark', accent: 'gold', reduceTransparency: false, motion: 'system', lightAppContent: true },
+    version: 2,
+    appearance: { theme: 'dark', accent: 'blue', reduceTransparency: false, motion: 'system', lightAppContent: true },
     desktop: {
-      wallpaper: 'nightfall',
+      wallpaper: 'bloom',
       customWallpaperUrl: '',
       iconSize: 'medium',
       icons: [],
-      showWidgets: true,
+      showWidgets: false,
       widgets: ['clock', 'duty', 'notifications'],
       initialized: false,
     },
@@ -105,6 +105,14 @@ export function sanitizePreferences(input: unknown): OsPreferences {
   const parsed = preferencesSchema.safeParse(input)
   if (!parsed.success) return defaultPreferences()
   const prefs = parsed.data
+  // Version 1 stammt aus dem ersten Entwurf (macOS-Optik): Erscheinungsbild einmalig
+  // auf das Fluent-Design umstellen, alle anderen Einstellungen bleiben.
+  if ((input as { version?: unknown }).version !== 2) {
+    const defaults = defaultPreferences()
+    prefs.appearance.accent = defaults.appearance.accent
+    prefs.desktop.wallpaper = defaults.desktop.wallpaper
+    prefs.desktop.showWidgets = defaults.desktop.showWidgets
+  }
   // Doppelte Einträge entfernen – sonst zeigt das Dock eine App zweimal.
   prefs.dock.pinned = [...new Set(prefs.dock.pinned)]
   const seenIcons = new Set<string>()

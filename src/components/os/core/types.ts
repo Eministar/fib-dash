@@ -29,7 +29,7 @@ export interface OsWindow {
   openedAt: number
 }
 
-export type OsOverlay = 'spotlight' | 'mission' | 'launchpad' | 'switcher' | null
+export type OsOverlay = 'start' | 'spotlight' | 'mission' | 'launchpad' | 'switcher' | null
 export type OsPanel = 'notifications' | 'control' | null
 export type LockReason = 'manual' | 'idle' | 'expired'
 export type DeviceMode = 'desktop' | 'tablet' | 'phone'

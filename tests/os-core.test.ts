@@ -197,6 +197,7 @@ test('Nur app-interne Pfade werden geöffnet', () => {
 
 test('Einstellungen: kaputte Felder fallen einzeln auf den Standard zurück', () => {
   const prefs = sanitizePreferences({
+    version: 2,
     appearance: { theme: 'neon', accent: 'gold' },
     dock: { pinned: ['overview', 'overview', 'notes'], size: 500 },
     desktop: { icons: [{ appId: 'a', col: 0, row: 0 }, { appId: 'b', col: 0, row: 0 }], customWallpaperUrl: 'javascript:alert(1)' },
@@ -212,6 +213,16 @@ test('Einstellungen: kaputte Felder fallen einzeln auf den Standard zurück', ()
   assert.equal(prefs.security.autoLockMinutes, 0)
   assert.deepEqual(sanitizePreferences('kaputt'), defaults)
   assert.deepEqual(sanitizePreferences(null), defaults)
+})
+
+test('Alte Einstellungen (Version 1) bekommen einmalig das neue Erscheinungsbild', () => {
+  const migrated = sanitizePreferences({ version: 1, appearance: { theme: 'light', accent: 'gold' }, desktop: { wallpaper: 'nightfall' }, dock: { pinned: ['notes'] } })
+  assert.equal(migrated.version, 2)
+  assert.equal(migrated.appearance.accent, 'blue')
+  assert.equal(migrated.desktop.wallpaper, 'bloom')
+  assert.equal(migrated.appearance.theme, 'light', 'eigene Wahl hell/dunkel bleibt')
+  assert.deepEqual(migrated.dock.pinned, ['notes'], 'angeheftete Apps bleiben')
+  assert.equal(sanitizePreferences(migrated).appearance.accent, 'blue')
 })
 
 test('Kürzel: Alt unter Windows, ⌃ unter macOS, AltGr blockiert nichts', () => {

@@ -120,19 +120,18 @@ export const VIEWER_APP_ID = 'viewer'
 
 /** Alle fest eingebauten Anwendungen. Units kommen dynamisch dazu. */
 export const STATIC_APPS: OsAppDefinition[] = [
-  frame({
+  native({
     id: 'overview', name: 'Lagezentrum', description: 'Übersicht über Dienstbetrieb, offene Vorgänge und Kennzahlen.',
     icon: 'overview', tint: 'navy', category: 'workspace', path: '/dashboard', permissions: ['dashboard:view'],
-    window: WIDE, keywords: ['dashboard', 'übersicht', 'start'],
-    routes: [{ label: 'Statistiken', path: '/statistics', keywords: ['kennzahlen', 'auswertung'] }],
-    matchPaths: ['/dashboard', '/statistics'],
+    keywords: ['dashboard', 'übersicht', 'start', 'lagebericht'],
+    matchPaths: ['/dashboard'],
   }),
   frame({
     id: 'calendar', name: 'Dienstkalender', description: 'Termine, Einsätze und Abwesenheiten.',
     icon: 'calendar', tint: 'oxblood', category: 'workspace', path: '/calendar', permissions: ['calendar:view'],
     keywords: ['termine', 'kalender'],
   }),
-  frame({
+  native({
     id: 'duty', name: 'Dienstzeiten', description: 'Dienstzeiten, Ranglisten und Stempeluhr.',
     icon: 'duty', tint: 'teal', category: 'workspace', path: '/duty-times', permissions: ['duty-times:view'],
     keywords: ['stempeln', 'dienst', 'zeiten', 'leaderboard'],
@@ -158,7 +157,7 @@ export const STATIC_APPS: OsAppDefinition[] = [
       ],
     }],
   }),
-  frame({
+  native({
     id: 'rank-changes', name: 'Rangänderungen', description: 'Beförderungs- und Degradierungslisten mit Abstimmung.',
     icon: 'rank', tint: 'steel', category: 'personnel', path: '/promotions', permissions: ['rank-changes:view'],
     matchPaths: ['/promotions', '/demotions'], keywords: ['beförderung', 'degradierung', 'uprank'],
@@ -204,7 +203,7 @@ export const STATIC_APPS: OsAppDefinition[] = [
     icon: 'bodycam', tint: 'graphite', category: 'investigations', path: '/investigations/clips',
     requires: 'bodycam', hiddenWith: 'investigations:view', keywords: ['clips', 'video'],
   }),
-  frame({
+  native({
     id: 'sanctions', name: 'Sanktionen', description: 'Sanktionen, Vier-Augen-Bestätigung und Sanktionskatalog.',
     icon: 'sanction', tint: 'oxblood', category: 'investigations', path: '/sanktionen',
     routes: [{ label: 'Sanktionskatalog', path: '/sanktionen/katalog', keywords: ['katalog', 'strafmaß'] }],

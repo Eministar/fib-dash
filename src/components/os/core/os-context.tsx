@@ -192,6 +192,7 @@ export function OsProvider({ user, onReady, children }: {
     const params = new URLSearchParams(window.location.search)
     const open = params.get('open')
     if (open && isSafeInternalPath(open)) wm.openPath(open)
+    else wm.setOverlay('start')
     if (params.has('open')) {
       params.delete('open')
       const query = params.toString()

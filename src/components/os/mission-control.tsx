@@ -21,7 +21,7 @@ export function useMissionLayout(): Map<string, MissionSlot> | null {
     .map((id) => `${id}|${state.windows[id].bounds.x}|${state.windows[id].bounds.y}|${state.windows[id].bounds.width}|${state.windows[id].bounds.height}`))
   return useMemo(() => {
     if (!active) return null
-    const top = wm.menubarHeight() + STRIP_HEIGHT
+    const top = STRIP_HEIGHT
     const area: Bounds = { x: 24, y: top, width: viewport.width - 48, height: viewport.height - top - 32 }
     return missionControlLayout(windows.map((raw) => {
       const [id, x, y, width, height] = raw.split('|')

@@ -7,17 +7,17 @@ import type { Bounds } from '@/lib/os/geometry'
 import { useOs, useOsState, usePrefs } from './core/os-context'
 import { ControlCenter } from './control-center'
 import { Desktop, Wallpaper } from './desktop'
-import { Dock } from './dock'
 import { useResolvedTheme } from './core/theme'
 import { Launchpad } from './launchpad'
 import { LockScreen } from './lock-screen'
-import { MenuBar } from './menu-bar'
 import { MenuLayer } from './menu'
 import { AppSwitcher, MissionControl, useMissionLayout } from './mission-control'
 import { MobileShell } from './mobile-shell'
 import { NotificationBanners, NotificationCenter } from './notification-center'
 import { OsWindow } from './os-window'
 import { Spotlight } from './spotlight'
+import { StartHome } from './start-home'
+import { Taskbar } from './taskbar'
 import { SystemController } from './system-controller'
 
 /** Wurzel mit allen Darstellungs-Attributen, die das Designsystem auswertet. */
@@ -79,11 +79,11 @@ function DesktopShell() {
       <Wallpaper />
       <Desktop />
       <WindowLayer />
-      <MenuBar />
-      <Dock />
+      <Taskbar />
       <NotificationBanners />
       {panel === 'notifications' && <NotificationCenter />}
       {panel === 'control' && <ControlCenter />}
+      {overlay === 'start' && <StartHome />}
       {overlay === 'spotlight' && <Spotlight />}
       {overlay === 'launchpad' && <Launchpad />}
       {overlay === 'switcher' && <AppSwitcher />}

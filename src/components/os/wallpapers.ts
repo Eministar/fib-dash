@@ -14,6 +14,12 @@ export interface WallpaperDef {
 
 export const WALLPAPER_DEFS: WallpaperDef[] = [
   {
+    id: 'bloom',
+    name: 'FIB Bloom',
+    tone: 'dark',
+    style: () => ({ backgroundColor: '#070b1a' }),
+  },
+  {
     id: 'nightfall',
     name: 'Los Santos bei Nacht',
     tone: 'dark',

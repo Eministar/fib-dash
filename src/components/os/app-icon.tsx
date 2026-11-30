@@ -53,26 +53,25 @@ const ICONS: Record<Exclude<OsIconKey, `unit:${string}`>, LucideIcon> = {
 }
 
 /** Flächenfarbe und Symbolfarbe je Tint – gedämpft, ohne Verläufe. */
-/** Kräftige Big-Sur-Farben; das Licht macht der Verlauf in .os-app-icon. */
-export const TINTS: Record<OsTint, { bg: string; fg: string }> = {
-  graphite: { bg: '#4a4a52', fg: '#ffffff' },
-  navy: { bg: '#1d4fc4', fg: '#ffffff' },
-  slate: { bg: '#4f6378', fg: '#ffffff' },
-  oxblood: { bg: '#b3263a', fg: '#ffffff' },
-  olive: { bg: '#5f8a26', fg: '#ffffff' },
-  bronze: { bg: '#c98a14', fg: '#ffffff' },
-  steel: { bg: '#5b7a9c', fg: '#ffffff' },
-  plum: { bg: '#7d3dc4', fg: '#ffffff' },
-  teal: { bg: '#0f9a8f', fg: '#ffffff' },
+/** Fluent-Farbverläufe je Tint – hell oben links, satt unten rechts. */
+export const TINTS: Record<OsTint, { from: string; to: string }> = {
+  navy: { from: '#5b8cff', to: '#2747c7' },
+  bronze: { from: '#ffd27a', to: '#d18a14' },
+  teal: { from: '#4ee0b0', to: '#0f9a7a' },
+  oxblood: { from: '#ff7a8a', to: '#c22b45' },
+  plum: { from: '#b38bff', to: '#6a3fd1' },
+  steel: { from: '#7ad0ff', to: '#1b86c7' },
+  olive: { from: '#8fe07a', to: '#3a9a2a' },
+  graphite: { from: '#9aa6bd', to: '#56617a' },
+  slate: { from: '#8fb0d6', to: '#41607f' },
 }
 
-/** Akten-Apps tragen einen manilafarbenen Reiter im Symbol. */
-const DOSSIER_APPS = new Set(['personnel', 'investigations', 'ordnungen', 'sanctions', 'terminations', 'quality', 'corruption', 'agreements'])
-
-function mix(hex: string, amount: number) {
-  // Unit-Farben dunkel abmischen, damit beliebige Farben ruhig wirken.
+function shade(hex: string, amount: number) {
   const value = Number.parseInt(hex.slice(1), 16)
-  const channel = (shift: number) => Math.round(((value >> shift) & 255) * amount + 18 * (1 - amount))
+  const channel = (shift: number) => {
+    const c = (value >> shift) & 255
+    return Math.round(amount >= 0 ? c + (255 - c) * amount : c * (1 + amount))
+  }
   return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`
 }
 
@@ -84,16 +83,15 @@ function iconFor(key: OsIconKey): LucideIcon {
 export const AppIcon = memo(function AppIcon({ app, size = 48, className }: { app: Pick<OsAppDefinition, 'icon' | 'tint' | 'color' | 'name'> & { id?: string }; size?: number; className?: string }) {
   const Icon = iconFor(app.icon)
   const tint = TINTS[app.tint]
-  const bg = app.color ? mix(app.color, 0.85) : tint.bg
-  const fg = app.color ? '#f2f2f2' : tint.fg
+  const from = app.color ? shade(app.color, 0.35) : tint.from
+  const to = app.color ? shade(app.color, -0.25) : tint.to
   return (
     <span
       className={`os-app-icon ${className ?? ''}`}
-      data-dossier={app.id && DOSSIER_APPS.has(app.id) && size >= 28 ? 'true' : undefined}
-      style={{ width: size, height: size, ['--icon-bg' as string]: bg, ['--icon-fg' as string]: fg }}
+      style={{ width: size, height: size, ['--icon-from' as string]: from, ['--icon-to' as string]: to }}
       aria-hidden
     >
-      <Icon size={Math.round(size * 0.52)} strokeWidth={1.9} />
+      <Icon size={Math.round(size * 0.55)} strokeWidth={size < 24 ? 2.2 : 1.9} />
     </span>
   )
 })

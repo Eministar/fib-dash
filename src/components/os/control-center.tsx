@@ -59,8 +59,8 @@ export function ControlCenter() {
       tabIndex={-1}
       role="dialog"
       aria-label="Kontrollzentrum"
-      className="os-panel os-panel-enter absolute right-2 top-[calc(var(--os-menubar-h)+6px)] z-[9100] w-[min(340px,calc(100vw-16px))] p-3"
-      style={{ ['--os-origin' as string]: 'top right' }}
+      className="os-panel os-panel-enter absolute bottom-[calc(var(--os-taskbar-h)+10px)] right-2.5 z-[9100] w-[min(360px,calc(100vw-20px))] p-3"
+      style={{ ['--os-origin' as string]: 'bottom right' }}
       onKeyDown={(event) => { if (event.key === 'Escape') wm.setPanel(null) }}
     >
       <div className="mb-3 flex items-center gap-2 rounded-[12px] border border-[color:var(--os-hairline)] bg-[color:var(--os-elevated)] px-3 py-2.5" role="status">
