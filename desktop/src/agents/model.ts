@@ -131,12 +131,6 @@ export interface OpenTask { id: string; title: string; detail: string; kind: 'tr
 
 export interface Achievement { id: string; title: string; description: string; tier: 1 | 2 | 3 }
 
-export interface CodenameHistory {
-  current?: { name: string } | null
-  prefix?: string
-  items: { id: string; assignedAt: string; releasedAt: string | null; releaseReason: string | null; note: string | null; codename?: { name: string }; assignedBy: { displayName: string } | null }[]
-}
-
 /** Akte (`GET /api/agents/:id`). */
 export interface AgentDetail extends ListAgent {
   promotionBlocked: boolean
@@ -173,27 +167,6 @@ export interface AgentDetail extends ListAgent {
 export interface RecordClip { id: string; title: string; durationSeconds: number | null; mimeType: string }
 export interface RecordEntry { id: string; kind: 'POSITIVE' | 'NEGATIVE'; title: string; content: string | null; source: string; createdAt: string; author: string | null; clips?: RecordClip[] }
 export interface Records { entries: RecordEntry[]; positive: number; negative: number }
-
-export interface LicenseRow {
-  license: { id: string; label: string; description: string | null; cooldownDays: number }
-  state: 'NONE' | 'GRANTED' | 'REVOKED'
-  regainableAt: string | null
-}
-
-export interface LicenseHistory {
-  id: string
-  licenseLabel: string
-  action: 'GRANTED' | 'REVOKED'
-  reason: string | null
-  regainableAt: string | null
-  overrodeCooldown: boolean
-  bulk: boolean
-  sanction: { label: string } | null
-  actorName: string | null
-  createdAt: string
-}
-
-export interface Licenses { licenses: LicenseRow[]; history: LicenseHistory[]; sanctions: { id: string; label: string }[] }
 
 export interface TimelineEntry {
   id: string

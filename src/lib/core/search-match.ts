@@ -83,13 +83,11 @@ export type SearchableAgent = {
   discordId?: string | null
   user?: { discordId?: string | null; displayName?: string | null } | null
   rank?: { name?: string | null } | null
-  codename?: { name?: string | null } | string | null
 }
 
 /** Alle Felder, über die man einen Agent finden können soll. */
 function agentSearchFields(agent: SearchableAgent | null | undefined): Field[] {
   if (!agent) return []
-  const codename = typeof agent.codename === 'string' ? agent.codename : agent.codename?.name
   return [
     agent.firstName,
     agent.lastName,
@@ -100,7 +98,6 @@ function agentSearchFields(agent: SearchableAgent | null | undefined): Field[] {
     agent.user?.discordId,
     agent.user?.displayName,
     agent.rank?.name,
-    codename,
   ]
 }
 

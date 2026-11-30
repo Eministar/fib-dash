@@ -23,10 +23,7 @@ import {
   CONTRACT_STATUS,
   type Achievement,
   type AgentDetail,
-  type CodenameHistory,
   type OpenTask,
-  type Licenses,
-  type LicenseRow,
   type Rank,
   type Records,
   type TimelineEntry,
@@ -35,13 +32,12 @@ import {
 
 // Agent-Akte wie im Dashboard: Kopf mit Befehlen, darunter die Bereiche als Reiter.
 
-type Tab = 'profile' | 'activity' | 'career' | 'licenses' | 'records' | 'management' | 'history'
+type Tab = 'profile' | 'activity' | 'career' | 'records' | 'management' | 'history'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'profile', label: 'Profil' },
   { id: 'activity', label: 'Dienst & Abwesenheit' },
   { id: 'career', label: 'Ausbildung & Laufbahn' },
-  { id: 'licenses', label: 'Lizenzen' },
   { id: 'records', label: 'Dokumente & Notizen' },
   { id: 'management', label: 'Verwaltung' },
   { id: 'history', label: 'Verlauf' },
@@ -51,9 +47,8 @@ let agent: AgentDetail | null = null
 let tab: Tab = 'profile'
 /** Zusatzdaten der Reiter – erst geladen, wenn der Reiter geöffnet wird. */
 let records: Records | null = null
-let licenses: Licenses | null = null
 let timeline: TimelineEntry[] | null = null
-let profileExtras: { tasks: OpenTask[]; achievements: Achievement[]; codenames: CodenameHistory | null } | null = null
+let profileExtras: { tasks: OpenTask[]; achievements: Achievement[] } | null = null
 let onBack: () => void = () => {}
 const base = () => `/api/agents/${agent!.id}`
 const terminated = () => agent?.status === 'TERMINATED'
@@ -182,11 +177,10 @@ function profileHtml(a: AgentDetail) {
 }
 
 const TIER = ['', 'Bronze', 'Silber', 'Gold']
-const RELEASE_REASON: Record<string, string> = { MANUAL: 'manuell freigegeben', REASSIGNED: 'neu zugewiesen', TERMINATED: 'Agent gekündigt', RETIRED: 'Deckname gesperrt' }
 
 function profileExtrasHtml() {
   if (!profileExtras) return ''
-  const { tasks, achievements, codenames } = profileExtras
+  const { tasks, achievements } = profileExtras
   const kind: Record<OpenTask['kind'], string> = { training: 'Ausbildung', contract: 'Vertrag', task: 'Aufgabe' }
   return `
     ${tasks.length ? `
@@ -203,16 +197,7 @@ function profileExtrasHtml() {
         <div class="card achievement tier-${item.tier}" title="${escapeHtml(TIER[item.tier])}">
           <span class="type-body-strong">${escapeHtml(item.title)}</span>
           <span class="type-caption muted">${escapeHtml(item.description)}</span>
-        </div>`).join('')}</div>` : ''}
-    ${codenames ? `
-      ${sectionHeader('Decknamen', codenames.current ? `<span class="type-caption">Aktuell: <span class="type-body-strong">${escapeHtml([codenames.prefix, codenames.current.name].filter(Boolean).join(' '))}</span></span>` : '')}
-      <div class="card pad">${codenames.items.length ? `<div class="checklist">${codenames.items.map((item) => `
-        <div class="check-row">
-          <span>${icon('history')}</span>
-          <span><span class="type-body-strong">${escapeHtml([codenames.prefix, item.codename?.name].filter(Boolean).join(' '))}</span>
-            <br><span class="type-caption muted">${date(item.assignedAt)} – ${item.releasedAt ? date(item.releasedAt) : 'aktuell'} · von ${escapeHtml(item.assignedBy?.displayName ?? 'gelöschtem Benutzer')}${item.releaseReason ? ` · ${escapeHtml(RELEASE_REASON[item.releaseReason] ?? item.releaseReason)}` : ''}</span>
-            ${item.note ? `<br><span class="type-caption muted">${escapeHtml(item.note)}</span>` : ''}</span>
-        </div>`).join('')}</div>` : empty('Noch keine Zuweisungen.')}</div>` : ''}`
+        </div>`).join('')}</div>` : ''}`
 }
 
 function activityHtml(a: AgentDetail) {
@@ -278,45 +263,6 @@ function careerHtml(a: AgentDetail) {
         </div>`
       }).join('')}</div>` : empty('Noch keine Rangänderungen.')}
     </div>`
-}
-
-function licenseState(row: LicenseRow) {
-  if (row.state === 'GRANTED') return pill('Erteilt', 'success')
-  if (row.state === 'REVOKED') {
-    const blocked = row.regainableAt && new Date(row.regainableAt) > new Date()
-    return blocked ? pill(`Entzogen · wieder ab ${dateOnly(row.regainableAt)}`, 'danger') : pill('Entzogen · wieder erteilbar', 'warning')
-  }
-  return pill('Nicht erteilt', 'subtle')
-}
-
-function licensesHtml() {
-  if (!licenses) return empty('Lade Lizenzen …')
-  const manage = can('licenses:manage') && !terminated()
-  const granted = licenses.licenses.filter((row) => row.state === 'GRANTED').length
-  return `
-    ${sectionHeader('Lizenzen', `<span class="type-caption muted">${granted} von ${licenses.licenses.length} erteilt</span>`)}
-    <div class="card list">
-      ${licenses.licenses.length ? licenses.licenses.map((row) => `
-        <div class="list-row license-row">
-          <span class="license-text">
-            <span class="type-body-strong">${escapeHtml(row.license.label)}</span>
-            ${row.license.description ? `<span class="type-caption muted license-desc">${escapeHtml(row.license.description)}</span>` : ''}
-          </span>
-          ${licenseState(row)}
-          ${manage ? (row.state === 'GRANTED' ? textButton('license-revoke', 'Entziehen', row.license.id) : textButton('license-grant', 'Erteilen', row.license.id)) : ''}
-        </div>`).join('') : empty('Noch keine Lizenzarten angelegt.')}
-    </div>
-    ${licenses.history.length ? `
-      ${sectionHeader('Historie')}
-      <div class="card pad"><div class="checklist">${licenses.history.map((entry) => `
-        <div class="check-row">
-          ${pill(entry.action === 'GRANTED' ? 'Erteilt' : 'Entzogen', entry.action === 'GRANTED' ? 'success' : 'danger')}
-          <span><span class="type-body-strong">${escapeHtml(entry.licenseLabel)}</span>${entry.overrodeCooldown ? ` ${pill('Sperrfrist übersteuert', 'warning')}` : ''}${entry.bulk ? ` <span class="type-caption muted">Erstausstattung</span>` : ''}
-            ${entry.reason ? `<br><span class="type-caption muted">${escapeHtml(entry.reason)}</span>` : ''}
-            ${entry.sanction ? `<br><span class="type-caption muted">Sanktion: ${escapeHtml(entry.sanction.label)}</span>` : ''}
-            ${entry.regainableAt ? `<br><span class="type-caption muted">Wieder möglich ab ${dateOnly(entry.regainableAt)}</span>` : ''}</span>
-          <span class="type-caption muted">${date(entry.createdAt)} · ${escapeHtml(entry.actorName ?? 'Gelöscht')}</span>
-        </div>`).join('')}</div></div>` : ''}`
 }
 
 function recordsHtml(a: AgentDetail) {
@@ -434,7 +380,6 @@ function renderTab() {
     case 'profile': body.innerHTML = profileHtml(agent); break
     case 'activity': body.innerHTML = activityHtml(agent); break
     case 'career': body.innerHTML = careerHtml(agent); break
-    case 'licenses': body.innerHTML = licensesHtml(); break
     case 'records': body.innerHTML = recordsHtml(agent); break
     case 'management': body.innerHTML = managementHtml(agent); break
     case 'history': body.innerHTML = historyHtml(); break
@@ -448,14 +393,12 @@ async function loadTabData() {
   const id = agent.id
   try {
     if (tab === 'profile' && !profileExtras) {
-      const [tasks, achievements, codenames] = await Promise.all([
+      const [tasks, achievements] = await Promise.all([
         api.get<OpenTask[]>(`/api/agents/${id}/open-tasks`).catch(() => []),
         api.get<Achievement[]>(`/api/agents/${id}/achievements`).catch(() => []),
-        can('codenames:view') ? api.get<CodenameHistory>(`/api/agents/${id}/codename?page=1&pageSize=10`).catch(() => null) : null,
       ])
-      profileExtras = { tasks, achievements, codenames }
-    } else if (tab === 'licenses' && !licenses) licenses = await api.get<Licenses>(`/api/agents/${id}/licenses`)
-    else if (tab === 'records' && !records) records = await api.get<Records>(`/api/agents/${id}/records`)
+      profileExtras = { tasks, achievements }
+    } else if (tab === 'records' && !records) records = await api.get<Records>(`/api/agents/${id}/records`)
     else if (tab === 'history' && !timeline) timeline = (await api.get<{ items: TimelineEntry[] }>(`/api/agents/${id}/timeline`)).items
     else return
   } catch (error) {
@@ -476,7 +419,6 @@ async function reload() {
   const id = agent.id
   const [next] = await Promise.all([
     api.get<AgentDetail>(`/api/agents/${id}`),
-    tab === 'licenses' ? api.get<Licenses>(`/api/agents/${id}/licenses`).then((data) => (licenses = data)) : (licenses = null),
     tab === 'records' ? api.get<Records>(`/api/agents/${id}/records`).then((data) => (records = data)) : (records = null),
   ])
   timeline = null
@@ -500,7 +442,6 @@ export async function openAgent(id: string) {
     const next = await api.get<AgentDetail>(`/api/agents/${id}`)
     agent = next
     records = null
-    licenses = null
     timeline = null
     profileExtras = null
     tab = 'profile'
@@ -634,52 +575,6 @@ async function addAbsence(a: AgentDetail) {
   }
 }
 
-async function licenseDialog(licenseId: string, action: 'grant' | 'revoke') {
-  const row = licenses?.licenses.find((item) => item.license.id === licenseId)
-  if (!agent || !licenses || !row) return
-  const blocked = row.state === 'REVOKED' && !!row.regainableAt && new Date(row.regainableAt) > new Date()
-  const fields: Field[] = action === 'revoke'
-    ? [
-        { name: 'reason', label: 'Grund', type: 'textarea', required: true },
-        ...(licenses.sanctions.length
-          ? [{ name: 'sanctionId', label: 'Zugehörige Sanktion (optional)', type: 'select' as const, span: 2 as const, options: [{ value: '', label: 'Keine Sanktion' }, ...licenses.sanctions.map((s) => ({ value: s.id, label: s.label }))], value: '' }]
-          : []),
-      ]
-    : [
-        ...(blocked ? [{ name: 'overrideCooldown', label: 'Sperrfrist bewusst übersteuern', type: 'checkbox' as const }] : []),
-        { name: 'reason', label: blocked ? 'Begründung' : 'Notiz (optional)', type: 'textarea', required: blocked, placeholder: 'z. B. Fahrt mit der Academy bestanden' },
-      ]
-  const description = action === 'revoke'
-    ? row.license.cooldownDays > 0
-      ? `Die Lizenz kann frühestens in ${row.license.cooldownDays} Tagen wieder erteilt werden.`
-      : 'Keine Sperrfrist – nach erneuter Ausbildung/Prüfung jederzeit wieder erteilbar.'
-    : blocked
-      ? `Die Sperrfrist läuft noch bis ${dateOnly(row.regainableAt)}. Erteilen nur übersteuert und mit Begründung.`
-      : undefined
-  const id = agent.id
-  const saved = await openForm({
-    title: `${row.license.label} ${action === 'grant' ? 'erteilen' : 'entziehen'}`,
-    description,
-    danger: action === 'revoke',
-    submitLabel: action === 'grant' ? 'Erteilen' : 'Entziehen',
-    fields,
-    onSubmit: async (values) => {
-      licenses = await api.post<Licenses>(`/api/agents/${id}/licenses`, {
-        licenseId,
-        action,
-        reason: values.reason ?? '',
-        sanctionId: values.sanctionId || null,
-        overrideCooldown: values.overrideCooldown === true,
-      })
-      toast(action === 'grant' ? 'Lizenz erteilt' : 'Lizenz entzogen')
-    },
-  })
-  if (saved) {
-    timeline = null
-    renderTab()
-  }
-}
-
 async function addRecord(a: AgentDetail) {
   const saved = await openForm({
     title: 'Akteneintrag hinzufügen',
@@ -808,9 +703,6 @@ async function handleAction(action: string, id: string) {
       return addAbsence(a)
     case 'reset-inactivity':
       return mutate(() => api.post(`${base()}/inactivity-reset`), 'Fehlzeit zurückgesetzt')
-    case 'license-grant':
-    case 'license-revoke':
-      return licenseDialog(id, action === 'license-grant' ? 'grant' : 'revoke')
     case 'add-record':
       return addRecord(a)
     case 'play-record-clip': {

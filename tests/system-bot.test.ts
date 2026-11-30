@@ -66,6 +66,8 @@ test('ticket channel names preserve legacy status, claims and the 95-character l
   assert.ok(composeTicketName(true, STATUS_WAITING, 'a'.repeat(200)).length <= 95)
   assert.equal(claimName('[FIB-123] Dr. Max Mustermann'), 'max')
   assert.equal(claimName('FIB-123 Max Mustermann'), 'max')
+  assert.equal(claimName('FIB-01 | Max Mustermann'), 'max')
+  assert.equal(claimName('[X] FIB-01 | Dr. Max Mustermann'), 'max')
 })
 
 test('claim/unclaim preserves old custom IDs and does not mutate the original components', () => {

@@ -10,7 +10,7 @@ import {
   Shield, GraduationCap, UserCog, Settings, LogOut, Briefcase,
   Menu, X, KeyRound, Timer, Download, MonitorDown,
   FileText, FileSignature, Gavel, FolderSearch, Map,
-  History, FolderUp, PanelLeftClose, PanelLeftOpen, ChevronDown, Megaphone, ClipboardCheck, Star, IdCard, Trophy, MessageSquareWarning,
+  History, FolderUp, PanelLeftClose, PanelLeftOpen, ChevronDown, Megaphone, ClipboardCheck, Star, MessageSquareWarning,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -46,8 +46,6 @@ export const mainNav: NavItem[] = [
   { name: 'Aushänge', href: '/publications', icon: Megaphone, permission: 'publications:manage' },
   { name: 'Dienstzeiten', href: '/duty-times', icon: Timer, permission: 'duty-times:view' },
   { name: 'Agents', href: '/agents', icon: Users, permission: 'agents:view' },
-  { name: 'Decknamen', href: '/codenames', icon: KeyRound, permission: 'codenames:view' },
-  { name: 'Agent der Woche', href: '/agent-der-woche', icon: Trophy, permission: 'agent-of-week:view' },
   { name: 'Rangänderungen', href: '/promotions', icon: ArrowUpDown, permission: 'rank-changes:view' },
   { name: 'Kündigungen', href: '/terminations', icon: UserX, permission: 'terminations:view' },
   // Ohne `permission`: Sanktionen und Katalog sind für jeden eingeloggten Agent einsehbar.
@@ -66,7 +64,6 @@ export const adminNav: NavItem[] = [
   { name: 'Protokoll', href: '/logs', icon: ScrollText, permission: 'logs:view' },
   { name: 'Ränge', href: '/admin/ranks', icon: Shield, permission: 'ranks:manage' },
   { name: 'Ausbildungen', href: '/admin/trainings', icon: GraduationCap, permission: 'trainings:manage' },
-  { name: 'Lizenzen', href: '/admin/licenses', icon: IdCard, permission: 'licenses:manage' },
   { name: 'Units verwalten', href: '/admin/units', icon: Briefcase, permission: 'units:manage' },
   { name: 'Benutzer', href: '/admin/users', icon: UserCog, permission: 'users:manage' },
   { name: 'Benutzergruppen', href: '/admin/user-groups', icon: Users, permission: 'groups:manage' },
@@ -229,7 +226,7 @@ function NavContent({ pathname, onNavigate, user, logout, compact = false }: Nav
         )}
         {[
           { label: 'Arbeitsplatz', paths: ['/dashboard', '/duty-times', '/notes'] },
-          { label: 'Personal', paths: ['/agents', '/codenames', '/agent-der-woche', '/promotions', '/terminations', '/vertraege'] },
+          { label: 'Personal', paths: ['/agents', '/promotions', '/terminations', '/vertraege'] },
           { label: 'Ermittlungen & Disziplin', paths: ['/investigations', '/sanktionen', '/corruption-checks', '/quality-checks', '/kummerkasten', '/map'] },
           { label: 'Unterlagen', paths: ['/ordnungen', '/publications', '/uploads'] },
         ].map(group => {

@@ -17,6 +17,7 @@ export function composeTicketName(closed: boolean, status: TicketStatusIndicator
 }
 
 export function claimName(name: string) {
-  const cleaned = name.trim().replace(/^\[[^\]]+\]\s*/, '').replace(/^FIB[-\s]*\d+\s+/i, '')
+  // Alte Form „[FIB-123] Max Mustermann“, neue Form „FIB-123 | Max Mustermann“, optional mit „[X]“ davor.
+  const cleaned = name.trim().replace(/^(?:\[[^\]]+\]\s*)+/, '').replace(/^FIB[-\s]*\d+\s*(?:\|\s*)?/i, '')
   return cleaned.split(/\s+/).map(sanitizeChannelName).find((part) => !['dr', 'doktor'].includes(part)) ?? ''
 }

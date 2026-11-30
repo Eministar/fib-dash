@@ -26,7 +26,8 @@ function safeRedirectPath(value: string | undefined) {
 function defaultPathForMode(mode: LoginMode) {
   if (mode === 'application') return '/bewerbung'
   if (mode === 'contract') return '/dashboard'
-  return '/dashboard'
+  // Nach dem Login startet FIB OS.
+  return '/os'
 }
 
 function firstForwardedValue(value: string | null) {

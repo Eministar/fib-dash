@@ -53,9 +53,7 @@ import { CONTRACT_STATUS_META, type ContractStatusValue } from '@/lib/contracts/
 import { SanctionCard, type SanctionRecord } from '@/components/sanctions/sanction-card'
 import { Badge } from '@/components/ui/badge'
 import { RankNumberBadge } from '@/components/ranks/rank-number-badge'
-import { CodenameHistory } from '@/components/codenames/codename-history'
 import { AgentRecordsPanel } from '@/components/agents/agent-records-panel'
-import { AgentLicensesPanel } from '@/components/agents/agent-licenses-panel'
 import { useTrackRecentItem } from '@/hooks/use-recent-items'
 import { AgentAchievements } from '@/components/agents/agent-achievements'
 import { usePageAction } from '@/hooks/use-page-action'
@@ -974,7 +972,6 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
         { id: 'profile', label: 'Profil' },
         { id: 'activity', label: 'Dienst & Abwesenheit' },
         { id: 'career', label: 'Ausbildung & Laufbahn' },
-        { id: 'licenses', label: 'Lizenzen' },
         { id: 'records', label: 'Dokumente & Notizen' },
         { id: 'management', label: 'Verwaltung', count: openSanctions.length || undefined },
       ]} />
@@ -1133,7 +1130,6 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
           </div>
 
           <div hidden={detailTab !== 'profile'}><AgentOpenTasks agentId={id} onNavigate={setDetailTab} /></div>
-          {hasPermission(user, 'codenames:view') && <div hidden={detailTab !== 'profile'} className="border-b border-[#38383a] py-4"><CodenameHistory agentId={id} /></div>}
 
           <div hidden={detailTab !== 'activity'}
             className="border-b border-[#38383a]/60 py-4">
@@ -1523,9 +1519,6 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
           )}
 
           <div hidden={detailTab !== 'records'}><AgentRecordsPanel agentId={agent.id} canManage={canEditAgent} flat /></div>
-          {detailTab === 'licenses' && (
-            <AgentLicensesPanel agentId={agent.id} canManage={hasPermission(user, 'licenses:manage')} terminated={agent.status === 'TERMINATED'} />
-          )}
 
           {/* Notes */}
           <div hidden={detailTab !== 'records'}

@@ -4,6 +4,15 @@ import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { getOsHost } from '@/lib/os/embed'
+
+/** Wie viele Formulare dieser Seite gerade ungespeicherte Eingaben haben. */
+let dirtyCount = 0
+
+function reportToOs() {
+  // In einem FIB-OS-Fenster warnt das Betriebssystem vor dem Schließen des Fensters.
+  getOsHost()?.reportDirty(window, dirtyCount > 0)
+}
 
 /**
  * Schützt ungespeicherte Eingaben vor dem versehentlichen Verlassen der Seite.
@@ -20,6 +29,16 @@ export function useUnsavedChanges(dirty: boolean, message = 'Deine Änderungen g
 
   useEffect(() => {
     dirtyRef.current = dirty
+  }, [dirty])
+
+  useEffect(() => {
+    if (!dirty) return
+    dirtyCount += 1
+    reportToOs()
+    return () => {
+      dirtyCount = Math.max(0, dirtyCount - 1)
+      reportToOs()
+    }
   }, [dirty])
 
   useEffect(() => {

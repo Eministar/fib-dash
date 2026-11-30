@@ -6,8 +6,6 @@ import { success, error, unauthorized } from '@/lib/api-response'
 import { createAuditLog } from '@/lib/audit/audit'
 import { queueDiscordHrEvent, queueAgentRoleSync } from '@/lib/discord/discord-integration'
 import { releaseTerminatedBadgeNumber } from '@/lib/agents/badge-blacklist'
-import { releaseTerminatedCodename, codenameTransaction } from '@/lib/codenames/codenames'
-import { queueCodenameBoardUpdate } from '@/lib/discord/discord-integration'
 
 export async function GET() {
   try {
@@ -42,7 +40,7 @@ export async function POST(req: NextRequest) {
     if (!agent) return error('Agent nicht gefunden')
     if (agent.status === 'TERMINATED') return error('Agent ist bereits gekündigt')
 
-    const termination = await codenameTransaction(async (tx) => {
+    const termination = await prisma.$transaction(async (tx) => {
       await tx.agent.update({ where: { id: agentId }, data: { status: 'TERMINATED', onLeave: false, onLeaveSince: null, onLeaveReason: null } })
       const record = await tx.termination.create({
         data: {
@@ -57,11 +55,9 @@ export async function POST(req: NextRequest) {
       })
 
       await releaseTerminatedBadgeNumber(agent, tx)
-      await releaseTerminatedCodename(tx, agentId, user.id)
     await detachTerminatedAgent(tx, agentId)
       return record
     })
-    queueCodenameBoardUpdate()
 
     await createAuditLog({
       action: 'AGENT_TERMINATED',

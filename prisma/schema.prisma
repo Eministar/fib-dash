@@ -276,10 +276,7 @@ model User {
   mapSpotsCreated   MapSpot[]            @relation("MapSpotCreator")
   observationsMade  MapSpotObservation[] @relation("ObservationCreator")
   photosUploaded    InvestigationPhoto[] @relation("PhotoUploader")
-  codenamesCreated  Codename[]           @relation("CodenameCreator")
   dossiersCreated   Dossier[]            @relation("DossierCreator")
-  codenamesAssigned CodenameAssignment[] @relation("CodenameAssigner")
-  codenamesReleased CodenameAssignment[] @relation("CodenameReleaser")
 
   groupMemberships           UserGroupMembership[]
   promotionsPerformed        PromotionLog[]            @relation("PerformedBy")
@@ -314,7 +311,6 @@ model User {
   formResponsesReviewed      FormResponse[]            @relation("FormResponseReviewer")
   formTestSessions           FormTestSession[]         @relation("FormTestSessionUser")
   agentOfMonthVotes          AgentOfMonthVote[]        @relation("AgentOfMonthVoter")
-  agentWeeklyRatingsGiven    AgentWeeklyRating[]       @relation("AgentWeeklyRater")
   jobApplicationsSubmitted   JobApplication[]          @relation("JobApplicationApplicant")
   jobApplicationsReviewed    JobApplication[]          @relation("JobApplicationReviewer")
   pressReleasesCreated       PressRelease[]            @relation("PressReleaseCreator")
@@ -357,7 +353,7 @@ model User {
   qualityChecks         QualityCheck[]         @relation("QualityCheckConductor")
   qualityCheckEntries   QualityCheckEntry[]    @relation("QualityCheckEntryAuthor")
   qualityShares         QualityShare[]         @relation("QualityShareCreator")
-  licenseEvents         AgentLicenseEvent[]    @relation("AgentLicenseEventActor")
+  osPreference          OsPreference?
 
   // Login, Impersonation und Rollen-Sync suchen Konten über die Discord-ID.
   @@index([discordId])
@@ -742,9 +738,7 @@ model Agent {
   createdAt        DateTime               @default(now())
   updatedAt        DateTime               @updatedAt
 
-  codename            Codename?              @relation("CodenameCurrentHolder")
   leadershipGroups    LeadershipGroupAgent[]
-  codenameAssignments CodenameAssignment[]   @relation("CodenameAssignments")
 
   trainings                AgentTraining[]
   promotionLogs            PromotionLog[]
@@ -773,10 +767,6 @@ model Agent {
   bodycamClips             BodycamClip[]           @relation("BodycamClipRecorder")
   evidenceSeized           Evidence[]              @relation("EvidenceSeizedBy")
   agentOfMonthVotes        AgentOfMonthVote[]      @relation("AgentOfMonthNominee")
-  weeklyRatings            AgentWeeklyRating[]     @relation("AgentWeeklyRated")
-  weeklyResults            AgentWeeklyResult[]
-  licenses                 AgentLicense[]
-  licenseEvents            AgentLicenseEvent[]
 
   @@index([badgeNumber])
   @@index([status])
@@ -996,78 +986,6 @@ model PlaytimeSession {
   @@index([endedAt])
 }
 
-/// Interne Lizenz (Konzept „Lizenzen Intern“): eine Befugnis, die von Hand erteilt
-/// und bei Fehlverhalten entzogen wird – zurück gibt es sie nach der Sperrfrist über
-/// erneute Ausbildung/Prüfung. Lizenzarten sind im Admin-Bereich pflegbar.
-model License {
-  id           String   @id @default(cuid())
-  key          String   @unique
-  label        String
-  description  String?  @db.Text
-  /// Tage nach einem Entzug, bevor die Lizenz wieder erteilt werden darf (0 = sofort).
-  cooldownDays Int      @default(0)
-  sortOrder    Int      @default(0)
-  /// Inaktive Lizenzarten erscheinen nicht mehr bei den Agents, ihre Historie bleibt.
-  active       Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  agentLicenses AgentLicense[]
-  events        AgentLicenseEvent[]
-}
-
-enum AgentLicenseStatus {
-  GRANTED
-  REVOKED
-}
-
-/// Aktueller Stand einer Lizenz bei einem Agent. Kein Eintrag = nie erteilt.
-model AgentLicense {
-  id           String             @id @default(cuid())
-  agentId      String
-  agent        Agent              @relation(fields: [agentId], references: [id], onDelete: Cascade)
-  licenseId    String
-  license      License            @relation(fields: [licenseId], references: [id], onDelete: Cascade)
-  status       AgentLicenseStatus
-  /// Nach einem Entzug: frühestens ab dann wieder erteilbar.
-  regainableAt DateTime?
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-
-  @@unique([agentId, licenseId])
-  @@index([licenseId, status])
-}
-
-/// Jede Erteilung und jeder Entzug – wer, wann, warum. Bleibt auch erhalten, wenn
-/// sich der Stand später wieder ändert.
-model AgentLicenseEvent {
-  id               String             @id @default(cuid())
-  agentId          String
-  agent            Agent              @relation(fields: [agentId], references: [id], onDelete: Cascade)
-  licenseId        String
-  license          License            @relation(fields: [licenseId], references: [id], onDelete: Cascade)
-  action           AgentLicenseStatus
-  /// Begründung (Pflicht beim Entzug) bzw. Notiz zur Erteilung.
-  reason           String?            @db.Text
-  /// Sanktion, auf der ein Entzug beruht (optional).
-  sanctionId       String?
-  sanction         Sanction?          @relation(fields: [sanctionId], references: [id], onDelete: SetNull)
-  /// Erteilung trotz laufender Sperrfrist – bewusst übersteuert.
-  overrodeCooldown Boolean            @default(false)
-  /// Beim Entzug: ab wann die Lizenz wieder erteilt werden darf.
-  regainableAt     DateTime?
-  /// Massenvergabe an alle aktiven Agents (wird nicht einzeln im Discord gemeldet).
-  bulk             Boolean            @default(false)
-  actorId          String?
-  actor            User?              @relation("AgentLicenseEventActor", fields: [actorId], references: [id], onDelete: SetNull)
-  createdAt        DateTime           @default(now())
-
-  @@index([agentId, createdAt])
-  @@index([licenseId, createdAt])
-  @@index([sanctionId])
-  @@index([actorId])
-}
-
 model AgentTraining {
   id         String   @id @default(cuid())
   agentId    String
@@ -1147,7 +1065,6 @@ model Sanction {
   repeatOfSanctionId  String?
   repeatOf            Sanction?      @relation("SanctionRepeat", fields: [repeatOfSanctionId], references: [id], onDelete: SetNull)
   repeatedSanctions   Sanction[]     @relation("SanctionRepeat")
-  licenseEvents       AgentLicenseEvent[]
   /// Vier-Augen-Bestätigung; bei Penal Grade 5 und 6 vorgesehen.
   confirmedByUserId   String?
   confirmedBy         User?          @relation("SanctionConfirmedBy", fields: [confirmedByUserId], references: [id], onDelete: SetNull)
@@ -2279,44 +2196,6 @@ model InvestigationLink {
   @@index([toId])
 }
 
-model Codename {
-  id             String               @id @default(cuid())
-  name           String               @unique @db.VarChar(80)
-  category       String?              @db.VarChar(40)
-  retired        Boolean              @default(false)
-  retiredReason  String?              @db.VarChar(200)
-  currentAgentId String?              @unique
-  currentAgent   Agent?               @relation("CodenameCurrentHolder", fields: [currentAgentId], references: [id], onDelete: SetNull)
-  createdById    String?
-  createdBy      User?                @relation("CodenameCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt      DateTime             @default(now())
-  updatedAt      DateTime             @updatedAt
-  assignments    CodenameAssignment[]
-
-  @@index([category])
-  @@index([retired])
-}
-
-model CodenameAssignment {
-  id            String    @id @default(cuid())
-  codenameId    String
-  codename      Codename  @relation(fields: [codenameId], references: [id], onDelete: Cascade)
-  agentId       String
-  agent         Agent     @relation("CodenameAssignments", fields: [agentId], references: [id], onDelete: Cascade)
-  assignedAt    DateTime  @default(now())
-  releasedAt    DateTime?
-  releaseReason String?   @db.VarChar(40)
-  note          String?   @db.Text
-  assignedById  String?
-  assignedBy    User?     @relation("CodenameAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
-  releasedById  String?
-  releasedBy    User?     @relation("CodenameReleaser", fields: [releasedById], references: [id], onDelete: SetNull)
-
-  @@index([codenameId, assignedAt])
-  @@index([agentId, assignedAt])
-  @@index([releasedAt])
-}
-
 model InvestigationPhoto {
   id        String   @id @default(cuid())
   /// Discord-Herkunft. `null` bedeutet: das Bild wurde hochgeladen.
@@ -3007,55 +2886,6 @@ model AgentOfMonthVote {
   @@index([agentId])
 }
 
-/// Wochenbewertung für „Agent der Woche“: je Bewerter, Agent und ISO-Woche
-/// eine Bewertung mit vier Noten 1–10. Bis Wochenende änderbar.
-model AgentWeeklyRating {
-  id        String   @id @default(cuid())
-  /// ISO-Woche im Format "YYYY-Www" (Europe/Berlin).
-  week      String   @db.VarChar(8)
-  raterId   String
-  rater     User     @relation("AgentWeeklyRater", fields: [raterId], references: [id], onDelete: Cascade)
-  agentId   String
-  agent     Agent    @relation("AgentWeeklyRated", fields: [agentId], references: [id], onDelete: Cascade)
-  shooting  Int
-  work      Int
-  activity  Int
-  roleplay  Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([week, raterId, agentId])
-  @@index([week, agentId])
-  @@index([agentId])
-}
-
-/// Eingefrorenes Wochenergebnis: beim Wochenwechsel einmal je bewertetem Agent
-/// geschrieben. Spätere Status- oder Namensänderungen verschieben alte Wochen nicht.
-model AgentWeeklyResult {
-  id          String   @id @default(cuid())
-  week        String   @db.VarChar(8)
-  /// Null, wenn der Agent später gelöscht wurde – Name bleibt als Momentaufnahme.
-  agentId     String?
-  agent       Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
-  firstName   String
-  lastName    String
-  badgeNumber String
-  place       Int
-  overall     Float
-  shooting    Float
-  work        Float
-  activity    Float
-  roleplay    Float
-  ratingCount Int
-  /// Agent der Woche (bei Gleichstand mehrere).
-  winner      Boolean  @default(false)
-  createdAt   DateTime @default(now())
-
-  @@unique([week, agentId])
-  @@index([week, place])
-  @@index([agentId, winner])
-}
-
 /// Ein Lagervorgang aus dem Discord-Lagerlog (Webhook „Fraklager“). Je Embed
 /// einer Nachricht ein Eintrag; `sourceKey` = Nachricht + Embed-Index, damit
 /// ein erneuter Abruf nichts doppelt anlegt.
@@ -3552,4 +3382,14 @@ model BotLawParagraph {
 
   @@id([guildId, bookKey, nummer])
   @@map("bot_law_paragraphs")
+}
+
+/// Persönliche Einstellungen von FIB OS (Erscheinungsbild, Dock, Schreibtisch,
+/// Fensterverhalten). Nur Darstellung und Bedienung – keine Fachdaten. Eine
+/// Zeile pro Benutzer; `data` wird serverseitig validiert und größenbegrenzt.
+model OsPreference {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json
+  updatedAt DateTime @updatedAt
 }

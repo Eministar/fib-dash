@@ -9,7 +9,6 @@ Direkt hier liegen nur die Dateien, die fast überall gebraucht werden:
 | --- | --- |
 | `agents/` | Agents, Dienstnummern, Ausbildungen, Abwesenheit, Rangänderungen, Auszeichnungen |
 | `units/` | Units, Unit-Leitung, Ermittlungsgruppen, Modulrechte |
-| `codenames/` | Decknamen und das Discord-Board |
 | `duty/` | Dienstzeiten, Spielzeit, Wochenbericht |
 | `sanctions/` | Sanktionskatalog, Befugnisse, Wiederholungsprüfung |
 | `discord/` | Bot, Nachrichten-Bausteine, Rollen-Sync, Webhooks |

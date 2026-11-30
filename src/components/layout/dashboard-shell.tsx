@@ -5,16 +5,14 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ShieldAlert } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
-import { Sidebar } from '@/components/layout/sidebar'
-import { AppFooter } from '@/components/layout/app-footer'
 import { AppLoader } from '@/components/ui/loading'
 import { SessionRecoveryScreen } from '@/components/auth/session-recovery-screen'
 import { Button } from '@/components/ui/button'
 import { useFetch } from '@/hooks/use-fetch'
 import { visitorRedirectTarget, type BodycamAnswer } from '@/lib/core/visitor-routing'
-import { GlobalSearch } from '@/components/layout/global-search'
-import { NotificationBell } from '@/components/layout/notification-bell'
 import { ConnectionBanner } from '@/components/layout/connection-banner'
+import { EmbedBridge, useOsEmbedded } from '@/components/os/embed-bridge'
+import { getOsHost } from '@/lib/os/embed'
 
 interface ActiveTestSession {
   sessionId: string
@@ -29,6 +27,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, loading, authError, refreshUser, clearClientCache } = useAuth()
   const pathname = usePathname()
   const router = useRouter()
+  // Seiten laufen als Anwendungen in FIB OS. Außerhalb eines OS-Fensters
+  // (Lesezeichen, geteilte Links, Benachrichtigungen) geht es ins OS weiter.
+  const embedded = useOsEmbedded()
   // Läuft ein Test, wird eng nachgefragt (Ablaufzeit, Sperre); sonst reicht der
   // normale Takt – vorher fragte jede offene Seite alle 5 s nach.
   const [testRunning, setTestRunning] = useState(false)
@@ -87,10 +88,22 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // Abgemeldet ist kein Fehler: direkt zur Anmeldung, danach zurück auf diese Seite.
   const signedOut = !loading && !user && !authError && !isSharedFormTestLink
   useEffect(() => {
-    if (signedOut) router.replace(`/login?redirect=${encodeURIComponent(pathname)}`)
-  }, [signedOut, pathname, router])
+    if (!signedOut || embedded === null) return
+    // Im OS-Fenster übernimmt der Host: Sperrbildschirm statt Login im Fenster.
+    if (embedded) getOsHost()?.sessionExpired(window)
+    else router.replace(`/login?redirect=${encodeURIComponent(pathname)}`)
+  }, [embedded, signedOut, pathname, router])
 
-  if (loading || signedOut) return <AppLoader />
+  // Außerhalb des OS: an FIB OS übergeben, mit dieser Seite als geöffnetem Fenster.
+  const handoff = embedded === false && !!user && !isSharedFormTestLink && !activeSession && !activeSessionLoading
+    && (!visitorOnly || bodycam === 'allowed')
+  useEffect(() => {
+    if (!handoff) return
+    const target = `${window.location.pathname}${window.location.search}${window.location.hash}`
+    router.replace(target === '/dashboard' ? '/os' : `/os?open=${encodeURIComponent(target)}`)
+  }, [handoff, router])
+
+  if (loading || signedOut || embedded === null) return <AppLoader />
   if (!user) {
     // Wer einen geteilten Testlink öffnet, ohne eingeloggt zu sein, hat keine
     // „kaputte Sitzung“ — er war nie angemeldet. Statt des Recovery-Screens
@@ -164,25 +177,24 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     )
   }
 
+  // Ein geteilter Testlink außerhalb des OS: ohne Systemoberfläche, wie eine Prüfungsansicht.
+  if (!embedded) {
+    if (!isSharedFormTestLink) return <AppLoader />
+    return (
+      <main className="min-h-screen bg-[#000000] px-3 pb-10 pt-6 sm:px-6 lg:px-8">{children}</main>
+    )
+  }
+
+  // Im FIB-OS-Fenster: nur der Inhalt. Menüleiste, Suche, Mitteilungen und
+  // Navigation stellt das Betriebssystem.
   return (
-    <div className="flex min-h-screen bg-[#000000] print:block print:bg-white">
-      <Sidebar />
-      <main className="flex min-h-screen min-w-0 flex-1 flex-col">
-        {/* Rechtsbündig über dem Inhalt: erreichbar von jeder Seite, ohne
-            das Layout der einzelnen Ansichten anzufassen. */}
-        <div className="flex justify-end gap-2 px-3 pt-16 sm:px-6 lg:px-8 lg:pt-4 print:hidden">
-          <GlobalSearch />
-          <NotificationBell />
-        </div>
-        <div className="w-full flex-1 px-3 pb-10 pt-3 sm:px-6 lg:px-8 print:p-0">
-          <ConnectionBanner />
-          {/* Nur beim Seitenwechsel überblenden – Datenaktualisierungen laufen nicht über Transitions. */}
-          <ViewTransition key={pathname} enter="page-enter" exit="page-exit" default="none">
-            <div>{children}</div>
-          </ViewTransition>
-        </div>
-        <AppFooter />
-      </main>
-    </div>
+    <main className="min-h-screen w-full bg-[#000000] px-3 pb-10 pt-4 sm:px-6 lg:px-8 print:bg-white print:p-0">
+      <EmbedBridge />
+      <ConnectionBanner />
+      {/* Nur beim Seitenwechsel überblenden – Datenaktualisierungen laufen nicht über Transitions. */}
+      <ViewTransition key={pathname} enter="page-enter" exit="page-exit" default="none">
+        <div>{children}</div>
+      </ViewTransition>
+    </main>
   )
 }

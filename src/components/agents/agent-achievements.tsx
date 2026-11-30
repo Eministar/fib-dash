@@ -1,6 +1,6 @@
 'use client'
 
-import { Award, CalendarClock, Crown, FolderCheck, GraduationCap, Timer } from 'lucide-react'
+import { Award, CalendarClock, FolderCheck, GraduationCap, Timer } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 import { ListSkeleton } from '@/components/ui/loading'
@@ -14,7 +14,6 @@ const ICONS: Record<AchievementCategory, LucideIcon> = {
   duty: Timer,
   training: GraduationCap,
   cases: FolderCheck,
-  honor: Crown,
 }
 
 const TIER_STYLE: Record<Achievement['tier'], string> = {

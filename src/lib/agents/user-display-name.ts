@@ -22,23 +22,29 @@ export type LinkedAgentDisplaySource = {
   onLeave?: boolean | null
 }
 
-function bracketedBadgeNumber(badgeNumber: string, prefix: string) {
+/** Dienstnummer mit Präfix, z. B. `FIB-01`. Leer, wenn der Agent keine Nummer hat. */
+export function serviceNumberLabel(badgeNumber: string, prefix: string) {
   const displayed = displayBadgeNumber(badgeNumber)
   if (displayed === '—') return ''
 
   const configuredPrefix = prefix.trim()
   const cleanPrefix = configuredPrefix || DEFAULT_DISPLAY_BADGE_PREFIX
-  if (displayed.startsWith(cleanPrefix)) return `[${displayed}]`
-  if (!configuredPrefix && /^\D/.test(displayed)) return `[${displayed}]`
+  if (displayed.startsWith(cleanPrefix)) return displayed
+  if (!configuredPrefix && /^\D/.test(displayed)) return displayed
 
-  const joined = cleanPrefix.endsWith('-') ? `${cleanPrefix}${displayed}` : `${cleanPrefix}-${displayed}`
-  return `[${joined}]`
+  return cleanPrefix.endsWith('-') ? `${cleanPrefix}${displayed}` : `${cleanPrefix}-${displayed}`
 }
 
+/**
+ * Namensschema für Anzeigename und Discord-Nickname: `FIB-01 | Max Mustermann`.
+ * Bei Uprank-Sperre oder Beurlaubung steht davor die Markierung `[X]`.
+ */
 export function formatLinkedAgentDisplayName(agent: LinkedAgentDisplaySource, prefix: string) {
   const name = `${agent.firstName} ${agent.lastName}`.replace(/\s+/g, ' ').trim()
   const marker = agent.promotionBlocked || agent.onLeave ? PROMOTION_BLOCK_MARKER : ''
-  return [marker, bracketedBadgeNumber(agent.badgeNumber, prefix), name].filter(Boolean).join(' ')
+  const service = serviceNumberLabel(agent.badgeNumber, prefix)
+  const label = service && name ? `${service} | ${name}` : service || name
+  return [marker, label].filter(Boolean).join(' ')
 }
 
 export async function resolveLinkedAgentDisplayName(discordId: string | null | undefined) {

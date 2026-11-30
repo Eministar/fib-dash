@@ -62,9 +62,6 @@ interface DiscordConfigResponse {
     kummerkastenChannelId: string
     photoCatalogChannelId: string
     dutyStatusChannelId: string
-    codenameBoardChannelId: string
-    agentOfWeekBoardChannelId: string
-    agentOfWeekRoleId: string
     dutyAdminLogChannelId: string
     dutyStatusMessageId: string
     absenceStatusChannelId: string
@@ -148,7 +145,6 @@ export default function SettingsPage() {
 
   const [orgName, setOrgName] = useState('FIB')
   const [badgePrefix, setBadgePrefix] = useState('')
-  const [codenamePrefix, setCodenamePrefix] = useState('Agent')
   const [allowDuplicateBadgeNumbers, setAllowDuplicateBadgeNumbers] = useState(false)
   const [aiEnabled, setAiEnabled] = useState(true)
   const [discordForm, setDiscordForm] = useState<DiscordConfigResponse['config']>({
@@ -161,9 +157,6 @@ export default function SettingsPage() {
     kummerkastenChannelId: '',
     photoCatalogChannelId: '',
     dutyStatusChannelId: '',
-    codenameBoardChannelId: '',
-    agentOfWeekBoardChannelId: '',
-    agentOfWeekRoleId: '',
     dutyAdminLogChannelId: '',
     dutyStatusMessageId: '',
     absenceStatusChannelId: '',
@@ -197,7 +190,6 @@ export default function SettingsPage() {
       settingsInitialized.current = true
       setOrgName(settings['orgName'] || 'FIB')
       setBadgePrefix(settings['badgePrefix'] || '')
-      setCodenamePrefix(settings['codenames.prefix'] ?? 'Agent')
       setAllowDuplicateBadgeNumbers(settings['allowDuplicateBadgeNumbers'] === 'true')
       setAiEnabled(settings['ai.enabled'] !== 'false')
     }
@@ -573,10 +565,9 @@ export default function SettingsPage() {
               </SettingsSection>
           )}
 
-          <SettingsSection id="general" icon={Building2} title="Allgemein" description="Name der Organisation, Präfixe für Decknamen und Dienstnummern.">
+          <SettingsSection id="general" icon={Building2} title="Allgemein" description="Name der Organisation und Präfix für Dienstnummern.">
             <div className="grid gap-4 sm:grid-cols-3">
               <InlineSave label="Organisationsname" value={orgName} onChange={setOrgName} onSave={() => saveSetting('orgName', orgName)} />
-              <InlineSave label="Decknamen-Präfix" value={codenamePrefix} onChange={setCodenamePrefix} onSave={() => saveSetting('codenames.prefix', codenamePrefix)} placeholder="Agent" maxLength={40} />
               <InlineSave label="Dienstnummer-Präfix" value={badgePrefix} onChange={setBadgePrefix} onSave={() => saveSetting('badgePrefix', badgePrefix)} placeholder="z.B. FIB-" />
             </div>
             <div className="mt-4 rounded-[10px] border border-[#3d2d12] bg-[#1d1608]/70 p-3">
@@ -817,8 +808,6 @@ export default function SettingsPage() {
             </ChannelGroup>
 
             <ChannelGroup title="Boards & Clips">
-              {channelField('Decknamen-Board', 'codenameBoardChannelId', 'Aktuelle Belegung. Leer lassen, um das Board abzuschalten. Eine gesetzte Umgebungsvariable hat Vorrang.')}
-              {channelField('Agent-der-Woche-Board', 'agentOfWeekBoardChannelId', 'Titelträger der Vorwoche und Live-Ranking der laufenden Woche. Leer lassen, um das Board abzuschalten. Eine gesetzte Umgebungsvariable hat Vorrang.')}
               <div>
                 <Select
                     label="Clips-Channels: Kategorie"
@@ -842,7 +831,6 @@ export default function SettingsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {roleField('Human-Resources-Rolle', 'humanResourcesRoleId', 'Wird in Mitteilungen zu Sanktionen als Human Resources erwähnt.')}
               {roleField('Uprank-Sperre-Rolle', 'promotionBlockRoleId', 'Agents mit aktiver Uprank-Sperre erhalten diese Rolle automatisch und verlieren sie beim Aufheben.')}
-              {roleField('Agent-der-Woche-Rolle', 'agentOfWeekRoleId', 'Der Agent der Woche erhält diese Rolle beim Wochenwechsel automatisch, der Vorgänger verliert sie. Leer lassen, um keine Rolle zu vergeben.')}
               {roleField('Beurlaubungs-Rolle', 'leaveRoleId', 'Beurlaubte Agents erhalten diese Rolle automatisch und verlieren sie beim Aufheben der Beurlaubung.')}
               {roleField('Bodycam-Katalog: Lesezugriff', 'bodycamViewerRoleId', 'Gewährt Lesezugriff auf den gesamten Bodycam-Katalog. Akten bleiben gesperrt; bestehende Ermittlungsrechte gelten weiterhin.')}
               {roleField('Clips-Channels: Analysten-Rolle', 'clipsAnalystRoleId', 'Darf in allen Clips-Channels Videos hochladen und lesen. Alle Mitarbeiter-Rollen können die Clips-Channels lesen, aber nicht schreiben. Ohne diese Rolle werden keine Clips-Channels angelegt; bei Kündigung wird der Channel samt Videos gelöscht. Der Bot braucht „Kanäle verwalten“ und „Rollen verwalten“.')}
@@ -982,9 +970,9 @@ export default function SettingsPage() {
 
 type ChannelField =
   | 'announcementsChannelId' | 'updateChannelId' | 'sanctionsChannelId' | 'investigationsChannelId' | 'kummerkastenChannelId'
-  | 'photoCatalogChannelId' | 'dutyStatusChannelId' | 'codenameBoardChannelId' | 'agentOfWeekBoardChannelId' | 'dutyAdminLogChannelId'
+  | 'photoCatalogChannelId' | 'dutyStatusChannelId' | 'dutyAdminLogChannelId'
   | 'absenceStatusChannelId' | 'weeklyReportChannelId' | 'hirePingChannelId' | 'desktopNewsChannelId'
-type RoleField = 'humanResourcesRoleId' | 'promotionBlockRoleId' | 'agentOfWeekRoleId' | 'leaveRoleId' | 'bodycamViewerRoleId' | 'clipsAnalystRoleId'
+type RoleField = 'humanResourcesRoleId' | 'promotionBlockRoleId' | 'leaveRoleId' | 'bodycamViewerRoleId' | 'clipsAnalystRoleId'
 
 function SettingsSection({ id, icon: Icon, iconClassName, title, description, action, children }: {
   id?: string

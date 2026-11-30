@@ -65,7 +65,6 @@ export async function GET(req: NextRequest) {
         rank: true,
         trainings: { include: { training: { include: { minRank: true } } } },
         user: { select: { discordId: true } },
-        codename: { select: { name: true } },
       },
       orderBy: [{ rank: { sortOrder: 'asc' } }, { badgeNumber: 'asc' }],
     }),
@@ -93,13 +92,12 @@ export async function GET(req: NextRequest) {
     : agents
   const avatarUrls = await resolveAgentAvatarUrls(matchingAgents)
 
-  return success(matchingAgents.map(({ user, codename, ...agent }) => {
+  return success(matchingAgents.map(({ user, ...agent }) => {
     // Viele Agents sind nur über ihr Benutzerkonto mit Discord verknüpft.
     const discordId = validDiscordId(agent.discordId) || validDiscordId(user?.discordId)
     return {
       ...withAgentTrainingRows(agent, trainings),
       discordId: agent.discordId || user?.discordId || null,
-      codename: codename?.name ?? null,
       avatarUrl: agentAvatarUrl(agent, avatarUrls),
       discordMember: {
         checked: canCheckDiscordMembers && cachedDiscordMembers !== null && !!discordId,

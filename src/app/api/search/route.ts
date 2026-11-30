@@ -50,7 +50,6 @@ export async function GET(req: NextRequest) {
               status: true,
               rank: { select: { name: true } },
               user: { select: { discordId: true, displayName: true } },
-              codename: { select: { name: true } },
             },
           })
         : none<never>(),
@@ -152,7 +151,7 @@ export async function GET(req: NextRequest) {
         group: 'agents' as const,
         code: `#${displayBadgeNumber(agent.badgeNumber)}`,
         title: `${agent.firstName} ${agent.lastName}`,
-        hint: [agent.rank?.name, agent.codename?.name ? `„${agent.codename.name}“` : null, agent.status === 'TERMINATED' ? 'ausgeschieden' : null]
+        hint: [agent.rank?.name, agent.status === 'TERMINATED' ? 'ausgeschieden' : null]
           .filter(Boolean)
           .join(' · ') || undefined,
         href: `/agents/${agent.id}`,
