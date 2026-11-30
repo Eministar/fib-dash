@@ -448,8 +448,8 @@ async function syncGatewayMemberByDiscordId(discordId, eventGuildId, member) {
   }
 
   const prisma = getPrismaClient()
-  const officerDelegate = prismaDelegate(prisma, 'officer')
-  const officer = await officerDelegate.findUnique({
+  const officerDelegate = prismaDelegate(prisma, 'agent')
+  const officer = await officerDelegate.findFirst({
     where: { discordId: memberId },
     include: {
       rank: true,
@@ -467,7 +467,7 @@ async function syncAllGatewayOfficerRoles() {
   if (!config.guildId) return { synced: 0, skipped: 0, failed: 0, total: 0 }
 
   const prisma = getPrismaClient()
-  const officerDelegate = prismaDelegate(prisma, 'officer')
+  const officerDelegate = prismaDelegate(prisma, 'agent')
   const officers = await officerDelegate.findMany({
     where: { discordId: { not: null } },
     include: {
