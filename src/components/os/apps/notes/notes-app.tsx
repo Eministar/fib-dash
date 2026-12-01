@@ -1,7 +1,7 @@
 'use client'
 
 import { Lock, Pin, PinOff, Plus, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 
 import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
@@ -145,7 +145,9 @@ export function NotesApp() {
     }
   }
 
-  const select = (id: string) => {
+  const select = (event: MouseEvent<HTMLButtonElement>) => {
+    const id = event.currentTarget.dataset.noteId
+    if (!id) return
     if (id === selectedId) return
     flush()
     setSelectedId(id)
@@ -221,7 +223,7 @@ export function NotesApp() {
                     const { title, body } = preview(note)
                     return (
                       <li key={note.id}>
-                        <button type="button" aria-current={selectedId === note.id ? 'true' : undefined} onClick={() => select(note.id)}>
+                        <button type="button" data-note-id={note.id} aria-current={selectedId === note.id ? 'true' : undefined} onClick={select}>
                           <strong>{note.pinned && <Pin size={11} aria-label="Angeheftet" />}{note.private && <Lock size={11} aria-label="Persönlich" />}{title}</strong>
                           <span><time>{relativeTime(note.updatedAt)}</time>{body || 'Kein weiterer Text'}</span>
                           {note.agent && <small>{note.agent.firstName} {note.agent.lastName}</small>}
