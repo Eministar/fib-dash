@@ -21,6 +21,7 @@ import {
   Person,
   Pill,
   shortName,
+  useNow,
   type HrColumn,
   type Tone,
 } from '../../kit/hr'
@@ -59,15 +60,16 @@ const running = (item: Probation) => item.status === 'ACTIVE' || item.status ===
 const fullName = (item: Probation) => `${item.agent.firstName} ${item.agent.lastName}`
 const isoDay = (date: Date) => date.toISOString().slice(0, 10)
 
-function daysLeft(item: Probation) {
-  return Math.ceil((new Date(item.endsAt).getTime() - Date.now()) / DAY)
+function daysLeft(item: Probation, now: number) {
+  return Math.ceil((new Date(item.endsAt).getTime() - now) / DAY)
 }
 
 function Timeline({ item }: { item: Probation }) {
+  const now = useNow(60_000)
   const start = new Date(item.startsAt).getTime()
   const end = new Date(item.endsAt).getTime()
-  const progress = Math.min(1, Math.max(0, (Date.now() - start) / Math.max(1, end - start)))
-  const left = daysLeft(item)
+  const progress = Math.min(1, Math.max(0, (now.getTime() - start) / Math.max(1, end - start)))
+  const left = daysLeft(item, now.getTime())
   const tone = !running(item) ? STATUS[item.status].tone : left < 0 ? 'red' : left <= 7 ? 'amber' : 'blue'
   return (
     <span className="prob-span">
@@ -79,6 +81,7 @@ function Timeline({ item }: { item: Probation }) {
 
 export function ProbationsApp() {
   const { user } = useOs()
+  const now = useNow(60_000)
   const canManage = hasPermission(user, 'probations:manage')
   const { data, error, refetch, setData } = useFetch<Probation[]>('/api/probations', 60_000)
   const [tab, setTab] = useState<'running' | 'done' | 'all'>('running')
@@ -96,8 +99,8 @@ export function ProbationsApp() {
   })
   const open = items.find((item) => item.id === openId) ?? null
   const active = items.filter(running)
-  const overdue = active.filter((item) => daysLeft(item) < 0).length
-  const soon = active.filter((item) => daysLeft(item) >= 0 && daysLeft(item) <= 7).length
+  const overdue = active.filter((item) => daysLeft(item, now.getTime()) < 0).length
+  const soon = active.filter((item) => daysLeft(item, now.getTime()) >= 0 && daysLeft(item, now.getTime()) <= 7).length
   const decided = items.filter((item) => item.status === 'PASSED' || item.status === 'FAILED')
   const passRate = decided.length ? Math.round((decided.filter((item) => item.status === 'PASSED').length / decided.length) * 100) : null
 
@@ -279,7 +282,7 @@ function NewProbation({ onClose, onCreated }: { onClose: () => void; onCreated: 
   const [agentId, setAgentId] = useState('')
   const [type, setType] = useState<Kind>('ROOKIE')
   const [startsAt, setStartsAt] = useState(isoDay(new Date()))
-  const [endsAt, setEndsAt] = useState(isoDay(new Date(Date.now() + 14 * DAY)))
+  const [endsAt, setEndsAt] = useState(isoDay(new Date(new Date().getTime() + 14 * DAY)))
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -325,4 +328,3 @@ function NewProbation({ onClose, onCreated }: { onClose: () => void; onCreated: 
     </HrDrawer>
   )
 }
-

@@ -200,7 +200,7 @@ function MyTime({ me, myRow, mode, onMe, onChanged }: {
               {week.map((day) => {
                 const date = new Date(day.date)
                 return (
-                  <tr key={day.date} data-today={date.toDateString() === today} data-future={date.getTime() > Date.now()}>
+                  <tr key={day.date} data-today={date.toDateString() === today} data-future={date.getTime() > now.getTime()}>
                     <th scope="row">{date.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' })}</th>
                     <td className="hr-num">{day.durationMs ? hours(day.durationMs) : '–'}</td>
                     <td><div className="hr-bar"><i style={{ width: `${(day.durationMs / maxDay) * 100}%` }} /></div></td>

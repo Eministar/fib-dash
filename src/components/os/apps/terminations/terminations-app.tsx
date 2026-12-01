@@ -23,6 +23,7 @@ import {
   Person,
   Pill,
   shortName,
+  useNow,
   type HrColumn,
 } from '../../kit/hr'
 import { ErrorState, Loading, api, formatDate } from '../../kit/ui'
@@ -59,6 +60,7 @@ const REASONS = ['Inaktivität', 'Auf eigenen Wunsch', 'Dienstvergehen', 'Probez
 
 export function TerminationsApp() {
   const { user } = useOs()
+  const now = useNow(60_000)
   const canManage = hasPermission(user, 'terminations:manage')
   const { data, error, refetch } = useFetch<Termination[]>('/api/terminations', 60_000)
   const [filter, setFilter] = useState<Filter>('all')
@@ -73,9 +75,8 @@ export function TerminationsApp() {
   }), [entries, filter, search])
   const open = entries.find((entry) => entry.id === openId) ?? null
 
-  const now = Date.now()
-  const last30 = entries.filter((entry) => now - new Date(entry.terminatedAt).getTime() < 30 * 86_400_000).length
-  const thisYear = entries.filter((entry) => new Date(entry.terminatedAt).getFullYear() === new Date().getFullYear()).length
+  const last30 = entries.filter((entry) => now.getTime() - new Date(entry.terminatedAt).getTime() < 30 * 86_400_000).length
+  const thisYear = entries.filter((entry) => new Date(entry.terminatedAt).getFullYear() === now.getFullYear()).length
   const count = (value: State) => entries.filter((entry) => state(entry) === value).length
 
   const columns: HrColumn<Termination>[] = [
