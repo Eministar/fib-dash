@@ -72,6 +72,7 @@
 .fib-welcome-brand { position:absolute; inset: 23px auto auto 26px; display:flex; align-items:center; gap: 8px; font-size:14px; font-weight:700; letter-spacing:.03em; }
 .fib-welcome-content { display:flex; flex-direction:column; align-items:center; width: min(550px, 100%); text-align:center; }
 .fib-welcome-avatar { display:grid; place-items:center; width:75px; height:75px; margin-bottom:21px; border-radius:21px; background:#5865f2; box-shadow:0 12px 32px #0005; }
+.fib-welcome-avatar[data-via="session"] { background:#101a2c; box-shadow:0 0 0 1px #ffffff1f, 0 12px 32px #0005; }
 .fib-welcome h1 { font-size:clamp(29px,5vw,58px); letter-spacing:-.035em; font-weight:680; line-height:1.04; text-wrap:balance; overflow-wrap:anywhere; }
 .fib-welcome-duty { margin-top:10px; color:#ccd7e9; font-size:14px; }
 .fib-welcome-pass { width:min(270px,100%); margin-top:26px; text-align:left; color:#c6d3e9; font-size:12px; }

@@ -23,7 +23,7 @@ import { useOs, useOsState } from '../core/os-context'
 
 /* ───────── Fenster-Layout ───────── */
 
-export function AppShell({ sidebar, sidebarHeader, toolbar, children, inspector, sidebarWidth = 220 }: {
+export function AppShell({ sidebar, sidebarHeader, toolbar, children, inspector, sidebarWidth = 232 }: {
   sidebar?: ReactNode
   /** Kopf der Seitenleiste – App-Symbol und Name. */
   sidebarHeader?: ReactNode
@@ -40,35 +40,27 @@ export function AppShell({ sidebar, sidebarHeader, toolbar, children, inspector,
   const narrow = useNarrow(rootRef)
   const showSidebar = Boolean(sidebar) && !narrow
   return (
-    <div ref={rootRef} className="flex h-full w-full text-[color:var(--os-text)]" style={{ background: 'var(--os-content)' }}>
-      {showSidebar && (
-        <aside
-          className="os-surface flex flex-none flex-col border-r-[0.5px] border-[color:var(--os-hairline)]"
-          style={{ width: sidebarWidth, background: 'var(--os-sidebar)' }}
-        >
-          <div className="flex flex-none items-center gap-2.5 px-4" style={{ height: 'var(--os-toolbar-h)' }} {...chrome.dragHandlers}>
-            {sidebarHeader}
+    <div ref={rootRef} className="hr hr-shell" data-focused={chrome.focused}>
+      <div className="hr-titlebar" {...chrome.dragHandlers}>
+        {app && <AppIcon app={app} size={18} />}
+        <span className="hr-titlebar-name">{app?.name}</span>
+        <TrafficLights chrome={chrome} />
+      </div>
+      <div className="hr-shell-body">
+        {showSidebar && (
+          <aside className="hr-shell-nav" style={{ width: sidebarWidth }}>
+            {sidebarHeader && <div className="hr-shell-nav-head">{sidebarHeader}</div>}
+            <nav>{sidebar}</nav>
+          </aside>
+        )}
+        <section className="hr-shell-page">
+          <header className="hr-shell-head">{toolbar}</header>
+          <div className="hr-shell-content">
+            <main className="hr-shell-main">{children}</main>
+            {inspector && !narrow && <aside className="hr-shell-inspector">{inspector}</aside>}
           </div>
-          <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3">{sidebar}</nav>
-        </aside>
-      )}
-      <section className="flex min-w-0 flex-1 flex-col">
-        <header
-          className="os-app-toolbar flex flex-none items-center gap-2 border-b-[0.5px] border-[color:var(--os-hairline)] px-3"
-          style={{ height: 'var(--os-toolbar-h)', background: chrome.focused ? 'var(--os-titlebar)' : 'var(--os-titlebar-inactive)' }}
-          {...chrome.dragHandlers}
-        >
-          {app && <AppIcon app={app} size={22} className="os-app-toolbar-icon" />}
-          {toolbar}
-          <TrafficLights chrome={chrome} />
-        </header>
-        <div className="flex min-h-0 flex-1">
-          <main className="relative min-w-0 flex-1 overflow-auto">{children}</main>
-          {inspector && !narrow && (
-            <aside className="w-[300px] flex-none overflow-y-auto border-l-[0.5px] border-[color:var(--os-hairline)] bg-[color:var(--os-sunken)]">{inspector}</aside>
-          )}
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   )
 }

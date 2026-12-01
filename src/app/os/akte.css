@@ -1,0 +1,197 @@
+/* ─────────────────────────────────────────────────────────────
+   FIB OS – Archiv
+   Gleiche Welt wie die Aktenfreigabe (/share/records): fast schwarzer
+   Raum mit goldenem Schimmer, Gold als einziger Akzent, ruhige
+   Schrift. Akten und Details liegen als Papier auf dem Tisch.
+   Gilt für alle App-Fenster im dunklen Modus.
+   ───────────────────────────────────────────────────────────── */
+
+.fibos {
+  --archiv-gold: #d4af37;
+  --archiv-gold-soft: rgba(212, 175, 55, 0.12);
+  --archiv-paper: linear-gradient(180deg, #fdfdfb 0%, #f4f3ee 100%);
+  --archiv-ink: #1f1f1f;
+  --archiv-ink-2: #555;
+  --archiv-serif: Cambria, Charter, Georgia, "Liberation Serif", "Times New Roman", serif;
+  --archiv-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+}
+
+.fibos:not([data-app-content='light']) .hr {
+  color-scheme: dark;
+  --os-content: #0e0e0f;
+  --os-elevated: #161617;
+  --os-sunken: #0b0b0c;
+  --os-surface-solid: #141415;
+  --os-window: #0e0e0f;
+  --os-sidebar: #0b0b0c;
+  --os-titlebar: #0b0a09;
+  --os-titlebar-inactive: #0d0c0b;
+  --os-text: #f2efe8;
+  --os-text-2: #a8a29e;
+  --os-text-3: #85807a;
+  --os-hairline: rgba(255, 255, 255, 0.06);
+  --os-hairline-strong: rgba(255, 255, 255, 0.12);
+  --os-hover: rgba(212, 175, 55, 0.06);
+  --os-press: rgba(212, 175, 55, 0.12);
+  --os-control: rgba(255, 255, 255, 0.05);
+  --os-control-hover: rgba(255, 255, 255, 0.09);
+  --os-row-alt: transparent;
+  --os-accent: #d4af37;
+  --os-accent-strong: #d4af37;
+  --os-accent-ink: #1b1406;
+  --os-info: #d4af37;
+  --os-success: #7fcf95;
+  --os-warning: #e8b85a;
+  --os-danger: #f08a7f;
+  --os-shadow-panel: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 26px 60px rgba(0, 0, 0, 0.65);
+  --hr-green: #7fcf95;
+  --hr-amber: #e8b85a;
+  --hr-red: #f08a7f;
+  --hr-blue: #9db9e0;
+  --hr-violet: #c2a8ee;
+  --hr-teal: #7fd0c4;
+  --hr-gray: #a8a29e;
+  color: var(--os-text);
+  background:
+    radial-gradient(1200px 500px at 50% -10%, rgba(212, 175, 55, 0.07), transparent 70%),
+    #0c0c0d;
+}
+
+/* ═════════ Fensterleiste mit Manila-Reiter ═════════ */
+
+.fibos:not([data-app-content='light']) .hr .hr-titlebar {
+  height: 36px;
+  padding-left: 0;
+  align-items: flex-end;
+  background: #0b0a09;
+  border-bottom: 3px solid #c8a86a;
+}
+.fibos:not([data-app-content='light']) .hr .hr-titlebar > :first-child:not(.hr-titlebar-name) { display: none; }
+.fibos:not([data-app-content='light']) .hr .hr-titlebar-name {
+  flex: none;
+  height: 28px;
+  margin-left: 14px;
+  padding: 0 26px 0 14px;
+  border-radius: 6px 0 0 0;
+  font: 700 12.5px/28px "Courier Prime", "Courier New", monospace;
+  letter-spacing: 0.04em;
+  color: #2a1f10;
+  background: #c8a86a;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 100%, 0 100%);
+}
+.fibos:not([data-app-content='light']) .hr[data-focused='false'] .hr-titlebar-name { background: #a8884c; }
+.fibos:not([data-app-content='light']) .hr .hr-titlebar .os-caption { margin-left: auto; align-self: stretch; }
+.fibos:not([data-app-content='light']) .hr .hr-titlebar .os-caption button { color: #a8a29e; }
+
+/* ═════════ Seitenkopf wie die Freigabe ═════════ */
+
+.fibos:not([data-app-content='light']) .hr :is(.hr-head, .hr-shell-head) { background: transparent; border-bottom: 1px solid #2c2c2e; }
+.fibos:not([data-app-content='light']) .hr :is(.hr-head h1, .hr-shell-head h1) { font-size: 26px !important; font-weight: 650 !important; letter-spacing: -0.015em !important; color: #fff !important; }
+.fibos:not([data-app-content='light']) .hr :is(.hr-head h1 + p, .hr-shell-head h1 + p) { font-size: 13px !important; color: #98989d !important; }
+
+.fibos:not([data-app-content='light']) .hr :is(.hr-tabs button, .os-module-tabs > a, .os-module-tabs > button) { color: #98989d !important; }
+.fibos:not([data-app-content='light']) .hr :is(.hr-tabs button:hover, .os-module-tabs > :is(a, button):hover) { color: #fff !important; }
+.fibos:not([data-app-content='light']) .hr :is(.hr-tabs button[aria-current='page'], .os-module-tabs > [aria-current='page']) { color: #fff !important; box-shadow: inset 0 -2px 0 var(--archiv-gold) !important; background: none !important; }
+.fibos:not([data-app-content='light']) .hr .hr-tabs button[aria-current='page']::after { display: none; }
+.fibos:not([data-app-content='light']) .hr .os-module-tabs > [aria-current='page'] > svg { color: var(--archiv-gold) !important; }
+
+/* ═════════ Knöpfe wie die Werkzeuge der Freigabe ═════════ */
+
+.fibos:not([data-app-content='light']) .hr :is(.hr-btn, .os-button) {
+  border-radius: 8px;
+  color: #d4d4d4;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #38383a;
+}
+.fibos:not([data-app-content='light']) .hr :is(.hr-btn, .os-button):hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px #5a5a5e; }
+.fibos:not([data-app-content='light']) .hr :is(.hr-btn[data-variant='primary'], .os-button[data-variant='primary'], button[data-variant='primary']) {
+  color: #1b1406 !important;
+  background: var(--archiv-gold) !important;
+  box-shadow: none !important;
+}
+.fibos:not([data-app-content='light']) .hr :is(.hr-btn[data-variant='primary'], .os-button[data-variant='primary'], button[data-variant='primary']):hover:not(:disabled) { background: #e2c25a !important; }
+.fibos:not([data-app-content='light']) .hr :is(.hr-btn[data-variant='danger'], .os-button[data-variant='danger']) { color: #fff; background: #b4302a; box-shadow: none; }
+.fibos:not([data-app-content='light']) .hr .hr-btn[data-variant='ghost-danger'] { color: #ff9a8f; box-shadow: inset 0 0 0 1px rgba(220, 80, 70, 0.55); }
+.fibos:not([data-app-content='light']) .hr .hr-shell-head .os-tb-button { border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 1px #38383a; }
+
+.fibos:not([data-app-content='light']) .hr .hr-search { border-radius: 10px; background: #161617; box-shadow: inset 0 0 0 1px #38383a; }
+.fibos:not([data-app-content='light']) .hr .hr-search:focus-within { box-shadow: inset 0 0 0 1px var(--archiv-gold); }
+.fibos:not([data-app-content='light']) .hr .hr-chips button { border-radius: 8px; box-shadow: inset 0 0 0 1px #38383a; }
+.fibos:not([data-app-content='light']) .hr .hr-chips button[aria-pressed='true'] { color: #fff; background: var(--archiv-gold-soft); box-shadow: inset 0 0 0 1px var(--archiv-gold); }
+
+/* ═════════ Listen, Kennzahlen, Gesichter ═════════ */
+
+.fibos:not([data-app-content='light']) .hr .hr-table-head { background: #0e0e0f; border-bottom-color: #2c2c2e; color: #a8a29e; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.fibos:not([data-app-content='light']) .hr .hr-table-row { border-bottom-color: #1f1f21; }
+.fibos:not([data-app-content='light']) .hr .hr-table-row[data-selected='true'] { background: rgba(212, 175, 55, 0.08); box-shadow: inset 3px 0 0 var(--archiv-gold); }
+.fibos:not([data-app-content='light']) .hr .hr-dn { font-family: var(--archiv-mono); color: #c9b46a; }
+.fibos:not([data-app-content='light']) .hr .hr-summary { border-radius: 12px; background: #131314; box-shadow: inset 0 0 0 1px #2c2c2e; }
+.fibos:not([data-app-content='light']) .hr .hr-summary > * { box-shadow: 1px 0 0 #2c2c2e; }
+.fibos:not([data-app-content='light']) .hr .hr-face { border-radius: 6px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.fibos:not([data-app-content='light']) .hr .hr-section-head h3 { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #a8a29e; }
+
+/* ═════════ Detail = Papierblatt wie die A4-Seiten ═════════ */
+
+.fibos:not([data-app-content='light']) .hr .hr-drawer {
+  --os-text: #1f1f1f;
+  --os-text-2: #555;
+  --os-text-3: #777;
+  --os-hairline: rgba(31, 31, 31, 0.12);
+  --os-hairline-strong: rgba(31, 31, 31, 0.2);
+  --os-hover: rgba(31, 31, 31, 0.05);
+  --os-elevated: #ffffff;
+  --os-sunken: #efede6;
+  --os-control: rgba(31, 31, 31, 0.06);
+  --os-accent: #8a6d1c;
+  --hr-green: #1f6e34;
+  --hr-amber: #8f5a07;
+  --hr-red: #9e1b1b;
+  --hr-blue: #1e3a8a;
+  --hr-gray: #666;
+  color: #1f1f1f;
+  background: var(--archiv-paper);
+  border-left: 0;
+  box-shadow: -20px 0 50px rgba(0, 0, 0, 0.6);
+}
+.fibos:not([data-app-content='light']) .hr .hr-drawer > header { border-bottom: 1.5px solid #222; box-shadow: none; }
+.fibos:not([data-app-content='light']) .hr .hr-drawer h2 { font-family: var(--archiv-serif); font-size: 21px; color: #111; }
+.fibos:not([data-app-content='light']) .hr .hr-drawer .hr-section-head h3 { color: #555; }
+.fibos:not([data-app-content='light']) .hr .hr-drawer .hr-facts dd { font-family: var(--archiv-serif); font-size: 15px; }
+.fibos:not([data-app-content='light']) .hr .hr-drawer .hr-prose { font-family: var(--archiv-serif); font-size: 14.5px; }
+.fibos:not([data-app-content='light']) .hr .hr-drawer .hr-btn { color: #1f1f1f; box-shadow: inset 0 0 0 1px rgba(31, 31, 31, 0.3); }
+.fibos:not([data-app-content='light']) .hr .hr-drawer .hr-btn[data-variant='primary'] { color: #fff !important; background: #222 !important; }
+.fibos:not([data-app-content='light']) .hr .hr-drawer .hr-input { color: #111; background: #fff; box-shadow: inset 0 0 0 1px rgba(31, 31, 31, 0.25); }
+.fibos:not([data-app-content='light']) .hr .hr-drawer .hr-dn { color: #8a6d1c; }
+.fibos:not([data-app-content='light']) .hr .hr-drawer > footer { border-top: 1px solid rgba(31, 31, 31, 0.15); background: rgba(239, 237, 230, 0.8); }
+
+/* ═════════ Eingaben und Altseiten-Bausteine ═════════ */
+
+.fibos:not([data-app-content='light']) .hr .hr-input { background: #161617; box-shadow: inset 0 0 0 1px #38383a; }
+.fibos:not([data-app-content='light']) .hr .hr-input:focus { box-shadow: inset 0 0 0 1px var(--archiv-gold); }
+.fibos:not([data-app-content='light']) .hr :is(.bg-\[\#1c1c1e\], .bg-\[\#1c1c1e\]\/60, .bg-\[\#1c1c1e\]\/80, .bg-\[\#292929\], .glass-panel, .glass-panel-elevated) {
+  background: #141415 !important;
+  box-shadow: inset 0 0 0 1px #2c2c2e !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.fibos:not([data-app-content='light']) .hr :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), textarea, select, button[role='combobox']) {
+  background-color: #161617 !important;
+  border-color: #38383a !important;
+}
+.fibos:not([data-app-content='light']) .hr :is(input, textarea, select):focus { border-color: var(--archiv-gold) !important; }
+.fibos:not([data-app-content='light']) .hr :is(.text-\[\#0a84ff\], .text-\[\#7fb2ff\], .text-\[\#64d2ff\]) { color: var(--archiv-gold) !important; }
+
+.fibos:not([data-app-content='light']) .hr :is(.os-case-app, .os-form-workspace, .os-reading-room, .os-personnel) {
+  color-scheme: dark;
+  --os-text: #f2efe8;
+  --os-text-2: #a8a29e;
+  --os-text-3: #85807a;
+  --os-content: #0e0e0f;
+  --os-sunken: #0b0b0c;
+  --os-hairline: rgba(255, 255, 255, 0.06);
+  --os-hairline-strong: rgba(255, 255, 255, 0.12);
+  --os-hover: rgba(212, 175, 55, 0.06);
+  --os-info: #d4af37;
+  color: var(--os-text);
+  background: transparent;
+}

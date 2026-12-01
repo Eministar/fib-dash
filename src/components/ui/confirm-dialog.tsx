@@ -80,7 +80,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           >
             <div className="flex items-start gap-3.5 pr-6">
               {danger && (
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-red-500/25 bg-red-500/10 text-red-300">
+                <span data-fib-alert-icon="" className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-red-500/25 bg-red-500/10 text-red-300">
                   <AlertTriangle size={17} />
                 </span>
               )}

@@ -6,6 +6,16 @@ import './workspaces.css'
 import './documents.css'
 import './session.css'
 import './startup.css'
+import './calendar.css'
+import './hr.css'
+import './apps.css'
+import './legacy.css'
+import './overlays.css'
+import './akte.css'
+import '@/components/investigations/binder/binder.css'
+import './binder-os.css'
+import './personnel.css'
+import './sanctions.css'
 
 export const metadata: Metadata = {
   title: { absolute: 'FIB OS' },

@@ -41,6 +41,7 @@ export function ActionMenu({ items, label = 'Weitere Aktionen' }: { items: Actio
 
       <DropdownMenu.Portal>
         <DropdownMenu.Content
+          data-fib-popover=""
           align="end"
           sideOffset={6}
           className="z-50 min-w-[200px] rounded-[11px] border border-[#38383a] bg-[#1c1c1e] p-1 shadow-[0_8px_28px_rgba(0,0,0,0.35)]"

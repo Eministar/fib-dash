@@ -76,6 +76,7 @@ export function Modal({ open, onClose, title, description, children, className, 
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
+                data-fib-overlay=""
                 className="fixed inset-0 bg-black/55 z-50"
               />
             </Dialog.Overlay>
@@ -85,6 +86,7 @@ export function Modal({ open, onClose, title, description, children, className, 
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={hidden}
                 transition={mobile ? { type: 'spring', damping: 34, stiffness: 380 } : { duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+                data-fib-modal=""
                 className={cn(
                   'fixed z-50',
                   // Handy: Sheet am unteren Rand

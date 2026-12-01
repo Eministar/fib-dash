@@ -27,10 +27,12 @@ export function OsRoot({ children }: { children: ReactNode }) {
   const reduceTransparency = usePrefs((prefs) => prefs.appearance.reduceTransparency)
   const motion = usePrefs((prefs) => prefs.appearance.motion)
   const device = useOsState((state) => state.device)
+  const lightContent = usePrefs((prefs) => prefs.appearance.lightAppContent)
   return (
     <div
       className="fibos"
       data-theme={theme}
+      data-app-content={theme === 'light' && lightContent ? 'light' : 'dark'}
       data-accent={accent}
       data-transparency={reduceTransparency ? 'reduced' : 'normal'}
       data-motion={motion}

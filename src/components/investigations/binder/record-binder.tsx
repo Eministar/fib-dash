@@ -41,23 +41,23 @@ const dateTime = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-di
 const date = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: 'long', year: 'numeric' })
 const LONG_FIELD = 90
 
-function Letterhead({ small = false }: { small?: boolean }) {
+function Letterhead({ small = false, division = 'Ermittlungsabteilung · Los Santos' }: { small?: boolean; division?: string }) {
   return (
     <div className={small ? 'a4-mark' : 'a4-letterhead'}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/shield.webp" alt="" aria-hidden />
       <div>
         <p className="a4-dept">Federal Investigation Bureau</p>
-        <p className="a4-division">Ermittlungsabteilung · Los Santos</p>
+        <p className="a4-division">{division}</p>
       </div>
     </div>
   )
 }
 
-export function PageHeader({ reference, label }: { reference: string; label: string }) {
+export function PageHeader({ reference, label, division }: { reference: string; label: string; division?: string }) {
   return (
     <>
-      <Letterhead small />
+      <Letterhead small division={division} />
       <div className="a4-header-meta">
         <span>{label}</span>
         <strong>{reference}</strong>

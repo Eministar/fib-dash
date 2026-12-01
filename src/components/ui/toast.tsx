@@ -82,6 +82,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 exit={{ opacity: 0, scale: 0.97 }}
                 transition={{ duration: 0.2 }}
                 role={toast.type === 'error' ? 'alert' : 'status'}
+                data-fib-toast=""
                 className="relative overflow-hidden rounded-[12px] border border-[#48484a]/50 bg-[#2c2c2e] shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex w-full items-start gap-2.5 px-4 py-3 sm:w-[340px]"
               >
                 <Icon size={16} className={`mt-0.5 shrink-0 ${typeColors[toast.type]}`} strokeWidth={1.75} />

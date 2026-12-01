@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 
 import { useOs, usePrefs } from './core/os-context'
 
-export function SessionWelcome({ ready, onComplete }: { ready: boolean; onComplete: () => void }) {
+export function SessionWelcome({ via, ready, onComplete }: { via: 'discord' | 'session'; ready: boolean; onComplete: () => void }) {
   const { profile, user } = useOs()
   const motion = usePrefs((preferences) => preferences.appearance.motion)
   const [leaving, setLeaving] = useState(false)
@@ -37,7 +37,11 @@ export function SessionWelcome({ ready, onComplete }: { ready: boolean; onComple
     <div className="fib-welcome" data-leaving={leaving} data-reduced={motion === 'reduced'}>
       <header className="fib-welcome-brand"><Image src="/home/fib-seal.png" width={33} height={33} alt="" /> FIB OS</header>
       <main className="fib-welcome-content" role="status" aria-live="polite">
-        <div className="fib-welcome-avatar"><Image src="/os/discord-symbol.svg" width={38} height={29} alt="Discord" unoptimized /></div>
+        <div className="fib-welcome-avatar" data-via={via}>
+          {via === 'discord'
+            ? <Image src="/os/discord-symbol.svg" width={38} height={29} alt="Discord" unoptimized />
+            : <Image src="/home/fib-seal.png" width={52} height={52} alt="" />}
+        </div>
         <h1>Willkommen, {name}</h1>
         {agent && <p className="fib-welcome-duty">{agent.badgeNumber}{agent.rank ? ` · ${agent.rank.name}` : ''}</p>}
         <div className="fib-welcome-pass">
@@ -47,7 +51,7 @@ export function SessionWelcome({ ready, onComplete }: { ready: boolean; onComple
             <span>{Array.from({ length: 8 }, (_, digit) => <i key={digit} style={{ animationDelay: `${180 + digit * 58}ms` }} />)}</span>
             <Check size={17} className="fib-welcome-check" />
           </div>
-          <small>Von Discord bestätigt</small>
+          <small>{via === 'discord' ? 'Von Discord bestätigt' : 'Gespeicherte Anmeldung bestätigt'}</small>
         </div>
       </main>
       <div className="fib-welcome-horizon" aria-hidden />

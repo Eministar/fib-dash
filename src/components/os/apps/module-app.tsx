@@ -9,7 +9,8 @@ import type { OsAppDefinition } from '@/lib/os/registry'
 import { AppIcon } from '../app-icon'
 import { useOs, useOsState } from '../core/os-context'
 import AppLink, { AppNavigation } from '../kit/app-navigation'
-import { AppShell, EmptyState, Loading, ToolbarButton, ToolbarSpacer, ToolbarTitle } from '../kit/ui'
+import { HrWindow } from '../kit/hr'
+import { EmptyState, Loading } from '../kit/ui'
 import { useWindowChrome } from '../kit/window-chrome'
 
 const load = <P extends object>(factory: () => Promise<ComponentType<P> | { default: ComponentType<P> }>) => dynamic(factory, {
@@ -73,25 +74,30 @@ const DETAILS = [
   { pattern: /^\/form-tests\/manage\/([^/]+)\/responses$/, parent: '', label: 'Testergebnisse', render: (id: string) => <TestResponses testId={id} /> },
 ]
 
-export function ToolWindow({ app, title, back, children, canvas = false }: {
+export function ToolWindow({ app, title, back, children, canvas = false, detail = false, nav }: {
   app?: OsAppDefinition | null
   title: string
   back?: string
   children: ReactNode
   canvas?: boolean
+  /** Detailansicht: die Seite trägt ihren eigenen, spezifischeren Titel. */
+  detail?: boolean
+  nav?: ReactNode
 }) {
   const chrome = useWindowChrome()
   return (
     <AppNavigation>
-      <AppShell toolbar={<>
-        {back && <ToolbarButton icon={<ArrowLeft size={17} />} label="Zur Übersicht" onClick={() => chrome.navigate(back, app?.name)} />}
-        <ToolbarTitle title={title} />
-        <ToolbarSpacer />
-      </>}>
-        <div className="os-tool-workspace" data-category={app?.category} data-app={app?.id} data-canvas={canvas}>
+      <HrWindow
+        title={title}
+        meta={detail ? undefined : app?.description}
+        actions={back ? <button type="button" className="hr-btn" onClick={() => chrome.navigate(back, app?.name)}><ArrowLeft size={15} /> Zur Übersicht</button> : undefined}
+        toolbar={nav}
+        flush
+      >
+        <div className="hr-legacy os-tool-workspace" data-category={app?.category} data-app={app?.id} data-canvas={canvas} data-detail={detail}>
           {children}
         </div>
-      </AppShell>
+      </HrWindow>
     </AppNavigation>
   )
 }
@@ -108,13 +114,19 @@ export function ModuleApp() {
   const unitHub = app?.category === 'units' && path.startsWith('/units/')
   const hasUnitNavigation = app?.category === 'units' && (app.routes?.length ?? 0) > 1
   return (
-    <ToolWindow app={app} title={details?.label ?? app?.name ?? 'Dokument'} back={details?.parent} canvas={path === '/map'}>
-      {hasUnitNavigation && (
+    <ToolWindow
+      app={app}
+      title={details?.label ?? app?.name ?? 'Dokument'}
+      back={details?.parent || undefined}
+      canvas={path === '/map'}
+      detail={Boolean(details)}
+      nav={hasUnitNavigation ? (
         <nav className="os-module-tabs" aria-label="Module der Unit">
           <AppLink href={app.path!} aria-current={unitHub ? 'page' : undefined}><FolderOpen size={15} aria-hidden />Übersicht</AppLink>
           {app.routes?.map((route) => <AppLink key={route.path} href={route.path} aria-current={path === route.path ? 'page' : undefined}>{route.label}</AppLink>)}
         </nav>
-      )}
+      ) : undefined}
+    >
       <div className="os-tool-content" key={path}>
         {unitHub ? <UnitIndex app={app} />
           : details && params ? details.render(params[1], params[2])

@@ -1,0 +1,105 @@
+/* ─────────────────────────────────────────────────────────────
+   Systemdialoge, Meldungen und Auswahllisten im OS.
+   Diese Bausteine hängen außerhalb von `.fibos` an <body> und sehen
+   die OS-Variablen nicht. Deshalb hier eine feste, helle Palette –
+   passend zur hellen Arbeitsfläche der Fenster.
+   ───────────────────────────────────────────────────────────── */
+
+body:has(.fibos) {
+  --ov-bg: #ffffff;
+  --ov-sunken: #f1f3f6;
+  --ov-text: #18202c;
+  --ov-text-2: #4f5a6c;
+  --ov-text-3: #7f899a;
+  --ov-line: rgba(16, 24, 40, 0.12);
+  --ov-hover: rgba(16, 24, 40, 0.05);
+  --ov-accent: #1f5fd6;
+  --ov-red: #c42b45;
+  --ov-green: #1f8a4c;
+  --ov-amber: #a8670b;
+}
+
+/* Dialog */
+body:has(.fibos) [data-fib-overlay] { background: rgba(10, 16, 28, 0.38); backdrop-filter: blur(2px); }
+body:has(.fibos) [data-fib-modal] {
+  color: var(--ov-text);
+  background: var(--ov-bg);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.08), 0 28px 64px rgba(10, 16, 28, 0.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body:has(.fibos) [data-fib-modal] :is(h2, [role='heading'], .text-white, .text-\[\#f5f5f7\]) { color: var(--ov-text); }
+body:has(.fibos) [data-fib-modal] :is(.text-\[\#98989d\], .text-\[\#c7c7cc\]) { color: var(--ov-text-2); }
+body:has(.fibos) [data-fib-modal] :is(.text-\[\#8e8e93\], .text-\[\#636366\]) { color: var(--ov-text-3); }
+body:has(.fibos) [data-fib-modal] :is(.bg-\[\#1c1c1e\], .bg-\[\#161617\], .bg-\[\#2c2c2e\]) { background-color: var(--ov-sunken); box-shadow: none; }
+body:has(.fibos) [data-fib-modal] :is(.border-\[\#38383a\], .border-\[\#48484a\], .border-\[\#2c2c2e\], .border-\[\#3a3a3c\]) { border-color: var(--ov-line); }
+body:has(.fibos) [data-fib-modal] button[aria-label='Schließen'] { color: var(--ov-text-3); }
+body:has(.fibos) [data-fib-modal] button[aria-label='Schließen']:hover { color: var(--ov-text); background: var(--ov-hover); }
+
+body:has(.fibos) [data-fib-alert-icon] { color: #fff; background: var(--ov-red); border: 0; border-radius: 50%; }
+
+body:has(.fibos) [data-fib-modal] :is(input:not([type='checkbox']):not([type='radio']), textarea, select, button[role='combobox']) {
+  color: var(--ov-text);
+  background: var(--ov-bg);
+  border-color: var(--ov-line);
+}
+body:has(.fibos) [data-fib-modal] :is(input, textarea):focus { border-color: var(--ov-accent); }
+body:has(.fibos) [data-fib-modal] button[data-variant='primary'] { color: #fff; background: var(--ov-accent); }
+body:has(.fibos) [data-fib-modal] button[data-variant='danger'] { color: #fff; background: var(--ov-red); }
+body:has(.fibos) [data-fib-modal] button[data-variant='danger']:hover:not(:disabled) { background: #a92139; }
+body:has(.fibos) [data-fib-modal] :is(button[data-variant='secondary'], button[data-variant='outline']) { color: var(--ov-text); background: var(--ov-bg); border: 0; box-shadow: inset 0 0 0 1px var(--ov-line); }
+body:has(.fibos) [data-fib-modal] button[data-variant='ghost'] { color: var(--ov-text); background: var(--ov-sunken); }
+body:has(.fibos) [data-fib-modal] button[data-variant='ghost']:hover:not(:disabled) { background: #e5e8ee; }
+
+/* Meldungen */
+body:has(.fibos) [data-fib-toast] {
+  color: var(--ov-text);
+  background: var(--ov-bg);
+  border-color: rgba(16, 24, 40, 0.08);
+  box-shadow: 0 14px 34px rgba(10, 16, 28, 0.28);
+}
+body:has(.fibos) [data-fib-toast] :is(.text-white, .text-\[\#f5f5f7\]) { color: var(--ov-text); }
+body:has(.fibos) [data-fib-toast] .text-\[\#98989d\] { color: var(--ov-text-2); }
+body:has(.fibos) [data-fib-toast] button { color: var(--ov-text-2); border-color: var(--ov-line); }
+
+/* Auswahllisten und Menüs */
+body:has(.fibos) [data-fib-popover] {
+  color: var(--ov-text);
+  background: var(--ov-bg);
+  border-color: rgba(16, 24, 40, 0.1);
+  box-shadow: 0 14px 34px rgba(10, 16, 28, 0.22);
+}
+body:has(.fibos) [data-fib-popover] :is(.text-white, .text-\[\#f5f5f7\], .text-\[\#c7c7cc\]) { color: var(--ov-text); }
+body:has(.fibos) [data-fib-popover] :is(.text-\[\#8e8e93\], .text-\[\#98989d\]) { color: var(--ov-text-3); }
+body:has(.fibos) [data-fib-popover] [data-highlighted] { color: var(--ov-text); background: rgba(31, 95, 214, 0.1); }
+
+/* Archiv (dunkler Modus): Dialoge sind Papierblätter wie die A4-Seiten der Freigabe */
+body:has(.fibos:not([data-app-content='light'])) {
+  --ov-bg: #fbfaf6;
+  --ov-sunken: #efede6;
+  --ov-text: #1f1f1f;
+  --ov-text-2: #555;
+  --ov-text-3: #777;
+  --ov-line: rgba(31, 31, 31, 0.2);
+  --ov-hover: rgba(31, 31, 31, 0.05);
+  --ov-accent: #222;
+  --ov-red: #9e1b1b;
+}
+body:has(.fibos:not([data-app-content='light'])) [data-fib-overlay] { background: rgba(6, 6, 7, 0.6); }
+body:has(.fibos:not([data-app-content='light'])) [data-fib-modal] {
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fdfdfb 0%, #f4f3ee 100%);
+  box-shadow: inset 0 3px 0 #b08d2a, 0 1px 2px rgba(0, 0, 0, 0.35), 0 30px 70px rgba(0, 0, 0, 0.7);
+}
+body:has(.fibos:not([data-app-content='light'])) [data-fib-modal] :is(h2, [role='heading']) { font-family: Cambria, Georgia, serif; font-size: 19px !important; }
+body:has(.fibos:not([data-app-content='light'])) [data-fib-modal] button { border-radius: 6px !important; }
+body:has(.fibos:not([data-app-content='light'])) [data-fib-modal] button[data-variant='primary'] { color: #fff; background: #222; }
+body:has(.fibos:not([data-app-content='light'])) [data-fib-modal] :is(input:not([type='checkbox']):not([type='radio']), textarea, select, button[role='combobox']) { border-radius: 6px; background: #fff; }
+body:has(.fibos:not([data-app-content='light'])) [data-fib-toast] { color: #f2efe8; background: #1e1b17; border-color: rgba(212, 175, 55, 0.4); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
+body:has(.fibos:not([data-app-content='light'])) [data-fib-toast] :is(.text-white, .text-\[\#f5f5f7\]) { color: #f2efe8; }
+body:has(.fibos:not([data-app-content='light'])) [data-fib-toast] .text-\[\#98989d\] { color: #a8a29e; }
+body:has(.fibos:not([data-app-content='light'])) [data-fib-popover] { color: #f2efe8; background: #161617; border-color: #38383a; }
+body:has(.fibos:not([data-app-content='light'])) [data-fib-popover] :is(.text-white, .text-\[\#f5f5f7\], .text-\[\#c7c7cc\]) { color: #f2efe8; }
+body:has(.fibos:not([data-app-content='light'])) [data-fib-popover] [data-highlighted] { color: #fff; background: rgba(212, 175, 55, 0.14); }

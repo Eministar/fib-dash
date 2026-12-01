@@ -1,0 +1,105 @@
+/* ─────────────────────────────────────────────────────────────
+   Eingebettete Fachseiten im HR-Rahmen.
+   Die Seiten stammen aus dem alten Dashboard und tragen feste
+   Farbklassen. Hier werden sie auf die Flächen und Zustandsfarben
+   des HR-Kits umgelegt, damit jede App gleich aussieht.
+   ───────────────────────────────────────────────────────────── */
+
+.hr .hr-legacy.os-tool-workspace {
+  --module-backdrop: var(--os-content);
+  --module-heading: transparent;
+  --module-rule: var(--os-hairline-strong);
+  color-scheme: inherit;
+  color: var(--os-text);
+  background: var(--os-content);
+}
+.hr .hr-legacy .os-tool-content { max-width: 1320px; margin: 0; padding: 22px 28px 36px; }
+@container (max-width: 640px) { .hr .hr-legacy .os-tool-content { padding: 16px; } }
+.hr .hr-legacy[data-canvas='true'] .os-tool-content { padding: 0; max-width: none; }
+
+/* Seitenkopf der Altseite: Titel steht schon im Fensterkopf. */
+.hr .hr-legacy .workspace-page-heading { margin-bottom: 18px; padding: 0; border: 0; background: none; }
+.hr .hr-legacy:not([data-detail='true']) .workspace-page-heading h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.hr .hr-legacy[data-detail='true'] .workspace-page-heading h1 { font-family: var(--os-display); font-size: 22px; color: var(--os-text); }
+.hr .hr-legacy .workspace-page-heading p { color: var(--os-text-2); }
+
+/* Reiter der Units */
+.hr .os-module-tabs { gap: 20px; padding: 0; border: 0; background: none; }
+.hr .os-module-tabs > :is(a, button) { min-height: 34px; padding: 0; border: 0; border-radius: 0; font-size: 13.5px; font-weight: 500; color: var(--os-text-2); background: none; }
+.hr .os-module-tabs > :is(a, button):hover { color: var(--os-text); background: none; }
+.hr .os-module-tabs > [aria-current='page'] { color: var(--os-text); font-weight: 650; background: none; box-shadow: inset 0 -2px 0 var(--os-accent); }
+.hr .os-module-tabs > [aria-current='page'] > svg { color: var(--os-accent); }
+
+/* Flächen */
+.hr :is(.bg-\[\#1c1c1e\], .bg-\[\#1c1c1e\]\/60, .bg-\[\#1c1c1e\]\/80, .bg-\[\#292929\]) {
+  background-color: var(--os-elevated);
+  box-shadow: inset 0 0 0 1px var(--os-hairline-strong);
+}
+.hr :is(.bg-\[\#161617\], .bg-\[\#000000\], .bg-black, .bg-\[\#111\], .bg-\[\#0f0f10\]) { background-color: var(--os-sunken); }
+.hr :is(.bg-\[\#2c2c2e\], .bg-\[\#3a3a3c\], .bg-\[\#2c2c2e\]\/60) { background-color: var(--os-control); }
+.hr :is(.hover\:bg-\[\#2c2c2e\], .hover\:bg-\[\#1c1c1e\], .hover\:bg-\[\#3a3a3c\], .hover\:bg-\[\#2c2c2e\]\/60):hover { background-color: var(--os-hover); }
+.hr :is(.rounded-\[12px\], .rounded-\[14px\], .rounded-\[16px\]) { border-radius: 12px; }
+
+/* Linien */
+.hr :is(.border-\[\#38383a\], .border-\[\#48484a\], .border-\[\#2c2c2e\], .border-\[\#3a3a3c\], .border-\[\#38383a\]\/50, .border-\[\#38383a\]\/60) { border-color: var(--os-hairline-strong); }
+.hr :is(.divide-\[\#38383a\], .divide-\[\#2c2c2e\]) > :not(:last-child) { border-color: var(--os-hairline); }
+
+/* Schrift */
+.hr :is(.text-white, .text-\[\#f5f5f7\], .text-\[\#eee\], .text-\[\#e5e5e5\], .text-\[\#e5e5ea\], .text-\[\#e2e2e2\], .text-\[\#d2d2d2\]):not([class*='bg-[#0']):not([class*='bg-[#f']):not([class*='bg-[#3']):not(.bg-\[\#d4d4d4\]) { color: var(--os-text); }
+.hr :is(.text-\[\#98989d\], .text-\[\#c7c7cc\], .text-\[\#bcbcbc\]) { color: var(--os-text-2); }
+.hr :is(.text-\[\#8e8e93\], .text-\[\#636366\], .placeholder\:text-\[\#8e8e93\]::placeholder) { color: var(--os-text-3); }
+.hr :is(.text-\[\#d4d4d4\], .hover\:text-\[\#d4d4d4\]:hover) { color: var(--os-accent); }
+
+/* Alte Hausfarbe (hellgrau) als Primärfläche → Akzent */
+.hr :is(.bg-\[\#d4d4d4\]) { color: var(--os-accent-ink); background-color: var(--os-accent-strong); }
+.hr .bg-\[\#d4d4d4\] :is(.text-\[\#1c1c1e\], .text-black) { color: var(--os-accent-ink); }
+.hr :is(.border-\[\#d4d4d4\], .focus\:border-\[\#d4d4d4\]:focus) { border-color: var(--os-accent); }
+.hr .ring-\[\#d4d4d4\] { --tw-ring-color: var(--os-accent); }
+
+/* Zustandsfarben */
+.hr :is(.text-\[\#30d158\], .text-\[\#86efac\], .text-\[\#6ee7b7\]) { color: var(--hr-green); }
+.hr :is(.text-\[\#fca5a5\], .text-\[\#ff6961\], .text-\[\#fda4af\], .text-\[\#f87171\]) { color: var(--hr-red); }
+.hr :is(.text-\[\#ffd60a\], .text-\[\#ff9f0a\], .text-\[\#fbbf24\]) { color: var(--hr-amber); }
+.hr :is(.text-\[\#c4b5fd\], .text-\[\#a78bfa\]) { color: var(--hr-violet); }
+.hr .text-\[\#7dd3fc\] { color: var(--hr-blue); }
+
+/* Knöpfe der Altseiten (components/ui/button) */
+.hr button[data-variant='primary'] { color: var(--os-accent-ink); background: var(--os-accent-strong); }
+.hr button[data-variant='primary']:hover:not(:disabled) { background: var(--os-accent); }
+.hr button[data-variant='secondary'], .hr button[data-variant='outline'] { color: var(--os-text); background: var(--os-elevated); border: 0; box-shadow: inset 0 0 0 1px var(--os-hairline-strong); }
+.hr button[data-variant='secondary']:hover:not(:disabled), .hr button[data-variant='outline']:hover:not(:disabled) { background: var(--os-hover); }
+.hr button[data-variant='ghost'] { color: var(--os-text-2); }
+.hr button[data-variant='ghost']:hover:not(:disabled) { color: var(--os-text); background: var(--os-hover); }
+.hr button[data-variant='danger'] { color: var(--hr-red); background: color-mix(in srgb, var(--hr-red) 13%, transparent); }
+
+/* Eingaben */
+.hr :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), textarea, select) {
+  color: var(--os-text);
+  background-color: var(--os-elevated);
+  border-color: var(--os-hairline-strong);
+}
+.hr :is(input, textarea, select):focus { border-color: var(--os-accent); }
+
+/* Tabellen */
+.hr table thead th { font-size: 12px; font-weight: 600; color: var(--os-text-2); border-color: var(--os-hairline-strong); }
+.hr table tbody tr { border-color: var(--os-hairline); }
+.hr table tbody tr:hover { background: var(--os-hover); }
+
+/* Formulare und Akten der Personal-App im hellen Rahmen */
+.hr :is(.os-form-workspace, .os-case-app).hr-legacy,
+.hr .os-case-app {
+  color-scheme: inherit;
+  color: var(--os-text);
+  background: var(--os-content);
+}
+.fibos[data-app-content='light'] .hr :is(.os-form-workspace, .os-case-app) {
+  --os-text: #18202c;
+  --os-text-2: #4f5a6c;
+  --os-text-3: #7f899a;
+  --os-sunken: #f1f3f6;
+  --os-hairline: rgba(16, 24, 40, 0.075);
+  --os-hairline-strong: rgba(16, 24, 40, 0.14);
+  --os-hover: rgba(16, 24, 40, 0.045);
+  --os-info: #1f5fd6;
+  background: #fbfcfd;
+}

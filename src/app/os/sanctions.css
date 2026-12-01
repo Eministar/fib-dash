@@ -1,0 +1,46 @@
+/* ───────── Sanktionen: Register, Verfügung, Formblatt ───────── */
+
+.sx-grade { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 6px; font: 800 14px "Cascadia Mono", Consolas, monospace; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15); }
+.pd-rows button:has(.sx-grade) { grid-template-columns: 30px minmax(0, 1fr) 8px; }
+.sx-grade-inline { display: inline-grid; width: 24px; height: 24px; margin-right: 6px; vertical-align: -5px; font-size: 12px; }
+
+.sx-addressee { display: grid; gap: 1px; margin-top: 6px; font-family: var(--a4-sans); }
+.sx-addressee p { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #777; }
+.sx-addressee strong { font-family: var(--a4-serif); font-size: 19px; color: #111; }
+.sx-addressee span { font-size: 13px; color: #555; }
+.sx-date { margin-top: 18px; text-align: right; font-family: var(--a4-sans); font-size: 13px; color: #555; }
+.sx-title { margin: 14px 0 16px; padding-right: 180px; font-size: 24px; font-weight: 700; line-height: 1.25; color: #111; }
+.sx-decree { position: relative; }
+.sx-decree .pd-stamp { top: 120px; }
+.sx-decree .a4-signatures { margin-top: 30px; }
+.sx-decree .a4-signature-script { font-size: 26px; }
+
+.sx-circ { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; }
+.sx-circ p { margin-bottom: 4px; font-family: var(--a4-sans); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #666; }
+.sx-circ ul { padding-left: 18px; list-style: disc; }
+.sx-check { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 18px; font-family: var(--a4-sans); font-size: 13px; }
+.sx-check li { position: relative; padding-left: 22px; color: #555; }
+.sx-check li::before { content: ''; position: absolute; left: 0; top: 3px; width: 14px; height: 14px; border: 1.5px solid #333; }
+.sx-check li[data-ok="true"] { color: #111; }
+.sx-check li[data-ok="true"]::after { content: ''; position: absolute; left: 4px; top: 5px; width: 6px; height: 9px; border: solid #1f6e34; border-width: 0 2.5px 2.5px 0; transform: rotate(40deg); }
+
+/* Formblatt */
+.sx-form .sx-title { padding-right: 0; }
+.sx-input { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid rgba(31, 31, 31, 0.25); border-radius: 4px; font: 15px var(--a4-serif); color: #111; background: #fffef9; outline: none; }
+.sx-input:focus { border-color: #b08d2a; box-shadow: 0 0 0 3px rgba(176, 141, 42, 0.15); }
+textarea.sx-input { resize: vertical; line-height: 1.55; }
+.sx-label { display: block; margin-top: 12px; font-family: var(--a4-sans); font-size: 12px; font-weight: 600; color: #555; }
+.sx-hint { margin-top: 8px; font-family: var(--a4-sans); font-size: 12.5px; line-height: 1.5; color: #666; }
+.sx-grades { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
+.sx-grades button { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 1.5px solid rgba(31, 31, 31, 0.18); border-radius: 6px; font-family: var(--a4-sans); color: #333; background: #fffef9; }
+.sx-grades button b { font: 800 18px "Cascadia Mono", Consolas, monospace; color: var(--g); }
+.sx-grades button span { font-size: 11px; }
+.sx-grades button:hover { border-color: var(--g); }
+.sx-grades button[aria-checked="true"] { color: #fff; border-color: var(--g); background: var(--g); }
+.sx-grades button[aria-checked="true"] b { color: #fff; }
+@container (max-width: 640px) { .sx-grades { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sx-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.sx-tags button { padding: 4px 10px; border: 1px solid rgba(31, 31, 31, 0.22); border-radius: 999px; font-family: var(--a4-sans); font-size: 12.5px; color: #333; background: #fffef9; }
+.sx-tags button[aria-pressed="true"] { color: #fff; border-color: #222; background: #222; }
+.sx-violations { display: grid; gap: 2px; padding-left: 18px; list-style: disc; }
+.sx-catalog-search { width: min(280px, 100%); margin: 0; }

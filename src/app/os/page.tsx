@@ -63,26 +63,26 @@ export default function OsPage() {
   const [gate, setGate] = useState<Gate>('checking')
   const [lockHint, setLockHint] = useState<LockHint | null>(null)
   const [hintChecked, setHintChecked] = useState(false)
-  const [welcome, setWelcome] = useState(false)
+  const [welcome, setWelcome] = useState<'discord' | 'session' | null>(null)
   const [desktopReady, setDesktopReady] = useState(false)
 
   useEffect(() => {
     const url = new URL(window.location.href)
-    const powerOff = url.searchParams.get('power') === 'off'
     const discordWelcome = url.searchParams.get('welcome') === 'discord'
-    let started = false
+    // Hochfahren läuft bei jedem Aufruf. Ausnahme: Rückkehr von der
+    // Discord-Anmeldung – der Rechner ist da gerade erst hochgefahren.
+    let resumed = false
     try {
-      if (powerOff) window.sessionStorage.removeItem(STARTUP_KEY)
-      started = window.sessionStorage.getItem(STARTUP_KEY) === '1'
+      resumed = discordWelcome && window.sessionStorage.getItem(STARTUP_KEY) === '1'
+      window.sessionStorage.removeItem(STARTUP_KEY)
     } catch { /* Start bleibt möglich. */ }
-    setStartup(started ? 'ready' : 'off')
+    setStartup(resumed ? 'ready' : 'off')
+    // Die Anmelde-Animation gehört zu jedem Start, nicht nur zur Discord-Anmeldung.
+    setWelcome(discordWelcome ? 'discord' : 'session')
 
-    if (!powerOff && !discordWelcome) return
-    if (powerOff) url.searchParams.delete('power')
-    if (discordWelcome) {
-      setWelcome(true)
-      url.searchParams.delete('welcome')
-    }
+    if (!url.searchParams.has('power') && !discordWelcome) return
+    url.searchParams.delete('power')
+    url.searchParams.delete('welcome')
     window.history.replaceState(window.history.state, '', url)
   }, [])
 
@@ -141,7 +141,7 @@ export default function OsPage() {
   }, [startup, user])
 
   const onReady = useCallback(() => setDesktopReady(true), [])
-  const finishWelcome = useCallback(() => setWelcome(false), [])
+  const finishWelcome = useCallback(() => setWelcome(null), [])
 
   if (startup === 'checking' || startup === 'off') {
     return <WorkstationPower pending={startup === 'checking'} onStart={() => setStartup('starting')} />
@@ -169,7 +169,7 @@ export default function OsPage() {
   return (
     <OsProvider user={user} onReady={onReady}>
       <OsShell />
-      {welcome && <SessionWelcome ready={desktopReady} onComplete={finishWelcome} />}
+      {welcome && <SessionWelcome via={welcome} ready={desktopReady} onComplete={finishWelcome} />}
     </OsProvider>
   )
 }

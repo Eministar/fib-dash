@@ -1,169 +1,225 @@
 'use client'
 
-import { ArrowLeft, ArrowUpRight, BookOpen, FileText, Pencil, RefreshCw, Trash2 } from 'lucide-react'
-import { useId, useRef, useState, type MouseEvent } from 'react'
+import { Pencil, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { type A4Section } from '@/components/investigations/binder/a4-pages'
+import { ScrollBinder } from '../kit/scroll-binder'
+import { PageHeader } from '@/components/investigations/binder/record-binder'
 import { OrdnungenManager, type OrdnungenManagerHandle } from '@/components/ordnungen/ordnungen-manager'
 import { useFetch } from '@/hooks/use-fetch'
-import type { buildSectionOutline } from '@/lib/core/markdown'
 import { matchesSearch } from '@/lib/core/search-match'
 import { hasPermission } from '@/lib/permissions'
-import type { OrdnungCategoryDTO, OrdnungenPayload } from '@/lib/publications/ordnungen'
+import type { OrdnungenPayload } from '@/lib/publications/ordnungen'
 
 import { useOs } from '../core/os-context'
-import { AppShell, EmptyState, ErrorState, Loading, SearchField, ToolbarButton, ToolbarSpacer, ToolbarTitle, formatDate } from '../kit/ui'
-import { useWindowChrome } from '../kit/window-chrome'
+import { ErrorState, Loading } from '../kit/ui'
+import { TrafficLights, useWindowChrome } from '../kit/window-chrome'
 
-type Regulation = {
-  slug: string
-  title: string
-  description: string
-  updatedAt: string
-  category: { label: string }
-  html: string
-  outline: ReturnType<typeof buildSectionOutline>
-}
+type Regulation = { slug: string; title: string; description: string; updatedAt: string; category: { label: string }; html: string }
 
+const longDate = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: 'long', year: 'numeric' })
+
+/** Dienstvorschriften: Regal mit einem Ordner je Vorschrift, geöffnet als A4-Ordner mit Registern je Paragraf. */
 export function RegulationsApp() {
   const chrome = useWindowChrome()
   const { user } = useOs()
-  const rawSlug = /^\/ordnungen\/([^/?#]+)\/?(?:[?#]|$)/.exec(chrome.path ?? '')?.[1]
-  const slug = rawSlug
-  const searchId = useId()
+  const slug = /^\/ordnungen\/([^/?#]+)\/?(?:[?#]|$)/.exec(chrome.path ?? '')?.[1]
   const manager = useRef<OrdnungenManagerHandle>(null)
   const [search, setSearch] = useState('')
-  const [categoryId, setCategoryId] = useState<string | null>(null)
-  const { data, loading, error, refetch } = useFetch<OrdnungenPayload>('/api/ordnungen', 60_000)
+  const { data, error, refetch } = useFetch<OrdnungenPayload>('/api/ordnungen', 60_000)
   const canManage = hasPermission(user, 'ordnungen:manage')
-  const categories = data?.categories ?? []
-  const documents = data?.ordnungen ?? []
-  const selected = documents.find((item) => item.slug === slug)
-  const activeCategory = categories.find((category) => category.id === categoryId)
-  const visible = documents.filter((document) => {
-    const category = categories.find((item) => item.id === document.categoryId)
-    return (!activeCategory || document.categoryId === activeCategory.id)
-      && matchesSearch(search, [document.title, document.description, category?.label])
-  })
+
+  const shelves = useMemo(() => {
+    const categories = [...(data?.categories ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)
+    return categories.map((category) => ({
+      category,
+      items: (data?.ordnungen ?? [])
+        .filter((item) => item.categoryId === category.id && matchesSearch(search, [item.title, item.description, category.label]))
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    })).filter((shelf) => shelf.items.length || (canManage && !search))
+  }, [canManage, data, search])
+
   const open = (next: string, title: string) => chrome.navigate(`/ordnungen/${encodeURIComponent(next)}`, title)
   const back = () => chrome.navigate('/ordnungen', 'Dienstvorschriften')
-
-  const categoryControls = (category: OrdnungCategoryDTO) => (
-    <span className="os-reading-admin">
-      <ToolbarButton icon={<Pencil size={14} />} label={`${category.label} bearbeiten`} onClick={() => manager.current?.openEditCategory(category)} />
-      <ToolbarButton icon={<Trash2 size={14} />} label={`${category.label} löschen`} onClick={() => manager.current?.deleteCategory(category.id, category.label)} />
-    </span>
-  )
+  const selected = data?.ordnungen.find((item) => item.slug === slug)
+  const category = selected ? data?.categories.find((item) => item.id === selected.categoryId) : undefined
 
   return (
-    <AppShell toolbar={<>
-      {slug && <ToolbarButton icon={<ArrowLeft size={17} />} label="Zur Bibliothek" onClick={back} />}
-      <ToolbarTitle title="Dienstvorschriften" />
-      <ToolbarSpacer />
-      <ToolbarButton icon={<RefreshCw size={15} />} label="Bibliothek aktualisieren" onClick={() => void refetch()} />
-      {canManage && selected && <ToolbarButton icon={<Pencil size={15} />} label="Vorschrift bearbeiten" onClick={() => manager.current?.openEditOrdnung(selected.id)} />}
-    </>}>
-      <div className="os-reading-room" data-reader={Boolean(slug)}>
-        <aside className="os-reading-index" aria-label="Bibliothek">
-          <div className="os-reading-search">
-            <label id={searchId}>Dienstbibliothek</label>
-            <div role="search" aria-labelledby={searchId}><SearchField value={search} onChange={(value) => { setSearch(value); if (slug) back() }} placeholder="Vorschrift suchen" /></div>
+    <div className="os-reg-host">
+      {slug ? (
+        <>
+        {data && canManage && <div hidden><OrdnungenManager ref={manager} payload={data} canManage onChanged={() => void refetch()} /></div>}
+        <RegulationBinder
+          slug={slug}
+          color={category?.color || '#6b5a3a'}
+          onClose={back}
+          onEdit={canManage && selected ? () => manager.current?.openEditOrdnung(selected.id) : undefined}
+        />
+        </>
+      ) : (
+        <div className="share-room os-shelf-room">
+          <div className="os-shelf-bar" {...chrome.dragHandlers}>
+            <span className="os-shelf-bar-title">Dienstvorschriften</span>
+            <TrafficLights chrome={chrome} />
           </div>
-          <nav aria-label="Kategorien">
-            <button type="button" aria-pressed={!activeCategory} onClick={() => { setCategoryId(null); back() }}><BookOpen size={16} aria-hidden />Alle Vorschriften <span>{documents.length}</span></button>
-            {categories.map((category) => (
-              <button type="button" key={category.id} aria-pressed={activeCategory?.id === category.id && !slug} onClick={() => { setCategoryId(category.id); back() }}>
-                <FileText size={15} aria-hidden />{category.label}<span>{documents.filter((document) => document.categoryId === category.id).length}</span>
-              </button>
-            ))}
-          </nav>
-          {data && canManage && <div className="os-reading-manager"><OrdnungenManager ref={manager} payload={data} canManage onChanged={() => void refetch()} /></div>}
-        </aside>
-
-        {slug ? <RegulationReader key={slug} slug={slug} hash={chrome.path?.split('#')[1]} onSection={(id) => chrome.navigate(`/ordnungen/${slug}#${encodeURIComponent(id)}`, selected?.title)} /> : (
-          <section className="os-reading-library">
-            <header><h1>{activeCategory?.label ?? 'Dienstvorschriften'}</h1>{activeCategory?.description && <p>{activeCategory.description}</p>}</header>
-            {error ? <ErrorState message={error} onRetry={() => void refetch()} />
-              : loading && !data ? <Loading />
-              : visible.length === 0 ? <EmptyState icon={<BookOpen size={28} />} title={search ? 'Keine passende Vorschrift gefunden' : 'Hier liegen noch keine Vorschriften'} />
-              : categories.filter((category) => visible.some((document) => document.categoryId === category.id)).map((category) => (
-                <section key={category.id} className="os-reading-category">
-                  <header><h2>{category.label}</h2>{canManage && categoryControls(category)}</header>
-                  <ul>
-                    {visible.filter((document) => document.categoryId === category.id).map((document) => (
-                      <li key={document.id}>
-                        <button className="os-reading-document" type="button" onClick={() => open(document.slug, document.title)}>
-                          <FileText size={20} aria-hidden /><span><strong>{document.title}</strong>{document.description && <small>{document.description}</small>}</span><ArrowUpRight size={16} aria-hidden />
-                        </button>
-                        {canManage && <span className="os-reading-admin">
-                          <ToolbarButton icon={<Pencil size={14} />} label={`${document.title} bearbeiten`} onClick={() => manager.current?.openEditOrdnung(document.id)} />
-                          <ToolbarButton icon={<Trash2 size={14} />} label={`${document.title} löschen`} onClick={() => manager.current?.deleteOrdnung(document.id, document.title)} />
-                        </span>}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            {canManage && categories.filter((category) => !documents.some((document) => document.categoryId === category.id)).map((category) => (
-              (!activeCategory || activeCategory.id === category.id) && <section className="os-reading-category" key={category.id}>
-                <header><h2>{category.label}</h2>{categoryControls(category)}</header>
+          <div className="os-shelf-scroll">
+            <header className="share-head">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/shield.webp" alt="" aria-hidden className="share-crest" />
+              <div className="min-w-0 flex-1">
+                <p className="share-eyebrow">Federal Investigation Bureau · Dienstbibliothek</p>
+                <h1 className="share-title">Dienstvorschriften</h1>
+                <p className="share-sub">{data ? `${data.ordnungen.length} Vorschriften in ${data.categories.length} Kategorien` : 'Bibliothek wird geöffnet …'}</p>
+              </div>
+              <div className="os-shelf-actions">
+                <button type="button" className="binder-tool" aria-label="Aktualisieren" onClick={() => void refetch()}><RefreshCw size={15} /></button>
+                {data && canManage && <span className="os-reg-manager"><OrdnungenManager ref={manager} payload={data} canManage onChanged={() => void refetch()} /></span>}
+              </div>
+            </header>
+            <div className="os-shelf-filters">
+              <div className="share-search">
+                <Search size={15} aria-hidden />
+                <input aria-label="Vorschriften durchsuchen" placeholder="Vorschrift oder Kategorie suchen …" value={search} onChange={(event) => setSearch(event.target.value)} />
+              </div>
+            </div>
+            {error && !data ? <ErrorState message={error} onRetry={() => void refetch()} /> : !data ? <Loading label="Bibliothek wird geöffnet …" /> : shelves.length === 0 ? (
+              <p className="os-shelf-empty">{search ? `Keine Vorschrift passt zu „${search}“.` : 'Die Bibliothek ist leer.'}</p>
+            ) : shelves.map(({ category: shelfCategory, items }) => (
+              <section key={shelfCategory.id} className="shelf" aria-label={shelfCategory.label}>
+                <h2 className="shelf-label">
+                  <i className="os-shelf-dot" style={{ background: shelfCategory.color }} aria-hidden />{shelfCategory.label} <span>{items.length}</span>
+                  {canManage && (
+                    <span className="os-reg-cat-tools">
+                      <button type="button" aria-label={`${shelfCategory.label} bearbeiten`} onClick={() => manager.current?.openEditCategory(shelfCategory)}><Pencil size={12} /></button>
+                      <button type="button" aria-label={`${shelfCategory.label} löschen`} onClick={() => manager.current?.deleteCategory(shelfCategory.id, shelfCategory.label)}><Trash2 size={12} /></button>
+                    </span>
+                  )}
+                </h2>
+                <div className="shelf-row os-reg-row">
+                  {items.map((item) => (
+                    <button key={item.id} type="button" className="binder os-reg-binder" style={{ ['--binder' as string]: shelfCategory.color || '#6b5a3a' }} onClick={() => open(item.slug, item.title)} aria-label={`${item.title} öffnen`}>
+                      <span className="binder-label">
+                        <span className="binder-label-kind">{shelfCategory.label}</span>
+                        <span className="binder-label-title">{item.title}</span>
+                        {item.description && <span className="os-reg-desc">{item.description}</span>}
+                      </span>
+                      <span className="binder-hole" aria-hidden />
+                    </button>
+                  ))}
+                  {items.length === 0 && <p className="os-reg-empty">Noch keine Vorschrift in dieser Kategorie.</p>}
+                </div>
+                <div className="shelf-board" aria-hidden />
               </section>
             ))}
-          </section>
-        )}
-      </div>
-    </AppShell>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
 
-function RegulationReader({ slug, hash, onSection }: { slug: string; hash?: string; onSection: (id: string) => void }) {
-  const { data, loading, error, refetch } = useFetch<Regulation>(`/api/ordnungen/lesen/${slug}`, 60_000)
-  const article = useRef<HTMLElement>(null)
-  const articleId = useId()
-  const scopeId = (id: string) => `${articleId}-${id}`
-  const jump = (id: string) => {
-    const heading = document.getElementById(scopeId(id))
-    if (!heading) return
-    heading.scrollIntoView({ block: 'start' })
-    heading.focus({ preventScroll: true })
-  }
+/* ───────── Geöffnete Vorschrift ───────── */
 
-  const bindArticle = (element: HTMLElement | null) => {
-    if (!element || article.current === element) return
-    article.current = element
-    for (const heading of element.querySelectorAll<HTMLElement>('[id]')) {
-      if (!heading.id.startsWith(`${articleId}-`)) heading.id = scopeId(heading.id)
-      heading.tabIndex = -1
+function RegulationBinder({ slug, color, onClose, onEdit }: { slug: string; color: string; onClose: () => void; onEdit?: () => void }) {
+  const chrome = useWindowChrome()
+  const { data, error, refetch } = useFetch<Regulation>(`/api/ordnungen/lesen/${encodeURIComponent(slug)}`, 300_000)
+
+  useEffect(() => {
+    if (data && chrome.path) chrome.navigate(chrome.path, data.title)
+  }, [data?.slug]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sections = useMemo<A4Section[]>(() => {
+    if (!data) return []
+    const cover: A4Section = {
+      id: 'cover', title: 'Deckblatt', bare: true,
+      blocks: [{
+        key: 'cover',
+        node: (
+          <div className="a4-cover">
+            <div className="a4-letterhead">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/shield.webp" alt="" aria-hidden />
+              <div><p className="a4-dept">Federal Investigation Bureau</p><p className="a4-division">Dienstbibliothek · Los Santos</p></div>
+            </div>
+            <div className="a4-cover-main">
+              <p className="a4-cover-kind">{data.category.label}</p>
+              <h1 className="a4-cover-title">{data.title}</h1>
+              <div className="a4-cover-rule" />
+              <dl className="a4-cover-meta">
+                <div><dt>Stand</dt><dd>{longDate.format(new Date(data.updatedAt))}</dd></div>
+                {data.description && <div><dt>Gegenstand</dt><dd>{data.description}</dd></div>}
+              </dl>
+            </div>
+            <div className="a4-stamp" aria-hidden style={{ borderColor: 'rgba(31, 110, 52, 0.8)', color: 'rgba(31, 110, 52, 0.85)' }}>
+              <span>In Kraft</span>
+              <small>verbindlich</small>
+            </div>
+            <p className="a4-cover-foot">{data.title} · Dienstvorschrift · Nur für den Dienstgebrauch</p>
+          </div>
+        ),
+      }],
     }
-    if (hash) queueMicrotask(() => { try { jump(decodeURIComponent(hash)) } catch { /* ungültige Sprungmarke */ } })
-    return () => { article.current = null }
-  }
+    return [cover, ...splitIntoSections(data.html, data.title)]
+  }, [data])
 
-  const onArticleClick = (event: MouseEvent<HTMLElement>) => {
-    const href = (event.target as Element).closest('a')?.getAttribute('href')
-    if (!href?.startsWith('#')) return
-    try {
-      const id = decodeURIComponent(href.slice(1))
-      if (!document.getElementById(scopeId(id))) return
-      event.preventDefault()
-      jump(id)
-      onSection(id)
-    } catch { /* ungültige Sprungmarke */ }
-  }
-
-  if (error) return <ErrorState message={error} onRetry={() => void refetch()} />
-  if (loading && !data) return <Loading />
-  if (!data) return <EmptyState title="Dienstvorschrift nicht gefunden" />
+  if (error && !data) return <div className="os-binder-host"><Bar title="Dienstvorschrift" /><ErrorState message={error} onRetry={() => void refetch()} /></div>
+  if (!data) return <div className="os-binder-host"><Bar title="Dienstvorschrift" /><Loading label="Vorschrift wird aus dem Regal geholt …" /></div>
 
   return (
-    <section className="os-reading-view" aria-label={data.title}>
-      {data.outline.length > 0 && <nav className="os-reading-outline" aria-label="Inhaltsverzeichnis">
-        <h2>Inhalt</h2>
-        {data.outline.map((heading) => <button key={heading.id} type="button" data-depth={heading.depth} aria-current={hash === encodeURIComponent(heading.id) ? 'location' : undefined} onClick={() => { jump(heading.id); onSection(heading.id) }}>{heading.text}</button>)}
-      </nav>}
-      <div className="os-reading-paper">
-        <header><p>{data.category.label} · Stand {formatDate(data.updatedAt)}</p><h1>{data.title}</h1>{data.description && <p>{data.description}</p>}</header>
-        <article ref={bindArticle} onClick={onArticleClick} className="markdown-document" dangerouslySetInnerHTML={{ __html: data.html }} />
+    <div className="os-binder-host">
+      <Bar title={data.category.label} />
+      <div className="os-binder-desk">
+        <ScrollBinder
+          title={data.title}
+          eyebrow={`Dienstvorschrift · ${data.category.label}`}
+          color={color}
+          sections={sections}
+          header={<PageHeader reference={data.title} label={data.category.label} division="Dienstbibliothek · Los Santos" />}
+          footer={<>{data.title} · Stand {new Date(data.updatedAt).toLocaleDateString('de-DE')}</>}
+          onClose={onClose}
+          closeLabel="Ins Regal"
+          actions={onEdit && <button type="button" className="binder-tool" onClick={onEdit}><Pencil size={15} /><span className="hidden sm:inline">Bearbeiten</span></button>}
+        />
       </div>
-    </section>
+    </div>
   )
+}
+
+function Bar({ title }: { title: string }) {
+  const chrome = useWindowChrome()
+  return (
+    <div className="os-shelf-bar" {...chrome.dragHandlers}>
+      <span className="os-shelf-bar-title">{title}</span>
+      <TrafficLights chrome={chrome} />
+    </div>
+  )
+}
+
+/** Gerendertes Markdown an den Überschriften in Register zerlegen; jedes Element wird ein Block für den Seitenumbruch. */
+function splitIntoSections(html: string, title: string): A4Section[] {
+  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html')
+  const root = doc.body.firstElementChild
+  if (!root) return []
+  const elements = [...root.children]
+  const level = elements.some((element) => element.tagName === 'H2') ? 'H2' : elements.some((element) => element.tagName === 'H3') ? 'H3' : null
+  const sections: A4Section[] = []
+  let current: A4Section = { id: 'intro', title: 'Vorbemerkung', blocks: [] }
+  elements.forEach((element, index) => {
+    if (element.tagName === 'H1' && element.textContent?.trim() === title.trim()) return
+    if (level && element.tagName === level) {
+      if (current.blocks.length) sections.push(current)
+      current = { id: `s-${index}`, title: element.textContent?.trim() || `Abschnitt ${sections.length + 1}`, blocks: [] }
+      return
+    }
+    const heading = /^H[1-6]$/.test(element.tagName)
+    current.blocks.push({
+      key: `b-${index}`,
+      keepWithNext: heading,
+      node: <div className="os-reg-block" dangerouslySetInnerHTML={{ __html: element.outerHTML }} />,
+    })
+  })
+  if (current.blocks.length) sections.push(current)
+  if (!sections.length) sections.push({ id: 'text', title: 'Wortlaut', blocks: [{ key: 'empty', node: <p className="a4-muted">Diese Vorschrift hat noch keinen Text.</p> }] })
+  return sections
 }

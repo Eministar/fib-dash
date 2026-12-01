@@ -1,38 +1,29 @@
 'use client'
 
-import { BookOpen, Check, CircleSlash, Gavel, Hourglass, Plus, RefreshCw, ShieldCheck, Stamp as StampIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ArrowLeft, BookOpen, Check, CircleSlash, FilePlus2, Gavel, RefreshCw, Search, ShieldCheck } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import { matchesSearch } from '@/lib/core/search-match'
-import { PENAL_GRADE_ORDER, PENAL_GRADE_RULES, SANCTION_LEVELS, SANCTION_VIOLATIONS, type PenalGrade } from '@/lib/sanctions/sanction-catalog'
+import {
+  AGGRAVATING_CIRCUMSTANCES,
+  DECISION_CHECKLIST,
+  MITIGATING_CIRCUMSTANCES,
+  PENAL_GRADE_ORDER,
+  PENAL_GRADE_RULES,
+  SANCTION_LEVELS,
+  SANCTION_LEVEL_ORDER,
+  SANCTION_VIOLATIONS,
+  type PenalGrade,
+  type SanctionLevel,
+} from '@/lib/sanctions/sanction-catalog'
 
 import { useOs } from '../../core/os-context'
-import {
-  AppShell,
-  DataTable,
-  Dossier,
-  EmptyState,
-  ErrorState,
-  GroupBox,
-  InfoGrid,
-  ListRow,
-  Loading,
-  SearchField,
-  SidebarItem,
-  SidebarSection,
-  Stamp,
-  Tag,
-  ToolbarButton,
-  ToolbarSpacer,
-  ToolbarTitle,
-  api,
-  formatDate,
-  type Column,
-} from '../../kit/ui'
-import { useWindowChrome } from '../../kit/window-chrome'
-import { SANCTION_STATUS, displayBadge } from '../personnel/types'
+import { shortName } from '../../kit/hr'
+import { ErrorState, Loading, api, formatDate } from '../../kit/ui'
+import { TrafficLights, useWindowChrome } from '../../kit/window-chrome'
+import { SANCTION_STATUS, displayBadge, type ListAgent } from '../personnel/types'
 
 interface SanctionItem {
   id: string
@@ -47,6 +38,10 @@ interface SanctionItem {
   confirmedAt: string | null
   createdAt: string
   issuedByUserId: string | null
+  mitigating?: string[] | null
+  aggravating?: string[] | null
+  checklist?: Record<string, boolean> | null
+  previousRank?: string | null
   issuedBy: { displayName: string } | null
   confirmedBy?: { displayName: string } | null
   agent: { id: string; firstName: string; lastName: string; badgeNumber: string; status: string; rank: { name: string; color: string } | null } | null
@@ -55,204 +50,410 @@ interface SanctionItem {
   previousBadgeNumber: string | null
 }
 
-type View = { kind: 'all' } | { kind: 'status'; status: string } | { kind: 'confirm' } | { kind: 'grade'; grade: string } | { kind: 'catalog' }
+type Filter = 'all' | 'confirm' | 'ISSUED' | 'EXECUTED' | 'IN_COURT' | 'UPHELD' | 'REVOKED'
 
-const STATUS_TONE: Record<string, 'warning' | 'muted' | 'info' | 'danger'> = { ISSUED: 'warning', EXECUTED: 'muted', IN_COURT: 'info', UPHELD: 'danger', REVOKED: 'muted' }
-const GRADE_COLOR: Record<string, string> = { '1': '#8e8e93', '2': '#64d2ff', '3': '#ffd60a', '4': '#ff9f0a', '5': '#ff453a', '6': '#bf5af2' }
-
-function agentLabel(item: SanctionItem) {
-  if (item.agent) return `${item.agent.firstName} ${item.agent.lastName}`
-  return [item.previousFirstName, item.previousLastName].filter(Boolean).join(' ') || 'Gelöschter Agent'
-}
-
+const GRADE_COLOR: Record<string, string> = { '1': '#8e8e93', '2': '#3f7cc0', '3': '#c9a227', '4': '#d0782a', '5': '#c0392b', '6': '#7d3c98' }
 const needsConfirmation = (item: SanctionItem) => ['5', '6'].includes(item.penalGrade) && !item.confirmedAt && item.status === 'ISSUED'
+const agentLabel = (item: SanctionItem) => item.agent ? `${item.agent.firstName} ${item.agent.lastName}` : [item.previousFirstName, item.previousLastName].filter(Boolean).join(' ') || 'Gelöschter Agent'
+const measure = (level: string) => SANCTION_LEVELS[level as SanctionLevel]?.measure ?? `Stufe ${level}`
+const reference = (item: SanctionItem) => `S-${new Date(item.createdAt).getFullYear()}-${item.id.slice(-5).toUpperCase()}`
 
+/** Sanktionen: Register, Disziplinarverfügung als Schriftstück, eigene Seite zum Erlassen, Katalog. */
 export function SanctionsApp() {
   const chrome = useWindowChrome()
   const url = new URL(chrome.path ?? '/sanktionen', 'https://fib.invalid')
-  const catalog = url.pathname.endsWith('/katalog') || url.pathname === '/hr/sanktionskatalog' || url.searchParams.get('view') === 'katalog'
-  return <SanctionsRegister key={String(catalog)} catalog={catalog} />
+  const path = url.pathname.replace(/\/$/, '')
+  if (path === '/sanktionen/neu') return <NewSanction presetAgent={url.searchParams.get('agent')} />
+  if (path.endsWith('/katalog') || path === '/hr/sanktionskatalog' || url.searchParams.get('view') === 'katalog') return <CatalogPage />
+  const id = /^\/sanktionen\/([^/]+)$/.exec(path)?.[1] ?? null
+  return <Register selectedId={id} />
 }
 
-function SanctionsRegister({ catalog }: { catalog: boolean }) {
-  const { wm, user } = useOs()
-  const [view, setView] = useState<View>(catalog ? { kind: 'catalog' } : { kind: 'all' })
-  const [search, setSearch] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
-  const { data, loading, error, refetch } = useFetch<SanctionItem[]>(view.kind === 'catalog' ? null : '/api/sanctions', 60_000)
+function Frame({ title, children, hasFile }: { title: string; children: React.ReactNode; hasFile?: boolean }) {
+  const chrome = useWindowChrome()
+  return (
+    <div className="share-room os-shelf-room pd" data-has-file={hasFile}>
+      <div className="os-shelf-bar" {...chrome.dragHandlers}>
+        <span className="os-shelf-bar-title">{title}</span>
+        <TrafficLights chrome={chrome} />
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function Letterhead({ label, value }: { label: string; value: string }) {
+  return (
+    <header className="a4-header">
+      <div className="a4-mark">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/shield.webp" alt="" aria-hidden />
+        <div><p className="a4-dept">Federal Investigation Bureau</p><p className="a4-division">Disziplinarstelle · Los Santos</p></div>
+      </div>
+      <div className="a4-header-meta"><span>{label}</span><strong>{value}</strong></div>
+    </header>
+  )
+}
+
+/* ───────── Register ───────── */
+
+function Register({ selectedId }: { selectedId: string | null }) {
+  const chrome = useWindowChrome()
+  const { user } = useOs()
   const canManage = hasPermission(user, 'sanctions:manage')
-  const canConfirm = hasPermission(user, 'sanctions:confirm')
+  const [filter, setFilter] = useState<Filter>('all')
+  const [search, setSearch] = useState('')
+  const { data, error, refetch } = useFetch<SanctionItem[]>('/api/sanctions', 60_000)
   const items = useMemo(() => data ?? [], [data])
 
   const visible = useMemo(() => items.filter((item) => {
-    if (view.kind === 'status' && item.status !== view.status) return false
-    if (view.kind === 'confirm' && !needsConfirmation(item)) return false
-    if (view.kind === 'grade' && item.penalGrade !== view.grade) return false
-    if (search.trim() && !matchesSearch(search, [agentLabel(item), item.reason, item.agent?.badgeNumber, item.penalty, item.issuedBy?.displayName])) return false
-    return true
-  }), [items, search, view])
+    if (filter === 'confirm' && !needsConfirmation(item)) return false
+    if (filter !== 'all' && filter !== 'confirm' && item.status !== filter) return false
+    return !search.trim() || matchesSearch(search, [agentLabel(item), item.reason, item.agent?.badgeNumber, item.previousBadgeNumber, item.penalty, item.issuedBy?.displayName, measure(item.level)])
+  }), [filter, items, search])
 
-  const selected = visible.find((item) => item.id === selectedId) ?? null
-  const is = (candidate: View) => JSON.stringify(candidate) === JSON.stringify(view)
-
-  const act = async (id: string, action: 'EXECUTE' | 'CONFIRM' | 'REVOKE', label: string) => {
-    setBusy(true)
-    setMessage(null)
-    try {
-      await api(`/api/sanctions/${id}`, { method: 'PATCH', body: { action } })
-      setMessage({ tone: 'ok', text: label })
-      await refetch()
-    } catch (cause) {
-      setMessage({ tone: 'error', text: cause instanceof Error ? cause.message : 'Aktion fehlgeschlagen' })
-    } finally {
-      setBusy(false)
+  const groups = useMemo(() => {
+    const map = new Map<string, SanctionItem[]>()
+    for (const item of visible) {
+      const key = new Date(item.createdAt).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
+      map.set(key, [...(map.get(key) ?? []), item])
     }
-  }
-
-  const columns: Column<SanctionItem>[] = [
-    { key: 'date', header: 'Datum', width: 96, render: (item) => <span className="os-mono text-[12px]">{formatDate(item.createdAt)}</span>, sortValue: (item) => new Date(item.createdAt).getTime() },
-    { key: 'agent', header: 'Agent', width: 200, render: (item) => <span className="truncate font-medium">{agentLabel(item)}</span>, sortValue: (item) => agentLabel(item) },
-    { key: 'grade', header: 'PG', width: 56, render: (item) => <span className="os-mono font-bold" style={{ color: GRADE_COLOR[item.penalGrade] }}>{item.penalGrade}</span>, sortValue: (item) => Number(item.penalGrade) },
-    { key: 'measure', header: 'Maßnahme', width: 190, render: (item) => SANCTION_LEVELS[item.level as keyof typeof SANCTION_LEVELS]?.measure ?? `Stufe ${item.level}` },
-    { key: 'reason', header: 'Grund', render: (item) => <span className="text-[color:var(--os-text-2)]">{item.reason}</span> },
-    {
-      key: 'status', header: 'Status', width: 140,
-      render: (item) => needsConfirmation(item) ? <Tag tone="danger">Bestätigung offen</Tag> : <Tag tone={STATUS_TONE[item.status]}>{SANCTION_STATUS[item.status] ?? item.status}</Tag>,
-      sortValue: (item) => item.status,
-    },
-  ]
+    return [...map.entries()]
+  }, [visible])
 
   const counts = useMemo(() => {
-    const result: Record<string, number> = {}
+    const result: Record<string, number> = { confirm: items.filter(needsConfirmation).length }
     for (const item of items) result[item.status] = (result[item.status] ?? 0) + 1
     return result
   }, [items])
 
-  const sidebar = (
-    <>
-      <SidebarSection title="Register">
-        <SidebarItem icon={<Gavel size={14} />} label="Alle Sanktionen" count={items.length} active={is({ kind: 'all' })} onClick={() => setView({ kind: 'all' })} />
-        <SidebarItem icon={<ShieldCheck size={14} />} color="var(--os-danger)" label="Vier-Augen offen" count={items.filter(needsConfirmation).length} active={is({ kind: 'confirm' })} onClick={() => setView({ kind: 'confirm' })} />
-        {Object.entries(SANCTION_STATUS).map(([status, label]) => (
-          <SidebarItem key={status} icon={<StampIcon size={13} />} color="var(--os-text-2)" label={label} count={counts[status] ?? 0} active={is({ kind: 'status', status })} onClick={() => setView({ kind: 'status', status })} />
-        ))}
-      </SidebarSection>
-      <SidebarSection title="Penal Grade">
-        {PENAL_GRADE_ORDER.map((grade) => (
-          <SidebarItem key={grade} icon={<span className="os-mono text-[11px] font-bold">{grade}</span>} color={GRADE_COLOR[grade]} label={PENAL_GRADE_RULES[grade].severity} count={items.filter((item) => item.penalGrade === grade).length} active={is({ kind: 'grade', grade })} onClick={() => setView({ kind: 'grade', grade })} />
-        ))}
-      </SidebarSection>
-      <SidebarSection title="Nachschlagen">
-        <SidebarItem icon={<BookOpen size={14} />} label="Sanktionskatalog" active={view.kind === 'catalog'} onClick={() => setView({ kind: 'catalog' })} />
-      </SidebarSection>
-    </>
-  )
+  const open = (item: SanctionItem) => chrome.navigate(`/sanktionen/${item.id}`, `${agentLabel(item)}, ${measure(item.level)}`)
+  useEffect(() => {
+    if (selectedId || !visible.length) return
+    chrome.navigate(`/sanktionen/${visible[0].id}`, agentLabel(visible[0]))
+  }, [chrome, selectedId, visible])
 
-  const inspector = selected ? (
-    <div className="p-4">
-      <Dossier tab={`Vorgang · PG ${selected.penalGrade}`}>
-        <div className="p-4">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-[15px] font-bold">{agentLabel(selected)}</p>
-              <p className="os-file-no">FIB-{displayBadge(selected.agent?.badgeNumber ?? selected.previousBadgeNumber)}</p>
-            </div>
-            <Stamp tone={selected.status === 'REVOKED' ? 'gray' : selected.status === 'EXECUTED' ? 'blue' : 'red'}>{SANCTION_STATUS[selected.status] ?? selected.status}</Stamp>
-          </div>
-          <p className="mt-3 text-[13px] leading-relaxed" data-selectable>{selected.reason}</p>
-          <div className="mt-4">
-            <InfoGrid items={[
-              { label: 'Maßnahme', value: SANCTION_LEVELS[selected.level as keyof typeof SANCTION_LEVELS]?.measure ?? selected.level },
-              { label: 'Strafmaß', value: selected.penalty || '—' },
-              { label: 'Ausgestellt', value: `${formatDate(selected.createdAt)} · ${selected.issuedBy?.displayName ?? '—'}` },
-              { label: 'Vollzogen', value: formatDate(selected.executedAt) },
-              { label: 'Bestätigt', value: selected.confirmedAt ? `${formatDate(selected.confirmedAt)} · ${selected.confirmedBy?.displayName ?? ''}` : '—' },
-              { label: 'Ausgesetzt bis', value: formatDate(selected.suspendedUntil) },
-            ]} />
-          </div>
-        </div>
-      </Dossier>
-      {message && <p role="status" className="mt-3 text-[12px]" style={{ color: message.tone === 'ok' ? 'var(--os-success)' : 'var(--os-danger)' }}>{message.text}</p>}
-      <div className="mt-4 flex flex-col gap-2">
-        {canConfirm && needsConfirmation(selected) && selected.issuedByUserId !== user.id && (
-          <button type="button" className="os-button" data-variant="primary" disabled={busy} onClick={() => void act(selected.id, 'CONFIRM', 'Sanktion bestätigt')}><ShieldCheck size={13} /> Vier-Augen bestätigen</button>
-        )}
-        {canManage && selected.status === 'ISSUED' && (
-          <button type="button" className="os-button" disabled={busy} onClick={() => void act(selected.id, 'EXECUTE', 'Als vollzogen vermerkt')}><Check size={13} /> Als vollzogen vermerken</button>
-        )}
-        {canManage && selected.status !== 'REVOKED' && (
-          <button type="button" className="os-button" data-variant="danger" disabled={busy} onClick={() => void act(selected.id, 'REVOKE', 'Sanktion aufgehoben')}><CircleSlash size={13} /> Aufheben</button>
-        )}
-        {selected.agent && <button type="button" className="os-button" data-variant="plain" onClick={() => wm.openPath(`/agents/${selected.agent!.id}`)}>Personalakte öffnen</button>}
-      </div>
-    </div>
-  ) : view.kind === 'catalog' ? null : <EmptyState title="Kein Vorgang gewählt" />
+  const fileRef = useRef<HTMLElement>(null)
+  // Neue Akte beginnt oben.
+  useEffect(() => { fileRef.current?.scrollTo({ top: 0 }) }, [selectedId])
+  const selected = items.find((item) => item.id === selectedId) ?? null
 
   return (
-    <AppShell
-      sidebar={sidebar}
-      inspector={inspector}
-      toolbar={(
-        <>
-          <ToolbarTitle title={view.kind === 'catalog' ? 'Sanktionskatalog' : 'Sanktionen'} subtitle={view.kind === 'catalog' ? 'Interner FIB-Dienststandard' : `${visible.length} Vorgänge`} />
-          <ToolbarSpacer />
-          {view.kind !== 'catalog' && <ToolbarButton icon={<RefreshCw size={15} />} label="Aktualisieren" onClick={() => void refetch()} />}
-          {canManage && <ToolbarButton icon={<Plus size={17} />} label="Agent für neue Sanktion auswählen" primary onClick={() => wm.openPath('/agents?action=sanction')} />}
-          <SearchField value={search} onChange={setSearch} placeholder={view.kind === 'catalog' ? 'Verstoß suchen' : 'Agent, Grund, Strafmaß'} width={200} />
-        </>
-      )}
-    >
-      {view.kind === 'catalog' ? <Catalog search={search} />
-        : error && !data ? <ErrorState message={error} onRetry={() => void refetch()} />
-        : loading && !data ? <Loading />
-        : (
-          <DataTable
-            label="Sanktionen"
-            rows={visible}
-            columns={columns}
-            selectedId={selectedId}
-            onSelect={(item) => setSelectedId(item.id)}
-            initialSort={{ key: 'date', dir: 'desc' }}
-            empty={<EmptyState icon={<Hourglass size={28} />} title="Keine Vorgänge" text="In dieser Ansicht gibt es keine Sanktionen." />}
-          />
-        )}
-    </AppShell>
+    <Frame title="Sanktionen" hasFile={Boolean(selected)}>
+      <div className="pd-body">
+        <aside className="pd-list" aria-label="Sanktionsregister">
+          <header className="pd-list-head">
+            <div><h1>Sanktionsregister</h1><p>{data ? `${visible.length} von ${items.length} Vorgängen` : 'wird geladen …'}</p></div>
+            <div className="pd-list-tools">
+              <button type="button" className="binder-tool" aria-label="Aktualisieren" onClick={() => void refetch()}><RefreshCw size={14} /></button>
+              <button type="button" className="binder-tool" title="Sanktionskatalog" onClick={() => chrome.navigate('/sanktionen/katalog', 'Sanktionskatalog')}><BookOpen size={14} /></button>
+              {canManage && <button type="button" className="binder-tool os-binder-primary" title="Sanktion erlassen" onClick={() => chrome.navigate('/sanktionen/neu', 'Sanktion erlassen')}><FilePlus2 size={14} /></button>}
+            </div>
+          </header>
+          <div className="pd-search"><Search size={14} aria-hidden /><input aria-label="Sanktionen durchsuchen" placeholder="Agent, Grund, Maßnahme" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+          <div className="pd-chips" role="group" aria-label="Filter">
+            <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Alle</button>
+            {counts.confirm > 0 && <button type="button" aria-pressed={filter === 'confirm'} onClick={() => setFilter('confirm')}>Vier-Augen {counts.confirm}</button>}
+            {(['ISSUED', 'EXECUTED', 'IN_COURT', 'REVOKED'] as const).filter((status) => counts[status]).map((status) => (
+              <button key={status} type="button" aria-pressed={filter === status} onClick={() => setFilter(status)}>{SANCTION_STATUS[status]} {counts[status]}</button>
+            ))}
+          </div>
+          <div className="pd-rows">
+            {error && !data ? <ErrorState message={error} onRetry={() => void refetch()} /> : !data ? <Loading /> : groups.length === 0 ? <p className="pd-empty">Keine Vorgänge.</p> : groups.map(([month, list]) => (
+              <section key={month}>
+                <h2>{month}<span>{list.length}</span></h2>
+                {list.map((item) => (
+                  <button key={item.id} type="button" aria-current={item.id === selectedId ? 'true' : undefined} onClick={() => open(item)}>
+                    <span className="sx-grade" style={{ background: GRADE_COLOR[item.penalGrade] }}>{item.penalGrade}</span>
+                    <span className="pd-row-text">
+                      <strong>{agentLabel(item)}</strong>
+                      <small><b>{formatDate(item.createdAt)}</b>{measure(item.level)}</small>
+                    </span>
+                    <span className="pd-dot" data-status={needsConfirmation(item) ? 'INACTIVE' : item.status === 'REVOKED' ? 'TERMINATED' : item.status === 'ISSUED' ? 'INACTIVE' : 'ACTIVE'} aria-label={needsConfirmation(item) ? 'Bestätigung offen' : SANCTION_STATUS[item.status]} />
+                  </button>
+                ))}
+              </section>
+            ))}
+          </div>
+        </aside>
+        <main className="pd-file" ref={fileRef}>
+          {selected ? <Decree key={selected.id} item={selected} onChanged={() => void refetch()} onBack={() => chrome.navigate('/sanktionen', 'Sanktionen')} /> : <p className="pd-empty">{data && items.length === 0 ? 'Noch keine Sanktionen.' : 'Wähle links einen Vorgang aus.'}</p>}
+        </main>
+      </div>
+    </Frame>
   )
 }
 
-function Catalog({ search }: { search: string }) {
+/* ───────── Disziplinarverfügung ───────── */
+
+function Decree({ item, onChanged, onBack }: { item: SanctionItem; onChanged: () => void; onBack: () => void }) {
+  const { user, wm } = useOs()
+  const canManage = hasPermission(user, 'sanctions:manage')
+  const canConfirm = hasPermission(user, 'sanctions:confirm')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+  const [revoking, setRevoking] = useState(false)
+  const grade = PENAL_GRADE_RULES[item.penalGrade as PenalGrade]
+  const violation = SANCTION_VIOLATIONS.find((entry) => entry.code === item.violationCode)
+  const dn = `FIB-${displayBadge(item.agent?.badgeNumber ?? item.previousBadgeNumber)}`
+  const stamp = needsConfirmation(item) ? { text: 'Bestätigung offen', tone: 'amber' } : item.status === 'REVOKED' ? { text: 'Aufgehoben', tone: 'gray' } : item.status === 'EXECUTED' ? { text: 'Vollzogen', tone: 'blue' } : { text: SANCTION_STATUS[item.status] ?? item.status, tone: 'red' }
+
+  const act = async (action: 'EXECUTE' | 'CONFIRM' | 'REVOKE', done: string) => {
+    setBusy(true)
+    setMessage(null)
+    try {
+      await api(`/api/sanctions/${item.id}`, { method: 'PATCH', body: { action } })
+      setMessage({ tone: 'ok', text: done })
+      onChanged()
+    } catch (cause) {
+      setMessage({ tone: 'error', text: cause instanceof Error ? cause.message : 'Aktion fehlgeschlagen.' })
+    } finally {
+      setBusy(false)
+      setRevoking(false)
+    }
+  }
+
   return (
-    <div className="mx-auto max-w-[860px] px-6 pb-10 pt-6">
-      {PENAL_GRADE_ORDER.map((grade: PenalGrade) => {
-        const rule = PENAL_GRADE_RULES[grade]
-        const violations = SANCTION_VIOLATIONS.filter((violation) => violation.grade === grade && (!search.trim() || matchesSearch(search, [violation.label, violation.code])))
-        if (search.trim() && violations.length === 0) return null
-        return (
-          <div key={grade} className="mb-6">
-            <Dossier tab={`Penal Grade ${grade} · ${rule.severity}`}>
-              <div className="p-4">
-                <p className="text-[13px] text-[color:var(--os-text-2)]">{rule.description}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Tag color={GRADE_COLOR[grade]}>Folge: {rule.typicalConsequence}</Tag>
-                  {rule.regularLevels.map((level) => <Tag key={level}>Stufe {level} · {SANCTION_LEVELS[level].measure}</Tag>)}
-                </div>
-              </div>
-              <GroupBox>
-                {violations.map((violation) => (
-                  <ListRow key={violation.code}>
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span>{violation.label}</span>
-                      <span className="os-mono text-[11px] text-[color:var(--os-text-3)]">{violation.code}</span>
-                    </span>
-                  </ListRow>
-                ))}
-              </GroupBox>
-            </Dossier>
+    <div className="pd-desk">
+      <div className="pd-actions">
+        <button type="button" className="binder-tool pd-back" onClick={onBack}><ArrowLeft size={15} /> Register</button>
+        <span className="pd-actions-spacer" />
+        {canConfirm && needsConfirmation(item) && item.issuedByUserId !== user.id && <button type="button" className="binder-tool os-binder-primary" disabled={busy} onClick={() => void act('CONFIRM', 'Vier-Augen-Bestätigung erteilt.')}><ShieldCheck size={15} /> Bestätigen</button>}
+        {canManage && item.status === 'ISSUED' && <button type="button" className="binder-tool" disabled={busy} onClick={() => void act('EXECUTE', 'Als vollzogen vermerkt.')}><Check size={15} /> Vollzogen</button>}
+        {canManage && item.status !== 'REVOKED' && (revoking
+          ? <><button type="button" className="binder-tool" onClick={() => setRevoking(false)}>Abbrechen</button><button type="button" className="binder-tool os-binder-danger" disabled={busy} onClick={() => void act('REVOKE', 'Sanktion aufgehoben.')}>Jetzt aufheben</button></>
+          : <button type="button" className="binder-tool os-binder-danger" onClick={() => setRevoking(true)}><CircleSlash size={15} /> Aufheben</button>)}
+        {item.agent && <button type="button" className="binder-tool" onClick={() => wm.openPath(`/agents/${item.agent!.id}`)}>Personalakte</button>}
+      </div>
+      {message && <p className="pd-message" data-tone={message.tone} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
+
+      <article className="os-paper pd-sheet sx-decree">
+        <Letterhead label="Disziplinarverfügung" value={reference(item)} />
+        <div className="sx-addressee">
+          <p>An</p>
+          <strong>{agentLabel(item)}</strong>
+          <span>{dn}{item.agent?.rank?.name ?? item.previousRank ? `, ${item.agent?.rank?.name ?? item.previousRank}` : ''}</span>
+        </div>
+        <p className="sx-date">Los Santos, {new Date(item.createdAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <h2 className="sx-title">Disziplinarverfügung: {measure(item.level)}</h2>
+        <div className="pd-stamp" data-tone={stamp.tone === 'gray' ? undefined : stamp.tone} style={stamp.tone === 'gray' ? { color: 'rgba(90,90,90,0.8)' } : undefined}>{stamp.text}</div>
+
+        <table className="a4-table">
+          <tbody>
+            <tr><th>Penal Grade</th><td><span className="sx-grade sx-grade-inline" style={{ background: GRADE_COLOR[item.penalGrade] }}>{item.penalGrade}</span> {grade?.severity}</td></tr>
+            <tr><th>Sanktionsstufe</th><td>Stufe {item.level}: {measure(item.level)}</td></tr>
+            {violation && <tr><th>Verstoß</th><td>{violation.label}</td></tr>}
+            {item.penalty && <tr><th>Auflage</th><td>{item.penalty}</td></tr>}
+            {item.suspendedUntil && <tr><th>Suspendiert bis</th><td>{formatDate(item.suspendedUntil, true)}</td></tr>}
+            {item.executedAt && <tr><th>Vollzogen am</th><td>{formatDate(item.executedAt, true)}</td></tr>}
+          </tbody>
+        </table>
+
+        <h3 className="pd-h">Begründung</h3>
+        <p className="a4-text">{item.reason}</p>
+
+        {(item.mitigating?.length || item.aggravating?.length) ? (
+          <>
+            <h3 className="pd-h">Umstände</h3>
+            <div className="sx-circ">
+              {item.mitigating?.length ? <div><p>Mildernd</p><ul>{item.mitigating.map((entry) => <li key={entry}>{entry}</li>)}</ul></div> : null}
+              {item.aggravating?.length ? <div><p>Erschwerend</p><ul>{item.aggravating.map((entry) => <li key={entry}>{entry}</li>)}</ul></div> : null}
+            </div>
+          </>
+        ) : null}
+
+        {item.checklist && Object.keys(item.checklist).length > 0 && (
+          <>
+            <h3 className="pd-h">Entscheidungs-Check</h3>
+            <ul className="sx-check">
+              {DECISION_CHECKLIST.map((entry) => <li key={entry.key} data-ok={item.checklist?.[entry.key] === true}>{entry.label}</li>)}
+            </ul>
+          </>
+        )}
+
+        <div className="a4-signatures">
+          <div>
+            <p className="a4-signature-script">{shortName(item.issuedBy?.displayName)}</p>
+            <p className="a4-signature-line">Erlassen von {shortName(item.issuedBy?.displayName)}, {formatDate(item.createdAt)}</p>
           </div>
-        )
-      })}
+          <div>
+            <p className="a4-signature-script">{item.confirmedBy ? shortName(item.confirmedBy.displayName) : ''}</p>
+            <p className="a4-signature-line">{item.confirmedAt ? `Bestätigt von ${shortName(item.confirmedBy?.displayName)}, ${formatDate(item.confirmedAt)}` : ['5', '6'].includes(item.penalGrade) ? 'Vier-Augen-Bestätigung ausstehend' : 'Keine Zweitprüfung erforderlich'}</p>
+          </div>
+        </div>
+        <footer className="a4-footer"><span>{reference(item)} · Disziplinarverfügung</span><span>Nur für den Dienstgebrauch</span></footer>
+      </article>
     </div>
+  )
+}
+
+/* ───────── Sanktion erlassen ───────── */
+
+function NewSanction({ presetAgent }: { presetAgent: string | null }) {
+  const chrome = useWindowChrome()
+  const { user } = useOs()
+  const { data: agents } = useFetch<ListAgent[]>('/api/agents', 0)
+  const [agentId, setAgentId] = useState(presetAgent ?? '')
+  const [violationCode, setViolationCode] = useState('')
+  const [grade, setGrade] = useState<PenalGrade>('1')
+  const [level, setLevel] = useState<SanctionLevel>(PENAL_GRADE_RULES['1'].regularLevels[0])
+  const [reason, setReason] = useState('')
+  const [penalty, setPenalty] = useState('')
+  const [suspensionHours, setSuspensionHours] = useState('24')
+  const [mitigating, setMitigating] = useState<string[]>([])
+  const [aggravating, setAggravating] = useState<string[]>([])
+  const [checklist, setChecklist] = useState<Record<string, boolean>>({})
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const canManage = hasPermission(user, 'sanctions:manage')
+  const agent = agents?.find((entry) => entry.id === agentId) ?? null
+  const repeatUrl = agentId && violationCode ? `/api/sanctions/repeat-check?agentId=${encodeURIComponent(agentId)}&penalGrade=${grade}&violationCode=${encodeURIComponent(violationCode)}` : null
+  const { data: repeat } = useFetch<{ occurrence: number; principle: string }>(repeatUrl, 0)
+  const suspends = SANCTION_LEVELS[level]?.suspends
+  const checklistDone = DECISION_CHECKLIST.every((entry) => checklist[entry.key])
+
+  const pickViolation = (code: string) => {
+    setViolationCode(code)
+    const violation = SANCTION_VIOLATIONS.find((entry) => entry.code === code)
+    if (violation) {
+      setGrade(violation.grade)
+      setLevel(PENAL_GRADE_RULES[violation.grade].regularLevels[0])
+    }
+  }
+  const pickGrade = (value: PenalGrade) => {
+    setGrade(value)
+    setLevel(PENAL_GRADE_RULES[value].regularLevels[0])
+    if (violationCode && SANCTION_VIOLATIONS.find((entry) => entry.code === violationCode)?.grade !== value) setViolationCode('')
+  }
+  const toggle = (list: string[], set: (next: string[]) => void, value: string) => set(list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value])
+
+  const submit = async () => {
+    if (!agentId) { setMessage('Wähle den betroffenen Agent.'); return }
+    if (!reason.trim()) { setMessage('Begründe die Sanktion.'); return }
+    if (!checklistDone) { setMessage('Bestätige alle Punkte des Entscheidungs-Checks.'); return }
+    setBusy(true)
+    setMessage(null)
+    try {
+      const created = await api<{ id: string }>('/api/sanctions', {
+        method: 'POST',
+        body: {
+          agentId, reason: reason.trim(), penalGrade: grade, level, violationCode: violationCode || null, penalty: penalty.trim() || null,
+          suspensionHours: suspends ? Number(suspensionHours) : undefined, mitigating, aggravating, checklist,
+        },
+      })
+      chrome.navigate(`/sanktionen/${created.id}`, 'Disziplinarverfügung')
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : 'Die Sanktion wurde nicht erlassen.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Frame title="Sanktion erlassen">
+      <div className="pd-file">
+        <div className="pd-desk">
+          <div className="pd-actions">
+            <button type="button" className="binder-tool" onClick={() => chrome.navigate('/sanktionen', 'Sanktionen')}><ArrowLeft size={15} /> Register</button>
+            <span className="pd-actions-spacer" />
+            <button type="button" className="binder-tool os-binder-primary" disabled={busy || !canManage} onClick={() => void submit()}><Gavel size={15} /> Verfügung erlassen</button>
+          </div>
+          {message && <p className="pd-message" data-tone="error" role="alert">{message}</p>}
+          <article className="os-paper pd-sheet sx-form">
+            <Letterhead label="Entwurf" value="Disziplinarverfügung" />
+            <h2 className="sx-title">Disziplinarverfügung erlassen</h2>
+
+            <h3 className="pd-h">1. Betroffener Agent</h3>
+            <select className="sx-input" value={agentId} onChange={(event) => setAgentId(event.target.value)}>
+              <option value="">Agent wählen …</option>
+              {(agents ?? []).filter((entry) => entry.status !== 'TERMINATED').map((entry) => <option key={entry.id} value={entry.id}>FIB-{displayBadge(entry.badgeNumber)} · {entry.firstName} {entry.lastName} · {entry.rank.name}</option>)}
+            </select>
+
+            <h3 className="pd-h">2. Verstoß und Einstufung</h3>
+            <label className="sx-label">Verstoß laut Katalog
+              <select className="sx-input" value={violationCode} onChange={(event) => pickViolation(event.target.value)}>
+                <option value="">Kein Katalogverstoß</option>
+                {PENAL_GRADE_ORDER.map((entry) => (
+                  <optgroup key={entry} label={`Penal Grade ${entry}: ${PENAL_GRADE_RULES[entry].severity}`}>
+                    {SANCTION_VIOLATIONS.filter((violation) => violation.grade === entry).map((violation) => <option key={violation.code} value={violation.code}>{violation.label}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <p className="sx-label">Penal Grade</p>
+            <div className="sx-grades" role="radiogroup" aria-label="Penal Grade">
+              {PENAL_GRADE_ORDER.map((entry) => (
+                <button key={entry} type="button" role="radio" aria-checked={grade === entry} onClick={() => pickGrade(entry)} style={{ ['--g' as string]: GRADE_COLOR[entry] }}>
+                  <b>{entry}</b><span>{PENAL_GRADE_RULES[entry].severity}</span>
+                </button>
+              ))}
+            </div>
+            <p className="sx-hint">{PENAL_GRADE_RULES[grade].description} Regelsanktion: {PENAL_GRADE_RULES[grade].typicalConsequence}.</p>
+            <label className="sx-label">Sanktionsstufe
+              <select className="sx-input" value={level} onChange={(event) => setLevel(event.target.value as SanctionLevel)}>
+                {SANCTION_LEVEL_ORDER.map((entry) => <option key={entry} value={entry}>Stufe {entry}: {SANCTION_LEVELS[entry].measure}{PENAL_GRADE_RULES[grade].regularLevels.includes(entry) ? ' (Regelsanktion)' : ''}</option>)}
+              </select>
+            </label>
+            {suspends && <label className="sx-label">Suspendierung in Stunden<input className="sx-input" type="number" min={1} max={8760} value={suspensionHours} onChange={(event) => setSuspensionHours(event.target.value)} /></label>}
+            {repeat && repeat.occurrence > 1 && <p className="pd-notice">Wiederholungsfall: {repeat.occurrence}. gleichartiger Verstoß. Grundsatz: {repeat.principle}.</p>}
+            {['5', '6'].includes(grade) && <p className="pd-notice">Ab Penal Grade 5 muss eine zweite berechtigte Person die Verfügung bestätigen.</p>}
+
+            <h3 className="pd-h">3. Begründung</h3>
+            <textarea className="sx-input" rows={5} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Sachverhalt und Begründung" />
+            <label className="sx-label">Auflage (optional)<input className="sx-input" value={penalty} onChange={(event) => setPenalty(event.target.value)} placeholder="z. B. Nachschulung bis …" /></label>
+
+            <h3 className="pd-h">4. Umstände</h3>
+            <div className="sx-circ">
+              <div><p>Mildernd</p><div className="sx-tags">{MITIGATING_CIRCUMSTANCES.map((entry) => <button key={entry} type="button" aria-pressed={mitigating.includes(entry)} onClick={() => toggle(mitigating, setMitigating, entry)}>{entry}</button>)}</div></div>
+              <div><p>Erschwerend</p><div className="sx-tags">{AGGRAVATING_CIRCUMSTANCES.map((entry) => <button key={entry} type="button" aria-pressed={aggravating.includes(entry)} onClick={() => toggle(aggravating, setAggravating, entry)}>{entry}</button>)}</div></div>
+            </div>
+
+            <h3 className="pd-h">5. Entscheidungs-Check</h3>
+            <div className="pd-checks">
+              {DECISION_CHECKLIST.map((entry) => (
+                <button key={entry.key} type="button" className="os-a4-check" role="checkbox" aria-checked={Boolean(checklist[entry.key])} onClick={() => setChecklist({ ...checklist, [entry.key]: !checklist[entry.key] })}>
+                  <span aria-hidden>{checklist[entry.key] && <Check size={13} strokeWidth={3} />}</span>{entry.label}
+                </button>
+              ))}
+            </div>
+            <p className="sx-hint">{agent ? `Die Verfügung ergeht an ${agent.firstName} ${agent.lastName} und wird in die Personalakte übernommen.` : 'Nach dem Erlass erscheint die Verfügung im Register und in der Personalakte.'}</p>
+          </article>
+        </div>
+      </div>
+    </Frame>
+  )
+}
+
+/* ───────── Katalog ───────── */
+
+function CatalogPage() {
+  const chrome = useWindowChrome()
+  const [search, setSearch] = useState('')
+  return (
+    <Frame title="Sanktionskatalog">
+      <div className="pd-file">
+        <div className="pd-desk">
+          <div className="pd-actions">
+            <button type="button" className="binder-tool" onClick={() => chrome.navigate('/sanktionen', 'Sanktionen')}><ArrowLeft size={15} /> Register</button>
+            <span className="pd-actions-spacer" />
+            <div className="pd-search sx-catalog-search"><Search size={14} aria-hidden /><input aria-label="Verstoß suchen" placeholder="Verstoß suchen" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+          </div>
+          <article className="os-paper pd-sheet">
+            <Letterhead label="Sanktionskatalog" value="Version 1.0" />
+            {PENAL_GRADE_ORDER.map((grade) => {
+              const rule = PENAL_GRADE_RULES[grade]
+              const violations = SANCTION_VIOLATIONS.filter((violation) => violation.grade === grade && (!search.trim() || matchesSearch(search, [violation.label, violation.code])))
+              if (search.trim() && violations.length === 0) return null
+              return (
+                <section key={grade}>
+                  <h3 className="pd-h"><span className="sx-grade sx-grade-inline" style={{ background: GRADE_COLOR[grade] }}>{grade}</span> {rule.severity}</h3>
+                  <p className="a4-text">{rule.description} Regelfolge: {rule.typicalConsequence}. {rule.repeatConsequence}.</p>
+                  <ul className="sx-violations">{violations.map((violation) => <li key={violation.code}>{violation.label}</li>)}</ul>
+                </section>
+              )
+            })}
+          </article>
+        </div>
+      </div>
+    </Frame>
   )
 }

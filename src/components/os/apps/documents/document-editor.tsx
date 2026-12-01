@@ -24,7 +24,7 @@ const EXTENSIONS = [
   }),
   TextAlign.configure({ types: ['heading', 'paragraph'], alignments: ['left', 'center', 'right'] }),
 ]
-const HTML_STYLES = 'body{font-family:Georgia,serif;color:#182234;line-height:1.55}h1,h2,h3{line-height:1.2}'
+export const HTML_STYLES = 'body{font-family:Georgia,serif;color:#182234;line-height:1.55}h1,h2,h3{line-height:1.2}'
 
 type Draft = { id: string; title: string; revision: number; content: JSONContent }
 type EditorProps = { draftId: string | null; onSaved: (id: string, title: string) => void }
@@ -40,7 +40,7 @@ export function DocumentEditor({ draftId, onSaved }: EditorProps) {
   return <EditorDesk draft={data} onSaved={onSaved} />
 }
 
-function documentName(value: string) {
+export function documentName(value: string) {
   return value.trim().replace(/[<>:"/\\|?*\p{Cc}]/gu, '_').replace(/[. ]+$/, '') || 'Dokument'
 }
 
@@ -49,7 +49,7 @@ function documentMarkup(title: string, content: string) {
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${heading}</title><style>${HTML_STYLES}</style></head><body>${content}</body></html>`
 }
 
-function download(blob: Blob, name: string) {
+export function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
   const anchor = Object.assign(document.createElement('a'), { href: url, download: name })
   anchor.click()
@@ -179,7 +179,8 @@ function Tool({ label, pressed, disabled, onClick, children }: { label: string; 
   return <button type="button" title={label} aria-label={label} aria-pressed={pressed} disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={onClick}>{children}</button>
 }
 
-function FormattingBar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
+/** Formatierungsleiste des Schreibplatzes. `simple`: nur was sich als Markdown speichern lässt. */
+export function FormattingBar({ editor, disabled, simple = false }: { editor: Editor; disabled: boolean; simple?: boolean }) {
   const current = useEditorState({ editor, selector: ({ editor }) => ({
     heading: ([1, 2, 3] as const).find((level) => editor.isActive('heading', { level })) ?? 0,
     bold: editor.isActive('bold'), italic: editor.isActive('italic'), underline: editor.isActive('underline'), strike: editor.isActive('strike'),
@@ -204,14 +205,14 @@ function FormattingBar({ editor, disabled }: { editor: Editor; disabled: boolean
       <div>
         <Tool label="Fett" pressed={current.bold} disabled={disabled} onClick={() => editor.chain().focus().toggleBold().run()}><Bold size={17} /></Tool>
         <Tool label="Kursiv" pressed={current.italic} disabled={disabled} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic size={17} /></Tool>
-        <Tool label="Unterstrichen" pressed={current.underline} disabled={disabled} onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline size={17} /></Tool>
+        {!simple && <Tool label="Unterstrichen" pressed={current.underline} disabled={disabled} onClick={() => editor.chain().focus().toggleUnderline().run()}><Underline size={17} /></Tool>}
         <Tool label="Durchgestrichen" pressed={current.strike} disabled={disabled} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough size={17} /></Tool>
       </div>
-      <div>
+      {!simple && <div>
         {([{ value: 'left', label: 'Linksbündig', Icon: AlignLeft }, { value: 'center', label: 'Zentriert', Icon: AlignCenter }, { value: 'right', label: 'Rechtsbündig', Icon: AlignRight }] as const).map(({ value, label, Icon }) => (
           <Tool key={value} label={label} pressed={current.alignment === value} disabled={disabled} onClick={() => editor.chain().focus().setTextAlign(value).run()}><Icon size={17} /></Tool>
         ))}
-      </div>
+      </div>}
       <div>
         <Tool label="Aufzählung" pressed={current.bullet} disabled={disabled} onClick={() => editor.chain().focus().toggleBulletList().run()}><List size={17} /></Tool>
         <Tool label="Nummerierte Liste" pressed={current.ordered} disabled={disabled} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered size={17} /></Tool>

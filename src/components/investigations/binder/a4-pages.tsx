@@ -158,8 +158,13 @@ const TAB_COLORS = ['#c9a227', '#3f7cc0', '#3e9a6b', '#b8543e', '#7d5bbf', '#2f8
  * Geöffneter Aktenordner: Seite in der Mitte, Registerblätter rechts,
  * Blättern per Pfeiltasten, Wischen oder Knöpfen, Druck aller Seiten.
  */
-export function BinderViewer({ title, eyebrow, color, sections, header, footer, onClose, initialSection }: {
+export function BinderViewer({ title, eyebrow, color, sections, header, footer, onClose, initialSection, actions, closeLabel = 'Schließen', fit = 'page' }: {
+  /** `width`: Seite füllt die Breite, Blatt wird gescrollt (im OS-Fenster). */
+  fit?: 'page' | 'width'
   title: string
+  /** Zusätzliche Knöpfe in der Leiste über dem Ordner (z. B. Aktionen im OS). */
+  actions?: ReactNode
+  closeLabel?: string
   eyebrow: string
   /** Farbe des Ordnerrückens. */
   color: string
@@ -202,13 +207,15 @@ export function BinderViewer({ title, eyebrow, color, sections, header, footer, 
       const { width, height } = stage.getBoundingClientRect()
       // Platz für Ordnerrücken links und Register rechts.
       const reserve = window.innerWidth >= 900 ? 240 : 0
-      setScale(Math.max(0.28, Math.min((width - reserve) / PAGE_W, height / PAGE_H, 1.15)))
+      setScale(fit === 'width'
+        ? Math.max(0.4, Math.min((width - reserve) / PAGE_W, 1.25))
+        : Math.max(0.28, Math.min((width - reserve) / PAGE_W, height / PAGE_H, 1.15)))
     }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(stage)
     return () => observer.disconnect()
-  }, [])
+  }, [fit])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -222,6 +229,11 @@ export function BinderViewer({ title, eyebrow, color, sections, header, footer, 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [go, index, total, onClose])
+
+  // Neue Seite beginnt oben – beim Blättern im Fenstermodus wird sonst mitten im Blatt weitergelesen.
+  useLayoutEffect(() => {
+    if (fit === 'width' && stageRef.current) stageRef.current.scrollTop = 0
+  }, [fit, current?.index, ready])
 
   useEffect(() => {
     document.body.classList.add('binder-open')
@@ -248,12 +260,13 @@ export function BinderViewer({ title, eyebrow, color, sections, header, footer, 
           <p className="binder-eyebrow" style={{ color }}>{eyebrow}</p>
           <h2 className="binder-title">{title}</h2>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          {actions}
           <button type="button" className="binder-tool" onClick={() => window.print()} title="Alle Seiten drucken oder als PDF speichern">
             <Printer size={16} /><span className="hidden sm:inline">Drucken</span>
           </button>
           <button type="button" className="binder-tool" onClick={onClose} title="Ordner schließen (Esc)">
-            <X size={16} /><span className="hidden sm:inline">Schließen</span>
+            <X size={16} /><span className="hidden sm:inline">{closeLabel}</span>
           </button>
         </div>
       </div>
@@ -267,7 +280,7 @@ export function BinderViewer({ title, eyebrow, color, sections, header, footer, 
       </nav>
 
       <div className="binder-desk">
-        <div ref={stageRef} className="binder-stage">
+        <div ref={stageRef} className="binder-stage" data-fit={fit}>
           {!ready || !current ? (
             <p className="binder-loading">Seiten werden gesetzt …</p>
           ) : (

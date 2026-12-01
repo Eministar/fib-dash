@@ -161,6 +161,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
         </SelectPrimitive.Trigger>
         <SelectPrimitive.Portal>
           <SelectPrimitive.Content
+            data-fib-popover=""
             position="popper"
             sideOffset={6}
             className={cn(
