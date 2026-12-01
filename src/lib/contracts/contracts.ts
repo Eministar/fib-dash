@@ -438,7 +438,7 @@ export const DEFAULT_CONTRACT_TEMPLATE_FIELDS: ContractField[] = [
     id: 'unterschrift',
     type: 'SIGNATURE',
     label: 'Unterschrift',
-    description: 'Tippe deinen vollständigen Namen — das gilt als rechtsverbindliche Unterschrift.',
+    description: 'Geben Sie Ihren vollständigen Namen ein. Die Eingabe gilt als rechtsverbindliche Unterschrift.',
     placeholder: 'Vor- und Nachname',
     required: true,
     sortOrder: 4,

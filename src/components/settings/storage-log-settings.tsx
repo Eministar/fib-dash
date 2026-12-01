@@ -96,11 +96,12 @@ export function StorageLogSettings({ settings, channelOptions, onSaved }: {
       </div>
       <p className="text-[11px] text-[#8e8e93]">Gezählt wird die entnommene Menge je Agent im Zeitfenster. 0 schaltet die jeweilige Grenze ab.</p>
       <Textarea label="Weitere Waffen (optional, je Zeile oder mit Komma)" rows={3} value={form.weaponItems} onChange={(event) => set('weaponItems')(event.target.value)} placeholder={'ammo\nkevlar'} />
-      <p className="text-[11px] text-[#8e8e93]">Alles mit „WEAPON_“ zählt automatisch als Waffe. Hier ergänzt ihr Teilbegriffe, die ebenfalls zählen sollen.</p>
+      <p className="text-[11px] text-[#8e8e93]">Einträge mit „WEAPON_“ zählen automatisch als Waffen. Ergänzen Sie bei Bedarf weitere Teilbegriffe.</p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => void save()} loading={loading}>Lagerlogs speichern</Button>
-        <Button size="sm" variant="secondary" onClick={() => void sync()} disabled={!form.logChannelId}>Jetzt abrufen & Namen abgleichen</Button>
+        <Button size="sm" variant="secondary" onClick={() => void sync()} disabled={loading || !form.logChannelId}>Lagerlogs jetzt abrufen</Button>
       </div>
+      <p className="text-[11px] text-[#8e8e93]">Der Abruf prüft Nachrichten der letzten 14 Tage, bis zu 5.000 Nachrichten, und aktualisiert die Zuordnungen.</p>
     </div>
   )
 }

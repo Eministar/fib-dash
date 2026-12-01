@@ -100,7 +100,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (agent) {
       await notifyAgents([agent.id], {
         kind: 'EVIDENCE_TRANSFERRED',
-        title: `Asservat ${evidence.itemNumber} an dich übergeben`,
+        title: `Asservat ${evidence.itemNumber} an Sie übergeben`,
         body: `${evidence.title} · ${evidence.investigation.caseNumber}`,
         href: `/investigations/${evidence.investigationId}?tab=asservate`,
         actorId: user.id,

@@ -53,11 +53,11 @@ async function saveConfig(patch: Partial<KillClipConfig>) {
 // ── Status ───────────────────────────────────────────────────────────
 
 const PHASES: Record<string, { title: string; detail: string; icon: IconName; tone: string }> = {
-  idle: { title: 'Aus', detail: 'Starte die Erkennung, bevor du ins Spiel gehst.', icon: 'target', tone: '' },
-  watching: { title: 'Läuft – wartet auf Kills', detail: 'Die App schaut auf den Kill-Feed. Du kannst das Fenster schließen, sie läuft im Tray weiter.', icon: 'target', tone: 'live' },
+  idle: { title: 'Aus', detail: 'Starten Sie die Erkennung vor dem Spiel.', icon: 'target', tone: '' },
+  watching: { title: 'Läuft – wartet auf Kills', detail: 'Die App überwacht den Kill-Feed. Sie können das Fenster schließen. Die App läuft im Infobereich weiter.', icon: 'target', tone: 'live' },
   saving: { title: 'Speichert die Aufnahme …', detail: 'Das Clip-Programm legt gerade den Replay ab.', icon: 'videoClip', tone: 'busy' },
   rendering: { title: 'Schneidet und komprimiert …', detail: 'Läuft über die Grafikkarte – im Spiel kann es kurz ruckeln.', icon: 'cut', tone: 'busy' },
-  uploading: { title: 'Lädt hoch …', detail: 'Der Bot postet den Clip gleich in deinen Channel.', icon: 'cloudUpload', tone: 'busy' },
+  uploading: { title: 'Lädt hoch …', detail: 'Der Bot veröffentlicht den Clip in Ihrem Kanal.', icon: 'cloudUpload', tone: 'busy' },
 }
 
 function renderStatus() {
@@ -102,7 +102,7 @@ function renderConfig() {
   ;($('kc-delete') as HTMLElement & { checked: boolean }).checked = c.deleteSource
   $('kc-clipper').textContent = clipperName(state.settings?.settings.clipper)
 
-  showMessage('kc-info', c.killfeed ? null : 'Richte zuerst den Kill-Feed ein: Bereich, in dem „Du hast … getötet“ erscheint.')
+  showMessage('kc-info', c.killfeed ? null : 'Markieren Sie zuerst den Bereich, in dem „Du hast … getötet“ erscheint.')
 }
 
 // ── Verlauf ──────────────────────────────────────────────────────────
@@ -167,10 +167,10 @@ let draft: { killfeed: Region | null; hitmarker: Region | null } = { killfeed: n
 const kcVideo = () => $<HTMLVideoElement>('kc-video')
 
 const EMPTY_TEXT: Partial<Record<SetupView, string>> = {
-  empty: 'Noch keine Aufnahme – mach im Spiel einen Kill und drück <kbd>Strg+Alt+K</kbd>',
-  saving: 'Dein Clip-Programm speichert die Aufnahme …',
+  empty: 'Noch keine Aufnahme. Drücken Sie nach einem Kill im Spiel <kbd>Strg+Alt+K</kbd>',
+  saving: 'Ihr Clip-Programm speichert die Aufnahme …',
   loading: 'Das Videobild wird geladen …',
-  analyzing: 'Die App sieht sich deinen Kill an …',
+  analyzing: 'Die App wertet Ihren Clip aus …',
 }
 
 function setView(next: SetupView, hint = '') {
@@ -263,7 +263,7 @@ async function loadClip(path: string, duration: number, startAt: number) {
     if (request.signal.aborted || !setupOpen) return
     clip = { path, duration: loadedDuration }
     clipReady = true
-    setView('clip', 'Spul zum Kill und klick „Hier ist der Kill“ – mit ← und → gehst du in kleinen Schritten.')
+    setView('clip', 'Spulen Sie zum Kill und wählen Sie „Hier ist der Kill“. Mit den Pfeiltasten können Sie fein spulen.')
     renderTimeline()
   } catch (error) {
     if (request.signal.aborted) return
@@ -334,7 +334,7 @@ async function analyze(at: number) {
   } catch (error) {
     analysisPending = false
     toast(errorText(error), 'error')
-    return setView('clip', 'Auswertung fehlgeschlagen. Wähle einen anderen Moment oder versuche es erneut.')
+    return setView('clip', 'Auswertung fehlgeschlagen. Wählen Sie einen anderen Zeitpunkt oder versuchen Sie es erneut.')
   }
   analysisPending = false
   draft = {
@@ -346,8 +346,8 @@ async function analyze(at: number) {
   setView(
     'reference',
     found.length
-      ? `Gefunden: ${found.join(' und ')}. Passt der Kill-Feed-Rahmen nicht, zieh ihn neu.`
-      : 'Nichts gefunden – zieh selbst einen Rahmen um „Du hast … getötet“ oder wähl einen anderen Moment.',
+      ? `Gefunden: ${found.join(' und ')}. Ziehen Sie den Rahmen bei Bedarf neu.`
+      : 'Keine Meldung gefunden. Ziehen Sie einen Rahmen um „Du hast … getötet“ oder wählen Sie einen anderen Zeitpunkt.',
   )
 }
 
@@ -407,7 +407,7 @@ function referenceHtml() {
     draft.killfeed ? cropHtml(frame, draft.killfeed, shot, reference.victim ? `Kill-Feed: Du hast ${reference.victim} getötet` : 'Kill-Feed') : '',
     draft.hitmarker ? cropHtml(markerFrame, draft.hitmarker, shot, 'Kill-Marker am Fadenkreuz') : '',
   ].join('')
-  return crops ? `<span class="type-body-strong">So sieht dein Kill aus</span><div class="kc-crops">${crops}</div>` : ''
+  return crops ? `<span class="type-body-strong">Vorschau der erkannten Aufnahme</span><div class="kc-crops">${crops}</div>` : ''
 }
 
 async function runFeedTest() {
@@ -457,7 +457,7 @@ async function runFeedTest() {
     if (!current()) return
     feedVerified = validFeed
     markerVerified = validMarker
-    box.innerHTML = parts.join('<hr class="kc-test-sep">') || '<span class="muted">Zieh einen Rahmen um den Kill-Feed.</span>'
+    box.innerHTML = parts.join('<hr class="kc-test-sep">') || '<span class="muted">Ziehen Sie einen Rahmen um den Kill-Feed.</span>'
   } catch (error) {
     if (!current()) return
     box.innerHTML = `<span class="muted">${escapeHtml(errorText(error))}</span>`
@@ -653,7 +653,7 @@ export function initKillClips() {
       const fields = ['x', 'y', 'width', 'height'].map((name) => $<HTMLInputElement>(`kc-region-${name}`).valueAsNumber)
       const [x, y, width, height] = fields
       if (!fields.every(Number.isInteger) || x < 0 || y < 0 || width < 8 || height < 8 || x + width > shot.width || y + height > shot.height) {
-        $('kc-test').textContent = `Gib einen Bereich innerhalb des Bildes (${shot.width} × ${shot.height}) ein, mindestens 8 × 8 Pixel.`
+        $('kc-test').textContent = `Geben Sie einen Bereich innerhalb des Bildes (${shot.width} × ${shot.height}) ein, mindestens 8 × 8 Pixel.`
         return
       }
       draft.killfeed = { x, y, width, height }
@@ -662,7 +662,7 @@ export function initKillClips() {
     })
   }
   $('kc-back').addEventListener('click', () => {
-    setView('clip', 'Spul zum Kill und klick „Hier ist der Kill“.')
+    setView('clip', 'Spulen Sie zum Kill und wählen Sie „Hier ist der Kill“.')
     if (reference) seek(reference.at)
   })
   $('kc-setup-save').addEventListener('click', () => void saveSetup())

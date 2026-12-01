@@ -3,7 +3,7 @@
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import {
   Copy,
   FileSignature,
@@ -413,7 +413,7 @@ export function ContractsWorkspace({ canManage }: { canManage: boolean }) {
             <EmptyState
               icon={FileText}
               title="Noch keine Vertragsvorlage"
-              description="Lege eine Vorlage an — sie wird beim Einstellen neuer Agent automatisch verwendet."
+              description="Legen Sie eine Vorlage an. Sie wird beim Einstellen neuer Agents automatisch verwendet."
             />
           ) : (
             templates?.map((template) => (

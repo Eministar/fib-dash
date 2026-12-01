@@ -23,8 +23,8 @@ import type { DeviceMode, LockReason, OsOverlay, OsPanel, OsState, OsWindow, Per
 
 export const MENUBAR_HEIGHT = 0
 export const TABLET_MENUBAR_HEIGHT = 0
-export const TASKBAR_HEIGHT = 52
-export const TABLET_TASKBAR_HEIGHT = 58
+export const TASKBAR_HEIGHT = 60
+export const TABLET_TASKBAR_HEIGHT = 64
 
 export interface ConfirmLike {
   (options: { title: string; description?: string; confirmLabel?: string; cancelLabel?: string; tone?: 'danger' | 'default' }): Promise<boolean>
@@ -650,16 +650,19 @@ export class WindowManager {
   }
 
   restore(session: PersistedSession) {
-    const apps = new Set(this.deps.getApps().map((app) => app.id))
+    const apps = this.deps.getApps()
+    const ids = new Set(apps.map((app) => app.id))
     const count = this.workspaceCount()
     this.update((state) => {
       const windows: Record<string, OsWindow> = {}
       const order: string[] = []
       for (const saved of session.windows) {
-        if (!apps.has(saved.appId)) continue
-        if (saved.src && !isSafeInternalPath(saved.src)) continue
+        const path = saved.path ?? saved.src
+        if (path && !isSafeInternalPath(path)) continue
+        const appId = saved.appId === VIEWER_APP_ID && path ? resolveAppForPath(path, apps)?.id ?? saved.appId : saved.appId
+        if (!ids.has(appId)) continue
         const workspace = Math.min(Math.max(0, saved.workspace | 0), count - 1)
-        const base: OsWindow = { ...saved, workspace, reloadKey: 0, dirty: false, mounted: false }
+        const base: OsWindow = { ...saved, appId, path, workspace, reloadKey: 0, dirty: false, mounted: false }
         windows[saved.id] = { ...base, bounds: this.boundsForMode(base, state) }
         order.push(saved.id)
       }

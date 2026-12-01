@@ -1091,7 +1091,7 @@ export const ENDPOINTS: EndpointSpec[] = [
     path: '/api-tokens',
     category: 'API Tokens',
     summary: 'Eigene API-Tokens auflisten',
-    description: 'Liefert alle Tokens, die du erstellt hast.',
+    description: 'Liefert alle Tokens, die Sie erstellt haben.',
     scope: 'groups:manage',
   },
   {

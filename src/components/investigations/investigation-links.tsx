@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { ArrowLeftRight, Link2, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'

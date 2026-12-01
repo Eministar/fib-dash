@@ -132,7 +132,7 @@ export function SpotPickerField({ value, onChange, canCreate, initialLayer = 'ro
                 {placing ? 'Platzierung abbrechen' : 'Neuen Punkt setzen'}
               </Button>
             )}
-            {placing && !pendingPosition && <p className="text-[11.5px] text-[#98989d]">Klicke auf die Karte, um die Position zu wählen.</p>}
+            {placing && !pendingPosition && <p className="text-[11.5px] text-[#98989d]">Klicken Sie auf die Karte, um die Position zu wählen.</p>}
             <Button type="button" size="sm" onClick={() => setOpen(false)}>Fertig ({value.length})</Button>
           </div>
         </div>

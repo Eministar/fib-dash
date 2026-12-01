@@ -77,6 +77,7 @@ export const preferencesSchema = z.object({
 })
 
 export type OsPreferences = z.infer<typeof preferencesSchema>
+const PREVIOUS_DOCK_DEFAULT = 'overview,investigations,personnel,duty,calendar,ordnungen,notes'
 
 export function defaultPreferences(): OsPreferences {
   return {
@@ -115,6 +116,7 @@ export function sanitizePreferences(input: unknown): OsPreferences {
   }
   // Doppelte Einträge entfernen – sonst zeigt das Dock eine App zweimal.
   prefs.dock.pinned = [...new Set(prefs.dock.pinned)]
+  if (prefs.dock.pinned.join(',') === PREVIOUS_DOCK_DEFAULT) prefs.dock.pinned = [...DEFAULT_DOCK_APPS]
   const seenIcons = new Set<string>()
   const seenCells = new Set<string>()
   prefs.desktop.icons = prefs.desktop.icons.filter((icon) => {

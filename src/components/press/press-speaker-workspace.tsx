@@ -260,7 +260,7 @@ export function PressSpeakerWorkspace() {
             <div className="px-4 py-16 text-center">
               <FileText size={28} className="mx-auto mb-3 text-[#8e8e93]" strokeWidth={1.5} />
               <p className="text-[13px] font-medium text-white">Keine Pressemitteilungen</p>
-              <p className="mt-1 text-[12px] text-[#8e8e93]">Erstelle den ersten Entwurf.</p>
+              <p className="mt-1 text-[12px] text-[#8e8e93]">Erstellen Sie einen Entwurf.</p>
             </div>
           )}
         </section>

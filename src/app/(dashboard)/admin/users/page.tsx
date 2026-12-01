@@ -217,7 +217,7 @@ export default function UsersPage() {
             <div>
               <p className="block text-[12.5px] font-medium text-[#98989d] mb-2">Gruppen (manuell zuweisen)</p>
               <p className="text-[11px] text-[#8e8e93] mb-2">
-                Discord-Gruppen werden automatisch über Rollen gesetzt. Hier kannst du Gruppen manuell hinzufügen.
+                Discord-Gruppen werden automatisch über Rollen gesetzt. Hier können Sie Gruppen manuell hinzufügen.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {groupOptions.map((group) => (
@@ -259,7 +259,7 @@ export default function UsersPage() {
             <div>
               <p className="block text-[12.5px] font-medium text-[#d4d4d4] mb-2">Discord-Rollen vergeben</p>
               <p className="text-[11px] text-[#8e8e93] mb-2">
-                Die ausgewählten Gruppen haben Discord-Rollen. Wähle, welche Rollen der Benutzer in Discord erhalten soll.
+                Die ausgewählten Gruppen haben Discord-Rollen. Wählen Sie die Discord-Rollen für dieses Benutzerkonto.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {relevantDiscordRoles.map((role) => (

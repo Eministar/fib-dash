@@ -3,7 +3,7 @@
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter as useRouter } from '@/components/os/kit/app-navigation'
 import Image from 'next/image'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'

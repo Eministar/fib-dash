@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useAppNavigation, useAppSearchParams } from '@/components/os/kit/app-navigation'
 
 const URL_SYNC_DELAY_MS = 250
 
@@ -21,7 +21,10 @@ export function useUrlState<T extends string = string>(
   defaultValue: NoInfer<T>,
   allowed?: readonly NoInfer<T>[],
 ): [T, (next: T) => void] {
-  const searchParams = useSearchParams()
+  const searchParams = useAppSearchParams()
+  const navigation = useAppNavigation()
+  const navigationRef = useRef(navigation)
+  useEffect(() => { navigationRef.current = navigation }, [navigation])
 
   const [value, setValue] = useState<T>(() => {
     const raw = searchParams.get(key)
@@ -34,6 +37,15 @@ export function useUrlState<T extends string = string>(
   const update = useCallback((next: T) => {
     setValue(next)
     window.clearTimeout(timer.current)
+    const app = navigationRef.current
+    if (app) {
+      const url = new URL(app.getPath(), window.location.origin)
+      if (next === defaultValue || next === '') url.searchParams.delete(key)
+      else url.searchParams.set(key, next)
+      const target = `${url.pathname}${url.search}${url.hash}`
+      if (target !== app.getPath()) app.navigate(target)
+      return
+    }
     timer.current = window.setTimeout(() => {
       const url = new URL(window.location.href)
       if (next === defaultValue || next === '') url.searchParams.delete(key)

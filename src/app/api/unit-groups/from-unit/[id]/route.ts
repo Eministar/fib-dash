@@ -39,7 +39,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const key = createGroupKey(name)
     if (!key) return error('Name ergibt keinen gültigen Gruppen-Key')
     if (await prisma.unitGroup.findUnique({ where: { key }, select: { id: true } })) {
-      return error(`Eine Unitgruppe mit dem Key ${key} existiert bereits. Wähle sie im Unit-Editor aus.`)
+      return error(`Eine Unitgruppe mit dem Key ${key} existiert bereits. Wählen Sie sie im Unit-Editor aus.`)
     }
 
     const modules = sanitizeUnitModules(source.modules)

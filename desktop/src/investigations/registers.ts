@@ -97,7 +97,7 @@ async function editItem(item?: Person | Vehicle) {
     if (field.type === 'checkbox') field.value = value === true
     else field.value = typeof value === 'string' ? value : null
   }
-  const saved = await openForm({ title: `${kind === 'persons' ? 'Person' : 'Fahrzeug'} ${item ? 'bearbeiten' : 'anlegen'}`, description: 'Nicht bekannte Angaben können leer bleiben. Fotos bearbeitest du anschließend am Registereintrag.', fields, onSubmit: async values => {
+  const saved = await openForm({ title: `${kind === 'persons' ? 'Person' : 'Fahrzeug'} ${item ? 'bearbeiten' : 'anlegen'}`, description: 'Nicht bekannte Angaben können leer bleiben. Fotos können Sie danach am Registereintrag bearbeiten.', fields, onSubmit: async values => {
     if (kind === 'vehicles' && !values.plate && !values.model) throw new Error('Bitte Kennzeichen oder Modell angeben.')
     if (item) await api.patch(`/api/${kind}/${item.id}`, values)
     else await api.post(`/api/${kind}`, values)

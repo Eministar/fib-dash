@@ -201,8 +201,8 @@ export default function ContractSigningPage() {
             <div>
               <p className="text-[13px] font-semibold text-white">Einsicht</p>
               <p className="mt-1 text-[12.5px] leading-5 text-[#98989d]">
-                Du siehst diesen Vertrag über deine Berechtigung zur Vertragseinsicht. Damit du
-                nicht versehentlich für die Gegenseite zeichnest, kannst du ihn hier nur lesen —
+                Sie haben Zugriff auf diesen Vertrag zur Einsicht. Zur Vermeidung einer versehentlichen
+                Unterschrift für die Gegenseite ist die Ansicht schreibgeschützt.
                 unterschreiben kann ihn jeder, der den Vertragslink erhalten hat.
               </p>
             </div>
@@ -217,8 +217,8 @@ export default function ContractSigningPage() {
             <div>
               <p className="text-[13px] font-semibold text-white">Vertrag ausfüllen und unterschreiben</p>
               <p className="mt-1 text-[12.5px] leading-5 text-[#c6c6c6]">
-                Lies den Vertrag vollständig durch, fülle die Felder im Abschnitt „Angaben des
-                Mitarbeiters“ aus und unterschreibe unten. Ohne unterschriebenen Vertrag kann deine
+                Lesen Sie den Vertrag vollständig durch, füllen Sie die Felder im Abschnitt „Angaben des
+                Mitarbeiters“ aus und unterschreiben Sie unten. Ohne unterschriebenen Vertrag kann Ihre
                 Einstellung nicht abgeschlossen werden.
               </p>
             </div>
@@ -260,7 +260,7 @@ export default function ContractSigningPage() {
           {showDecline && (
             <div className="mt-4 rounded-[12px] border border-[#3b1616] bg-[#1c1111]/70 p-3">
               <p className="text-[12.5px] text-[#fca5a5]">
-                Wenn du ablehnst, wird die Personalabteilung informiert und deine Einstellung nicht
+                Wenn Sie ablehnen, wird die Personalabteilung informiert und Ihre Einstellung nicht
                 abgeschlossen.
               </p>
               <textarea
@@ -287,8 +287,8 @@ export default function ContractSigningPage() {
             <p className="text-[13px] font-semibold text-white">Vertrag unterschrieben</p>
             <p className="mt-1 text-[12.5px] leading-5 text-[#9fd9b6]">
               Unterschrieben am {formatContractDate(signedContract.signedAt)} von{' '}
-              {signedContract.signedName}. Die Personalabteilung sieht deine Unterschrift jetzt im
-              Dashboard — du musst nichts weiter tun.
+              {signedContract.signedName}. Die Personalabteilung sieht Ihre Unterschrift jetzt im
+              FIB OS. Für Sie sind keine weiteren Schritte erforderlich.
             </p>
           </div>
         </div>
@@ -300,7 +300,7 @@ export default function ContractSigningPage() {
 function StatusLine({ contract }: { contract: ContractPayload }) {
   // Für Prüfer neutral formulieren — „deine Unterschrift“ wäre dort falsch.
   const pending = contract.access === 'signer'
-    ? 'Warten auf deine Unterschrift'
+    ? 'Ihre Unterschrift steht aus'
     : 'Noch nicht unterschrieben'
 
   const labels: Record<ContractStatusValue, string> = {

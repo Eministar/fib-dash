@@ -45,7 +45,7 @@ export default function GlobalError({
           kicker="Anwendung"
           code="500"
           title="Schwerer Fehler"
-          description="Die Anwendung konnte nicht korrekt geladen werden. Bitte lade die Seite neu oder versuche es später erneut."
+          description="Die Anwendung konnte nicht korrekt geladen werden. Bitte laden Sie die Seite neu oder versuchen Sie es später erneut."
         >
           <div className="mt-6 flex flex-col gap-2.5">
             <Button type="button" onClick={reset} className="h-[38px] w-full">

@@ -45,9 +45,10 @@ function baseUrl(req: NextRequest) {
 }
 
 function loginError(req: NextRequest, message: string, mode: LoginMode, redirectPath: string) {
-  const target = redirectPath || (mode === 'application' ? '/bewerbung' : '/login')
+  const target = mode === 'dashboard' ? '/login' : redirectPath || (mode === 'application' ? '/bewerbung' : '/login')
   const url = new URL(target, baseUrl(req))
   url.searchParams.set('error', message)
+  if (mode === 'dashboard' && redirectPath) url.searchParams.set('redirect', redirectPath)
   return NextResponse.redirect(url)
 }
 
@@ -83,9 +84,16 @@ export async function GET(req: NextRequest) {
     // trotzdem hat, bekommt eine volle Sitzung – alle anderen eine Portal-Sitzung.
     const portal = mode !== 'dashboard' && !(await hasDashboardLoginRole(discordUser))
     const jwt = signToken({ userId: user.id, username: user.username, ...(portal ? { portal: true } : {}) }, { remember })
-    const response = NextResponse.redirect(
-      new URL(redirectPath || defaultPathForMode(mode), baseUrl(req)),
-    )
+    const destination = new URL(redirectPath || defaultPathForMode(mode), baseUrl(req))
+    if (mode === 'dashboard' && (destination.pathname === '/os' || destination.pathname === '/dashboard')) {
+      if (destination.pathname === '/dashboard' && destination.search) {
+        destination.search = `?open=${encodeURIComponent(destination.pathname + destination.search + destination.hash)}`
+        destination.hash = ''
+      }
+      destination.pathname = '/os'
+      destination.searchParams.set('welcome', 'discord')
+    }
+    const response = NextResponse.redirect(destination)
 
     response.cookies.set('auth-token', jwt, {
       httpOnly: true,

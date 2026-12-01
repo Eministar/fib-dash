@@ -3,7 +3,7 @@
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import {
   Copy,
   ExternalLink,
@@ -120,7 +120,7 @@ export function TransfersWorkspace({ canManage }: { canManage: boolean }) {
 
   const create = async () => {
     if (!agentId) {
-      addToast({ type: 'error', title: 'Bitte wähle einen Agent aus' })
+      addToast({ type: 'error', title: 'Wählen Sie einen Agent aus' })
       return
     }
     setSaving(true)
@@ -234,7 +234,7 @@ export function TransfersWorkspace({ canManage }: { canManage: boolean }) {
           <FileSignature size={28} className="mx-auto mb-3 text-[#8e8e93]" />
           <p className="text-[14px] font-semibold text-white">Kein Versetzungsantrag vorhanden</p>
           <p className="mt-1 text-[12.5px] text-[#98989d]">
-            {canManage ? 'Lege den ersten Antrag über „Antrag erstellen“ an.' : 'Erstellte Anträge erscheinen hier.'}
+            {canManage ? 'Legen Sie über „Antrag erstellen“ einen Antrag an.' : 'Erstellte Anträge erscheinen hier.'}
           </p>
         </section>
       ) : (

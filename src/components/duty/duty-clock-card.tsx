@@ -58,7 +58,7 @@ export function DutyClockCard({ onChange }: { onChange?: () => void }) {
           </div>
           <div className="min-w-0">
             <p className="text-[13.5px] font-semibold text-white">
-              {session ? `Eingestempelt seit ${formatElapsed(now - new Date(session.clockInAt).getTime())}` : 'Du bist nicht eingestempelt'}
+              {session ? `Eingestempelt seit ${formatElapsed(now - new Date(session.clockInAt).getTime())}` : 'Sie sind nicht eingestempelt'}
             </p>
             <p className="text-[11.5px] text-[#8e8e93] mt-0.5">Manuelle Erfassung aktiv – auch über die Buttons im Discord-Dienstzeiten-Channel möglich.</p>
           </div>
@@ -72,7 +72,7 @@ export function DutyClockCard({ onChange }: { onChange?: () => void }) {
         <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#3d2d12] bg-[#1d1608]/80 px-3 py-2.5">
           <p className="flex items-center gap-2 text-[12.5px] text-[#f5d38a]">
             <AlertTriangle size={14} />
-            Bist du noch im Dienst? Ohne Bestätigung wirst du in {secondsLeft} s automatisch ausgestempelt.
+            Sind Sie noch im Dienst? Ohne Bestätigung werden Sie in {secondsLeft} s automatisch ausgestempelt.
           </p>
           <Button size="sm" loading={loading} onClick={() => act('confirm')}>Ja, noch im Dienst</Button>
         </div>

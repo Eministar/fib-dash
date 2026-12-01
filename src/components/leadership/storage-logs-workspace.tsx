@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import Link from 'next/link'
+import Link, { useAppSearchParams } from '@/components/os/kit/app-navigation'
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, ChevronRight, Crosshair, Package, Search } from 'lucide-react'
 
 import { PageHeader } from '@/components/layout/page-header'
@@ -21,6 +21,7 @@ type SummaryRow = {
   key: string
   agentId: string | null
   actorName: string | null
+  actorDiscordId: string | null
   outEntries: number
   outItems: number
   outWeapons: number
@@ -31,7 +32,7 @@ type SummaryRow = {
   agent: AgentInfo | null
 }
 type Alert = {
-  slug: string; actorName: string; agentId: string | null; weaponCount: number; itemCount: number
+  slug: string; actorName: string; actorDiscordId: string | null; agentId: string | null; weaponCount: number; itemCount: number
   windowStart: string; windowEnd: string; entrySlugs: string[]; createdAt: string
   agent: { firstName: string; lastName: string; badgeNumber: string } | null
 }
@@ -48,6 +49,12 @@ type RangeId = (typeof RANGES)[number]['id']
 
 function rowName(row: SummaryRow) {
   return row.agent ? `${row.agent.firstName} ${row.agent.lastName}` : row.actorName ?? 'Unbekannt'
+}
+
+function storageSelection(identity: { agentId: string | null; actorDiscordId: string | null; actorName: string | null }) {
+  if (identity.agentId) return ['agent', identity.agentId] as const
+  if (identity.actorDiscordId) return ['discord', identity.actorDiscordId] as const
+  return ['actor', identity.actorName ?? ''] as const
 }
 
 function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (value: T) => void; options: readonly { id: T; label: string }[]; label: string }) {
@@ -72,27 +79,35 @@ export function StorageLogsWorkspace() {
   const { user } = useAuth()
   const allowed = hasPermission(user, 'storage-logs:view')
   const [range, setRange] = useUrlState<RangeId>('range', '30d', RANGES.map((r) => r.id))
-  const [agentId, setAgentId] = useUrlState('agent', '')
-  const [actor, setActor] = useUrlState('actor', '')
-  const [alertSlug] = useUrlState('alert', '')
+  const searchParams = useAppSearchParams()
+  const alertSlug = searchParams.get('alert')
   const [search, setSearch] = useUrlState('q', '')
   const { data, loading, error } = useFetch<Summary>(allowed ? `/api/storage-logs?range=${range}` : null)
 
   const activeAlert = data?.alerts.find((alert) => alert.slug === alertSlug) ?? null
-  // Aus einem Warnungs-Link: die betroffene Person direkt öffnen.
-  const selectedAgent = agentId || (activeAlert && !actor ? activeAlert.agentId ?? '' : '')
-  const selectedActor = actor || (activeAlert && !activeAlert.agentId && !agentId ? activeAlert.actorName : '')
+  const selection = ['agent', 'discord', 'actor'].map(key => [key, searchParams.get(key)] as const)
+    .find(([, value]) => value) ?? (activeAlert ? storageSelection(activeAlert) : null)
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return (data?.rows ?? []).filter((row) => !term || rowName(row).toLowerCase().includes(term))
+    return (data?.rows ?? []).filter((row) => !term || rowName(row).toLowerCase().includes(term) || row.actorDiscordId?.includes(term))
   }, [data?.rows, search])
-  const selectedRow = (data?.rows ?? []).find((row) => (selectedAgent ? row.agentId === selectedAgent : selectedActor ? row.actorName === selectedActor && !row.agentId : false)) ?? null
+  const selectedRow = (data?.rows ?? []).find((row) => {
+    const [key, value] = storageSelection(row)
+    return key === selection?.[0] && value === selection[1]
+  }) ?? null
 
   if (!allowed) return <UnauthorizedContent />
 
-  const select = (row: SummaryRow) => {
-    setAgentId(row.agentId ?? '')
-    setActor(row.agentId ? '' : row.actorName ?? '')
+  const selectionHref = (identity: Parameters<typeof storageSelection>[0], alert?: string) => {
+    const params = new URLSearchParams(searchParams)
+    for (const key of ['agent', 'discord', 'actor', 'alert']) params.delete(key)
+    const [key, value] = storageSelection(identity)
+    params.set(key, value)
+    params.set('range', range)
+    if (search) params.set('q', search)
+    else params.delete('q')
+    if (alert) params.set('alert', alert)
+    return '/leadership/storage?' + params
   }
 
   return (
@@ -118,7 +133,7 @@ export function StorageLogsWorkspace() {
           <ul className="divide-y divide-white/[0.06]">
             {data!.alerts.map((alert) => {
               const name = alert.agent ? `${alert.agent.firstName} ${alert.agent.lastName}` : alert.actorName
-              const href = `/leadership/storage?range=${range}&alert=${alert.slug}${alert.agentId ? `&agent=${alert.agentId}` : `&actor=${encodeURIComponent(alert.actorName)}`}`
+              const href = selectionHref(alert, alert.slug)
               return (
                 <li key={alert.slug}>
                   <Link href={href} className={cn('-mx-2 flex items-center justify-between gap-3 rounded-[8px] px-2 py-2 text-[13px] hover:bg-[#2c2c2e]', alert.slug === alertSlug && 'bg-[#ff453a]/10')}>
@@ -154,7 +169,7 @@ export function StorageLogsWorkspace() {
                 const active = row === selectedRow
                 return (
                   <li key={row.key}>
-                    <button type="button" onClick={() => select(row)} aria-current={active || undefined} className={cn('flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[#2c2c2e]', active && 'bg-[#2c2c2e]')}>
+                    <Link href={selectionHref(row)} aria-current={active || undefined} className={cn('flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[#2c2c2e]', active && 'bg-[#2c2c2e]')}>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="truncate text-[13.5px] font-medium text-white">{rowName(row)}</span>
@@ -170,7 +185,7 @@ export function StorageLogsWorkspace() {
                         <span className={cn('block', row.outWeapons > 0 ? 'text-[#ff9f0a]' : 'text-[#8e8e93]')}>{row.outWeapons} Waffen</span>
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden />
-                    </button>
+                    </Link>
                   </li>
                 )
               })}
@@ -184,7 +199,7 @@ export function StorageLogsWorkspace() {
           ) : (
             <Card className="py-14 text-center text-[13px] text-[#8e8e93]">
               <Package className="mx-auto mb-3 h-6 w-6 text-[#636366]" aria-hidden />
-              Agent links auswählen, um zu sehen, was er wann ein- und ausgelagert hat.
+              Wählen Sie eine Person aus, um ihre Lagervorgänge einzusehen.
             </Card>
           )}
         </div>
@@ -197,6 +212,7 @@ function AgentStorageLog({ row, range, highlight }: { row: SummaryRow; range: Ra
   const [direction, setDirection] = useUrlState<'OUT' | 'ALL'>('dir', 'OUT', ['OUT', 'ALL'])
   const query = new URLSearchParams({ range })
   if (row.agentId) query.set('agentId', row.agentId)
+  else if (row.actorDiscordId) query.set('discord', row.actorDiscordId)
   else if (row.actorName) query.set('actor', row.actorName)
   if (direction === 'OUT') query.set('direction', 'OUT')
   const { data, loading } = useFetch<Entry[]>(`/api/storage-logs/entries?${query}`)
@@ -219,6 +235,7 @@ function AgentStorageLog({ row, range, highlight }: { row: SummaryRow; range: Ra
             {row.outEntries} Entnahmen · {row.outItems} Gegenstände · <span className={row.outWeapons ? 'text-[#ff9f0a]' : ''}>{row.outWeapons} Waffen</span> · {row.inItems} eingelagert
           </p>
           {row.agent && <Link href={`/agents/${row.agent.id}`} className="text-[12px] text-[#0a84ff] hover:underline">Personalakte öffnen</Link>}
+          {row.actorDiscordId && <p className="text-[12px] text-[#98989d]">Discord-ID · <span className="font-mono">{row.actorDiscordId}</span></p>}
         </div>
         <Segmented value={direction} onChange={setDirection} options={[{ id: 'OUT', label: 'Entnahmen' }, { id: 'ALL', label: 'Alles' }] as const} label="Richtung" />
       </div>
@@ -252,7 +269,7 @@ function AgentStorageLog({ row, range, highlight }: { row: SummaryRow; range: Ra
               </ul>
             </section>
           ))}
-          <p className="text-[11.5px] text-[#636366]">Zeiten in deiner Ortszeit · Stand {formatDateTime(new Date())}</p>
+          <p className="text-[11.5px] text-[#636366]">Zeiten in Ihrer Ortszeit · Stand {formatDateTime(new Date())}</p>
         </div>
       )}
     </Card>

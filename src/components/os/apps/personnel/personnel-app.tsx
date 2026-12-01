@@ -1,14 +1,15 @@
 'use client'
 
-import { ExternalLink, Flag, RefreshCw, UserPlus, Users, UserX, Circle, Shield, ChevronLeft } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Flag, RefreshCw, UserPlus, Users, UserX } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
 
 import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import { matchesSearch } from '@/lib/core/search-match'
-import { VIEWER_APP_ID } from '@/lib/os/registry'
 
 import { useOs } from '../../core/os-context'
+import { AppNavigation } from '../../kit/app-navigation'
 import {
   AppShell,
   Avatar,
@@ -19,9 +20,6 @@ import {
   InfoGrid,
   Loading,
   SearchField,
-  SidebarItem,
-  SidebarSection,
-  Stamp,
   Tag,
   ToolbarButton,
   ToolbarSpacer,
@@ -32,36 +30,56 @@ import {
 } from '../../kit/ui'
 import { useWindowChrome } from '../../kit/window-chrome'
 import { AgentFile } from './agent-file'
-import { FLAG_COLOR, STATUS_LABEL, STATUS_STAMP, STATUS_TONE, displayBadge, fullName, type ListAgent } from './types'
+import { FLAG_COLOR, STATUS_LABEL, STATUS_TONE, displayBadge, fullName, type ListAgent } from './types'
 
-type Filter = { kind: 'all' } | { kind: 'status'; status: string } | { kind: 'rank'; rankId: string } | { kind: 'unit'; unit: string } | { kind: 'flagged' }
-
-/** Pfad im Fenster ↔ Ansicht: /agents, /agents/<id>, /terminated-agents. */
-function parsePath(path: string | null) {
-  const clean = (path ?? '/agents').split(/[?#]/)[0]
-  if (clean.startsWith('/terminated-agents')) return { view: 'list' as const, terminated: true, agentId: null }
-  const match = /^\/agents\/([^/]+)/.exec(clean)
-  if (match && match[1] !== 'new') return { view: 'file' as const, terminated: false, agentId: decodeURIComponent(match[1]) }
-  return { view: 'list' as const, terminated: false, agentId: null }
-}
+const AgentIntake = dynamic(() => import('@/components/agents/agent-intake').then((module) => module.AgentIntake), { loading: () => <Loading /> })
+const AgentAdministration = dynamic(() => import('@/components/agents/agent-administration').then((module) => module.AgentAdministration), { loading: () => <Loading /> })
+const AgentTimeline = dynamic(() => import('@/components/agents/agent-timeline-view').then((module) => module.AgentTimelineView), { loading: () => <Loading /> })
 
 export function PersonnelApp() {
   const chrome = useWindowChrome()
-  const { wm, user } = useOs()
-  const route = parsePath(chrome.path)
+  const url = new URL(chrome.path ?? '/agents', 'https://fib.invalid')
+  const path = url.pathname.replace(/\/$/, '')
+  const match = /^\/agents\/([^/]+)(?:\/(timeline))?$/.exec(path)
+  const agentId = match?.[1]
+  const archive = url.searchParams.get('from') === 'archive'
+  const backToList = () => chrome.navigate(archive ? '/terminated-agents' : '/agents', 'Personalverwaltung')
+  const edit = url.searchParams.get('view') === 'verwaltung' || ['absence', 'sanction'].includes(url.searchParams.get('action') ?? '')
+  const intake = path === '/agents/new'
+  const timeline = Boolean(match?.[2])
 
-  const openClassic = (path: string) => wm.openApp(VIEWER_APP_ID, { path, newWindow: true })
-
-  if (route.view === 'file' && route.agentId) {
-    return <AgentFile agentId={route.agentId} onBack={() => chrome.navigate('/agents', 'Personal')} openClassic={openClassic} canWrite={hasPermission(user, 'agents:write')} />
+  if (intake || (agentId && (edit || timeline))) {
+    const title = intake ? 'Agent einstellen' : timeline ? 'Dienstverlauf' : 'Aktenverwaltung'
+    const back = () => {
+      if (agentId && !intake) chrome.navigate(`/agents/${agentId}${archive ? '?from=archive' : ''}`, 'Personalakte')
+      else backToList()
+    }
+    return (
+      <AppNavigation>
+        <AppShell toolbar={<><ToolbarButton icon={<ArrowLeft size={17} />} label="Zurück" onClick={back} /><ToolbarTitle title={title} /><ToolbarSpacer /></>}>
+          <div className="os-case-page os-form-workspace" data-print-workspace={timeline ? 'personnel' : undefined}>
+            {intake ? <AgentIntake /> : timeline ? <AgentTimeline key={agentId} id={agentId!} /> : <AgentAdministration key={agentId} id={agentId!} />}
+          </div>
+        </AppShell>
+      </AppNavigation>
+    )
   }
-  return <AgentList terminated={route.terminated} openClassic={openClassic} />
+  if (agentId) {
+    const archiveParam = archive ? '&from=archive' : ''
+    return <AgentFile key={agentId} agentId={agentId} onBack={backToList} onManage={() => chrome.navigate(`/agents/${agentId}?view=verwaltung${archiveParam}`, 'Aktenverwaltung')} onTimeline={() => chrome.navigate(`/agents/${agentId}/timeline${archive ? '?from=archive' : ''}`, 'Dienstverlauf')} />
+  }
+  const terminated = path === '/terminated-agents'
+  const sanction = url.searchParams.get('action') === 'sanction'
+  return <AgentList key={`${terminated}:${sanction}`} terminated={terminated} sanction={sanction} />
 }
 
-function AgentList({ terminated, openClassic }: { terminated: boolean; openClassic: (path: string) => void }) {
+function AgentList({ terminated, sanction }: { terminated: boolean; sanction: boolean }) {
   const chrome = useWindowChrome()
   const { user } = useOs()
-  const [filter, setFilter] = useState<Filter>({ kind: 'all' })
+  const [status, setStatus] = useState('')
+  const [rankId, setRankId] = useState('')
+  const [unit, setUnit] = useState('')
+  const [flagged, setFlagged] = useState(false)
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const { data, loading, error, refetch } = useFetch<ListAgent[]>(terminated ? '/api/agents?status=TERMINATED' : '/api/agents', 60_000)
@@ -90,17 +108,16 @@ function AgentList({ terminated, openClassic }: { terminated: boolean; openClass
   }, [agents])
 
   const visible = useMemo(() => agents.filter((agent) => {
-    if (filter.kind === 'status' && agent.status !== filter.status) return false
-    if (filter.kind === 'rank' && agent.rankId !== filter.rankId) return false
-    if (filter.kind === 'unit' && !(agent.units ?? [agent.unit]).includes(filter.unit)) return false
-    if (filter.kind === 'flagged' && !agent.flag) return false
+    if (status && agent.status !== status) return false
+    if (rankId && agent.rankId !== rankId) return false
+    if (unit && !(agent.units ?? [agent.unit]).includes(unit)) return false
+    if (flagged && !agent.flag) return false
     if (search.trim() && !matchesSearch(search, [agent.firstName, agent.lastName, fullName(agent), agent.badgeNumber, agent.discordId, agent.rank.name])) return false
     return true
-  }), [agents, filter, search])
+  }), [agents, status, rankId, unit, flagged, search])
 
-  const selected = visible.find((agent) => agent.id === selectedId) ?? null
-  const openFile = (agent: ListAgent) => chrome.navigate(`/agents/${agent.id}`, fullName(agent))
-  const is = (candidate: Filter) => JSON.stringify(candidate) === JSON.stringify(filter)
+  const selected = visible.find((agent) => agent.id === selectedId) ?? visible[0]
+  const openFile = (agent: ListAgent) => chrome.navigate(`/agents/${agent.id}${sanction ? '?view=verwaltung&action=sanction' : terminated ? '?from=archive' : ''}`, fullName(agent))
 
   const columns: Column<ListAgent>[] = [
     { key: 'badge', header: 'DN', width: 76, render: (agent) => <span className="os-mono">FIB-{displayBadge(agent.badgeNumber)}</span>, sortValue: (agent) => Number(displayBadge(agent.badgeNumber).replace(/\D/g, '')) || 0 },
@@ -108,7 +125,7 @@ function AgentList({ terminated, openClassic }: { terminated: boolean; openClass
       key: 'name', header: 'Name', width: 240,
       render: (agent) => (
         <span className="flex items-center gap-2">
-          <Avatar name={fullName(agent)} url={agent.avatarUrl} size={20} />
+          <Avatar name={fullName(agent)} url={agent.avatarUrl} size={30} />
           <span className="truncate font-medium">{fullName(agent)}</span>
           {agent.flag && <Flag size={11} style={{ color: FLAG_COLOR[agent.flag] }} aria-label={`Markierung ${agent.flag}`} />}
         </span>
@@ -125,40 +142,15 @@ function AgentList({ terminated, openClassic }: { terminated: boolean; openClass
     { key: 'online', header: 'Zuletzt online', width: 130, render: (agent) => <span className="text-[color:var(--os-text-2)]">{relativeTime(agent.lastOnline)}</span>, sortValue: (agent) => (agent.lastOnline ? new Date(agent.lastOnline).getTime() : 0) },
   ]
 
-  const sidebar = (
-    <>
-      <SidebarSection title="Personal">
-        <SidebarItem icon={<Users size={15} />} label="Alle Agents" count={terminated ? null : agents.length} active={!terminated && is({ kind: 'all' })} onClick={() => { if (terminated) chrome.navigate('/agents', 'Personal'); setFilter({ kind: 'all' }) }} />
-        {!terminated && Object.entries(STATUS_LABEL).filter(([status]) => status !== 'TERMINATED').map(([status, label]) => (
-          <SidebarItem key={status} icon={<Circle size={9} fill="currentColor" />} color={`var(--os-${STATUS_TONE[status] === 'muted' ? 'text-3' : STATUS_TONE[status]})`} label={label} count={statusCounts[status] ?? 0} active={is({ kind: 'status', status })} onClick={() => setFilter({ kind: 'status', status })} />
-        ))}
-        {!terminated && <SidebarItem icon={<Flag size={14} />} label="Markiert" count={agents.filter((agent) => agent.flag).length} active={is({ kind: 'flagged' })} onClick={() => setFilter({ kind: 'flagged' })} />}
-        <SidebarItem icon={<UserX size={15} />} label="Ehemalige" active={terminated} onClick={() => { setFilter({ kind: 'all' }); chrome.navigate('/terminated-agents', 'Ehemalige Agents') }} />
-      </SidebarSection>
-      {ranks.length > 0 && (
-        <SidebarSection title="Ränge">
-          {ranks.map((rank) => (
-            <SidebarItem key={rank.id} icon={<Shield size={13} />} color={rank.color} label={rank.name} count={rank.count} active={is({ kind: 'rank', rankId: rank.id })} onClick={() => setFilter({ kind: 'rank', rankId: rank.id })} />
-          ))}
-        </SidebarSection>
-      )}
-      {units.length > 0 && (
-        <SidebarSection title="Units">
-          {units.map(([unit, count]) => (
-            <SidebarItem key={unit} icon={<Shield size={13} />} color="var(--os-text-2)" label={unit} count={count} active={is({ kind: 'unit', unit })} onClick={() => setFilter({ kind: 'unit', unit })} />
-          ))}
-        </SidebarSection>
-      )}
-    </>
-  )
-
   const inspector = selected ? (
-    <div className="p-4">
-      <div className="flex flex-col items-center text-center">
-        <Avatar name={fullName(selected)} url={selected.avatarUrl} size={72} ring={selected.rank.color} />
-        <p className="os-display mt-3 text-[17px] font-bold">{fullName(selected)}</p>
-        <FileNumber>FIB-{displayBadge(selected.badgeNumber)}</FileNumber>
-        <div className="mt-3"><Stamp tone={STATUS_STAMP[selected.status]}>{STATUS_LABEL[selected.status] ?? selected.status}</Stamp></div>
+    <aside className="os-person-preview" aria-label="Personalakte in der Vorschau">
+      <div className="os-person-id">
+        <Avatar name={fullName(selected)} url={selected.avatarUrl} size={62} />
+        <div>
+          <FileNumber>FIB-{displayBadge(selected.badgeNumber)}</FileNumber>
+          <h2>{fullName(selected)}</h2>
+          <Tag tone={STATUS_TONE[selected.status]}>{STATUS_LABEL[selected.status] ?? selected.status}</Tag>
+        </div>
       </div>
       <div className="mt-5">
         <InfoGrid items={[
@@ -168,46 +160,55 @@ function AgentList({ terminated, openClassic }: { terminated: boolean; openClass
           { label: 'Ausbildungen', value: `${selected.trainings.filter((training) => training.completed).length} / ${selected.trainings.length}` },
         ]} />
       </div>
-      <button type="button" className="os-button mt-5 w-full" data-variant="primary" onClick={() => openFile(selected)}>Personalakte öffnen</button>
-    </div>
-  ) : (
-    <EmptyState title="Kein Agent ausgewählt" text="Einen Eintrag wählen – Doppelklick oder ↵ öffnet die Akte." />
-  )
+      <button type="button" className="os-case-open" onClick={() => openFile(selected)}>{sanction ? 'Sanktion ausstellen' : 'Personalakte öffnen'} <ArrowUpRight size={16} aria-hidden /></button>
+    </aside>
+  ) : null
 
   return (
     <AppShell
-      sidebar={sidebar}
-      inspector={inspector}
       toolbar={(
         <>
-          {terminated && <ToolbarButton icon={<ChevronLeft size={18} />} label="Zurück" onClick={() => chrome.navigate('/agents', 'Personal')} />}
-          <ToolbarTitle title={terminated ? 'Ehemalige Agents' : 'Personal'} subtitle={loading && !data ? 'Wird geladen …' : `${visible.length} von ${agents.length} Agents`} />
+          <ToolbarTitle title="Personalverwaltung" />
           <ToolbarSpacer />
           <ToolbarButton icon={<RefreshCw size={15} />} label="Aktualisieren" onClick={() => void refetch()} />
           {hasPermission(user, 'agents:write') && !terminated && (
-            <ToolbarButton icon={<UserPlus size={16} />} label="Agent einstellen" onClick={() => openClassic('/agents/new')} primary />
+            <ToolbarButton icon={<UserPlus size={16} />} label="Agent einstellen" onClick={() => chrome.navigate('/agents/new', 'Agent einstellen')} primary />
           )}
-          {selected && <ToolbarButton icon={<ExternalLink size={15} />} label="In der Aktenansicht bearbeiten" onClick={() => openClassic(`/agents/${selected.id}`)} />}
-          <SearchField value={search} onChange={setSearch} placeholder="Name, DN, Discord-ID" />
         </>
       )}
     >
-      {error && !data ? (
+      <div className="os-personnel">
+        <nav className="os-module-tabs" aria-label="Personalbestand">
+          <button type="button" aria-current={!terminated ? 'page' : undefined} onClick={() => chrome.navigate('/agents', 'Personalverwaltung')}><Users size={16} /> Personalbestand</button>
+          <button type="button" aria-current={terminated ? 'page' : undefined} onClick={() => chrome.navigate('/terminated-agents', 'Ehemalige Agents')}><UserX size={16} /> Ehemalige Agents</button>
+        </nav>
+        <header className="os-person-filters">
+          <div className="os-person-title"><h1>{sanction ? 'Agent für Sanktion auswählen' : terminated ? 'Ehemalige Agents' : 'Personalbestand'}</h1>{data && <span>{visible.length} von {agents.length}</span>}</div>
+          <div className="os-person-filter-row">
+            <SearchField value={search} onChange={setSearch} placeholder="Name, DN, Discord-ID" />
+            {!terminated && <select aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">Alle Status</option>{Object.entries(STATUS_LABEL).filter(([value]) => value !== 'TERMINATED').map(([value, label]) => <option value={value} key={value}>{label} ({statusCounts[value] ?? 0})</option>)}</select>}
+            <select aria-label="Rang" value={rankId} onChange={(event) => setRankId(event.target.value)}><option value="">Alle Ränge</option>{ranks.map((rank) => <option value={rank.id} key={rank.id}>{rank.name} ({rank.count})</option>)}</select>
+            <select aria-label="Unit" value={unit} onChange={(event) => setUnit(event.target.value)}><option value="">Alle Units</option>{units.map(([name, count]) => <option value={name} key={name}>{name} ({count})</option>)}</select>
+            {!terminated && <button className="os-button" type="button" aria-pressed={flagged} onClick={() => setFlagged(!flagged)}><Flag size={14} /> Markiert</button>}
+          </div>
+        </header>
+        {error && !data ? (
         <ErrorState message={error} onRetry={() => void refetch()} />
       ) : loading && !data ? (
         <Loading />
       ) : (
-        <DataTable
+        <div className="os-person-rows"><div className="min-w-0 overflow-auto"><DataTable
           label="Agents"
           rows={visible}
           columns={columns}
-          selectedId={selectedId}
+          selectedId={selected?.id}
           onSelect={(agent) => setSelectedId(agent.id)}
           onOpen={openFile}
           initialSort={{ key: 'rank', dir: 'asc' }}
           empty={<EmptyState icon={<Users size={30} />} title="Keine Agents" text={search ? `Nichts gefunden für „${search}“.` : 'In dieser Ansicht gibt es keine Einträge.'} />}
-        />
-      )}
+        /></div>{inspector}</div>
+        )}
+      </div>
     </AppShell>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { useAuth } from '@/context/auth-context'
 import { hasPermission } from '@/lib/permissions'
 import { FamilyDossierField } from '@/components/leadership/family-dossier-field'
@@ -76,7 +76,7 @@ export default function LeadershipGroupsPage() {
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="mb-2 text-xs uppercase tracking-widest text-neutral-500">Leadership</p>
         <h1 className="flex items-center gap-3 text-2xl font-semibold text-white"><Users size={25} /> Ermittlungsgruppen</h1>
-        <p className="mt-2 text-sm text-neutral-400">{data?.manage ? 'Gruppen organisieren, Familien zuweisen und Leitungen bestimmen.' : 'Deine Gruppen, Familien und zuständigen Leitungen.'}</p>
+        <p className="mt-2 text-sm text-neutral-400">{data?.manage ? 'Gruppen organisieren, Familien zuweisen und Leitungen bestimmen.' : 'Ihre Gruppen, Familien und zuständigen Leitungen.'}</p>
       </div>
       {data?.manage && !editing && <Button onClick={() => { setEditing({ input: { name: '', channelId: '', memberIds: [], families: [] } }); setMessage(''); setSearch('') }}><Plus size={16} /> Gruppe erstellen</Button>}
     </header>
@@ -120,7 +120,7 @@ export default function LeadershipGroupsPage() {
             {canViewDossiers && <FamilyDossierField dossierId={family.dossierId} disabled={busy} onChange={(dossierId, title) => editFamilies(families => families.map((f, i) => i === index ? { ...f, dossierId, name: f.name.trim() || title || '' } : f))} />}
           </div>)}
           <Button type="button" variant="outline" onClick={() => editFamilies(families => [...families, { name: '', leadIds: [] }])}><Plus size={15} /> Familie hinzufügen</Button>
-          {!editing.input.memberIds.length && <p className="text-xs text-neutral-500">Wähle zuerst Mitglieder aus, um Leitungen vergeben zu können.</p>}
+          {!editing.input.memberIds.length && <p className="text-xs text-neutral-500">Wählen Sie Mitglieder aus, bevor Sie eine Leitung bestimmen.</p>}
         </div>
         <div className="flex gap-3"><Button type="submit">{busy ? 'Wird gespeichert …' : 'Gruppe speichern'}</Button><Button type="button" variant="secondary" onClick={() => setEditing(null)}>Abbrechen</Button></div>
       </fieldset>
@@ -141,6 +141,6 @@ export default function LeadershipGroupsPage() {
       <dl className="divide-y divide-white/5">{group.families.map((f, index) => <div key={index} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><dt className="text-neutral-200">{f.name}{f.dossierId && canViewDossiers && <Link className="ml-3 text-xs text-neutral-400 underline underline-offset-4 hover:text-white" href={`/investigations/dossiers?id=${encodeURIComponent(f.dossierId)}`}>Familienakte öffnen</Link>}</dt><dd className="text-neutral-400">{f.leadIds.map(id => group.members.find(m => m.id === id)?.displayName ?? 'Nicht verfügbar').join(' & ')}</dd></div>)}</dl>
       {!group.families.length && <p className="text-sm text-neutral-500">Noch keine Familien zugewiesen.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs">{group.discordUrl && <a href={group.discordUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-neutral-300 hover:text-white">Discord-Kanal öffnen <ExternalLink size={13} /></a>}<span className={group.syncPending ? 'text-amber-400' : 'text-emerald-400'}>{group.syncPending ? 'Discord-Abgleich ausstehend – Kanalrechte ggf. noch nicht aktuell' : 'Discord synchronisiert'}</span></div>
-    </article>)}{!data.groups.length && <p className="col-span-full rounded-xl border border-dashed border-white/15 p-10 text-center text-neutral-500">{data.manage ? 'Noch keine Ermittlungsgruppen. Erstelle die erste Gruppe.' : 'Du bist keiner Ermittlungsgruppe zugeordnet.'}</p>}</div>}
+    </article>)}{!data.groups.length && <p className="col-span-full rounded-xl border border-dashed border-white/15 p-10 text-center text-neutral-500">{data.manage ? 'Noch keine Ermittlungsgruppen. Erstellen Sie eine Ermittlungsgruppe.' : 'Sie sind keiner Ermittlungsgruppe zugeordnet.'}</p>}</div>}
   </div>
 }

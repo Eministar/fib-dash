@@ -94,7 +94,7 @@ export function PhotoGrid({ onSelect, selectedIds = [], onUpload }: { onSelect?:
     <Input aria-label="Bild suchen" placeholder="Nach Titel oder Beschreibung suchen …" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} />
     {onUpload && canManage && <PhotoUploadButton onUploaded={photo => { onUpload(photo); setSearch(''); setPage(1); void refetch() }} />}
     {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
-    {loading && !data ? <ListSkeleton /> : !data?.items.length ? <p className="py-8 text-sm text-[#8e8e93]">Noch keine passenden Bilder. Lade eines hoch oder poste es im eingerichteten Discord-Channel.</p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    {loading && !data ? <ListSkeleton /> : !data?.items.length ? <p className="py-8 text-sm text-[#8e8e93]">Noch keine passenden Bilder. Laden Sie ein Bild hoch oder posten Sie es im eingerichteten Discord-Kanal.</p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {data.items.map(photo => <div key={photo.id} className="min-w-0"><button type="button" onClick={() => onSelect ? onSelect(photo) : setPreview(photo.id)} aria-pressed={selectedIds.includes(photo.id)} className={cn(
         'w-full overflow-hidden rounded-xl bg-[#1c1c1e] text-left border hover:border-[#a78bfa] focus-visible:outline-2 focus-visible:outline-[#a78bfa]',
         selectedIds.includes(photo.id) ? 'border-[#a78bfa] ring-2 ring-[#a78bfa]/40' : 'border-[#38383a]',

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import {
   ExternalLink,
   FileArchive,

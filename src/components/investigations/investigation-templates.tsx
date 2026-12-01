@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { PageHeader } from '@/components/layout/page-header'
 import { UnauthorizedContent } from '@/components/layout/unauthorized-content'
 import { Button } from '@/components/ui/button'
@@ -51,7 +51,7 @@ export function InvestigationTemplates() {
   return <div className="space-y-5">
     <Link href="/investigations" className="text-sm text-[#c4b5fd] hover:underline">Zurück zu den Einsatzakten</Link>
     <PageHeader title="Aktenvorlagen" description="Vorbereitete Abschnitte, Arbeitsschritte und Zuständigkeiten für neue Einsatzakten. Änderungen gelten nur für künftig angelegte Akten." action={<Button onClick={() => edit()}>Neue Vorlage</Button>} />
-    {error ? <Card><p role="alert">{error}</p><Button variant="ghost" onClick={() => void refetch()}>Erneut laden</Button></Card> : !data?.length ? <Card><p className="text-sm text-[#98989d]">Noch keine Vorlagen vorhanden. Lege beispielsweise eine Vorlage für Drogen, Korruption oder Raub an.</p></Card> : <div className="grid gap-4 md:grid-cols-2">
+    {error ? <Card><p role="alert">{error}</p><Button variant="ghost" onClick={() => void refetch()}>Erneut laden</Button></Card> : !data?.length ? <Card><p className="text-sm text-[#98989d]">Noch keine Vorlagen vorhanden. Legen Sie eine Vorlage an, die zu Ihren Einsatzakten passt.</p></Card> : <div className="grid gap-4 md:grid-cols-2">
       {data.map(template => <Card key={template.id}>
         <div className="flex items-start justify-between gap-3"><h2 className="font-semibold">{template.name}</h2><span className="text-xs text-[#98989d]">{template.active ? 'Aktiv' : 'Deaktiviert'}</span></div>
         <p className="mt-2 whitespace-pre-wrap text-sm text-[#98989d]">{template.description}</p>

@@ -13,16 +13,23 @@ export type StorageDirection = 'IN' | 'OUT'
 export type ParsedStorageEntry = {
   direction: StorageDirection
   actorName: string
+  actorDiscordId?: string
   quantity: number
   item: string
   storage: string
   rawText: string
 }
 
-type EmbedLike = { title?: string | null; description?: string | null }
+type EmbedLike = { title?: string | null; description?: string | null; fields?: { name: string; value: string }[]; timestamp?: string | null }
+type MessageComponent = { type: number; content?: string; components?: MessageComponent[] }
+export type StorageMessageSource = { content?: string; embeds?: EmbedLike[]; components?: MessageComponent[] }
 
 const OUT_WORDS = /(ausgelagert|entnommen|herausgenommen|rausgenommen|genommen|abgehoben)/i
-const IN_WORDS = /(eingelagert|hinterlegt|abgelegt|eingezahlt)/i
+const IN_WORDS = /(eingelagert|hinterlegt|abgelegt|eingezahlt|eingefügt|hinzugefügt)/i
+const DISCORD_USER = /<@!?(\d{17,22})>/
+const DISCORD_ID = /\bdiscord(?:[\s-]*id)?\s*[:–—=]?\s*(\d{17,22})(?!\d)/i
+const FIELD = /^\s*(?:(?:<a?:\w+:\d+>|[^\p{L}\p{N}\s])\s*)*(spieler|item|menge|lager|discord[\s-]*id)$/iu
+const FIELD_LINE = /^(.+?)\s*(?:[—–]|\s-\s|:(?=\s))\s*(.*)$/
 
 // „<Name> hat <n>x <Item> in|aus|im|vom <Lager> <verb>.“ – Name darf Leerzeichen enthalten.
 // Gruppen: 1 Name, 2 Menge, 3 Gegenstand, 4 Lager, 5 Verb.
@@ -37,6 +44,37 @@ function directionOf(...texts: (string | null | undefined)[]): StorageDirection 
 
 /** Ein Embed lesen; `null`, wenn es kein Lagervorgang ist. */
 export function parseStorageEmbed(embed: EmbedLike): ParsedStorageEntry | null {
+  const lines = (embed.description ?? '').split(/\r?\n/)
+  const fields = new Map<string, string>()
+  const addField = (name: string, value: string) => {
+    const key = FIELD.exec(name.replace(/[*_`]/g, '').trim().replace(/[:—–]$/, '').trim())?.[1].toLowerCase().replace(/[\s-]/g, '')
+    if (key) fields.set(key, value.replace(/\*\*/g, '').replace(/`/g, '').trim())
+  }
+  for (const { name, value } of embed.fields ?? []) addField(name, value)
+  for (const line of lines) {
+    const field = FIELD_LINE.exec(line.replace(/\*\*/g, ''))
+    if (field) addField(field[1], field[2])
+  }
+  const actor = fields.get('spieler')
+  if (actor) {
+    const direction = directionOf(embed.title, ...lines.filter((line) => !FIELD_LINE.test(line)))
+    const qty = /^(?:[x×]\s*)?(\d+)\s*[x×]?$/i.exec(fields.get('menge') ?? '')
+    const quantity = Number(qty?.[1])
+    const item = fields.get('item')
+    const storage = fields.get('lager')
+    if (!direction || !Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 1_000_000 || !item || !storage) return null
+    const explicit = fields.get('discordid') ?? ''
+    const actorDiscordId = DISCORD_USER.exec(actor)?.[1] ?? DISCORD_ID.exec(actor)?.[1]
+      ?? DISCORD_USER.exec(explicit)?.[1] ?? /^(\d{17,22})$/.exec(explicit)?.[1]
+    const name = actor.replace(DISCORD_USER, '').replace(DISCORD_ID, '').replace(/\[\s*ID\s*:?\s*\d+\s*\]/gi, '')
+      .split(/[·•]/).map((part) => part.trim()).filter(Boolean).at(-1)
+    if (!name && !actorDiscordId) return null
+    return {
+      direction, actorName: (name || `Discord ${actorDiscordId}`).slice(0, 120), ...(actorDiscordId && { actorDiscordId }),
+      quantity, item: item.slice(0, 120), storage: storage.slice(0, 120),
+      rawText: [embed.title, embed.description, ...[...fields].map(([key, value]) => `${key}: ${value}`)].filter(Boolean).join('\n').slice(0, 2000),
+    }
+  }
   const text = (embed.description ?? '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim()
   const match = LINE.exec(text)
   if (!match) return null
@@ -53,6 +91,28 @@ export function parseStorageEmbed(embed: EmbedLike): ParsedStorageEntry | null {
     storage: storage.trim().slice(0, 120),
     rawText: text.slice(0, 2000),
   }
+}
+
+export function parseStorageMessage(message: StorageMessageSource) {
+  const embeds = (message.embeds ?? []).flatMap((embed, index) => {
+    const entry = parseStorageEmbed(embed)
+    return entry ? [{ entry, index: String(index), timestamp: embed.timestamp }] : []
+  })
+  if (embeds.length) return embeds
+
+  const collectText = (component: MessageComponent): string[] => component.type === 10
+    ? typeof component.content === 'string' ? [component.content] : []
+    : (component.components ?? []).flatMap(collectText)
+  const components = message.components ?? []
+  const containers = components.filter((component) => component.type === 17)
+  const layouts = containers.length ? containers.map(collectText) : [components.flatMap(collectText)]
+  const entries = layouts.flatMap((lines, index) => {
+    const entry = parseStorageEmbed({ description: lines.join('\n') })
+    return entry ? [{ entry, index: `c${index}`, timestamp: undefined }] : []
+  })
+  if (entries.length || !message.content) return entries
+  const entry = parseStorageEmbed({ description: message.content })
+  return entry ? [{ entry, index: 'text', timestamp: undefined }] : []
 }
 
 /** Für den Abgleich: Kleinschreibung, ohne Akzente, einfache Leerzeichen. */
@@ -150,6 +210,29 @@ export function buildAgentNameMatcher(agents: NamedAgent[]) {
     // Mehrdeutig unter den Aktiven heißt: nicht auf Ausgeschiedene ausweichen.
     const hit = matchIn(active, tokens)
     return hit !== undefined ? hit : matchIn(former, tokens) ?? null
+  }
+}
+
+export function buildStorageAgentMatcher(agents: (NamedAgent & { discordId?: string | null; user?: { discordId: string | null } | null })[]) {
+  type Agent = typeof agents[number]
+  const index = (getId: (agent: Agent) => string | null | undefined) => {
+    const groups = new Map<string, Agent[]>()
+    for (const agent of agents) {
+      const id = getId(agent)
+      if (id) groups.set(id, [...(groups.get(id) ?? []), agent])
+    }
+    return new Map([...groups].map(([id, candidates]) => {
+      const active = candidates.filter(agent => agent.status !== 'TERMINATED')
+      const eligible = active.length ? active : candidates
+      return [id, eligible.length === 1 ? eligible[0].id : null] as const
+    }))
+  }
+  const direct = index(agent => agent.discordId)
+  const accounts = index(agent => agent.user?.discordId)
+  const byName = buildAgentNameMatcher(agents)
+  return (name: string, id?: string | null) => {
+    if (!id) return byName(name)
+    return (direct.has(id) ? direct.get(id) : accounts.get(id)) ?? null
   }
 }
 

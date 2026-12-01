@@ -33,7 +33,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       },
       select: { id: true },
     })
-    if (existingResponse) return error('Du hast diesen Test bereits abgegeben', 409)
+    if (existingResponse) return error('Sie haben diesen Test bereits abgegeben', 409)
 
     const now = new Date()
     const activeSession = test.kind === 'TEST'
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     const msg = e instanceof Error ? e.message : 'Serverfehler'
     if (msg === 'Unauthorized') return unauthorized()
     if (msg === 'Forbidden') return error('Keine Berechtigung', 403)
-    if (isUniqueConstraintError(e)) return error('Du hast diesen Test bereits abgegeben', 409)
+    if (isUniqueConstraintError(e)) return error('Sie haben diesen Test bereits abgegeben', 409)
     return error(msg, 500)
   }
 }

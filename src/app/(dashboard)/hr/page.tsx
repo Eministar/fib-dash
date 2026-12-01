@@ -4,7 +4,8 @@ import dynamic from 'next/dynamic'
 import { PageLoader } from '@/components/ui/loading'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
+import { useAppSearchParams } from '@/components/os/kit/app-navigation'
 import { ArrowLeftRight, BookOpen, CalendarDays, ClipboardCheck, ClipboardList, FileQuestion, FileSignature, FileText, ListChecks, ScrollText, Settings } from 'lucide-react'
 import { UnauthorizedContent } from '@/components/layout/unauthorized-content'
 import { useAuth } from '@/context/auth-context'
@@ -80,12 +81,12 @@ export default function HrDepartmentPage() {
   const canManage = hasPermission(user, 'hr:manage')
   const canManageTests = hasPermission(user, 'hr-tests:manage')
   const canManageContracts = hasPermission(user, 'contracts:manage')
-  const [activeTab, setActiveTab] = useState<Tab>('documents')
+  const requestedTab = useAppSearchParams().get('tab')
+  const [activeTab, setActiveTab] = useState<Tab>(() => isTab(requestedTab) ? requestedTab : 'documents')
 
   useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get('tab')
-    if (isTab(tab)) setActiveTab(tab)
-  }, [])
+    if (isTab(requestedTab)) setActiveTab(requestedTab)
+  }, [requestedTab])
 
   if (!canView) return <UnauthorizedContent />
 

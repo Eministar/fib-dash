@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import {
   Archive,
   ArchiveRestore,
@@ -424,7 +424,7 @@ export function FormTests({ module, title, description, canManage }: FormTestsPr
             <FileQuestion size={34} className="mb-3 text-[#8e8e93]" />
             <p className="text-[14px] font-semibold text-[#e5e5e5]">Kein Formular ausgewählt</p>
             <p className="mt-1 max-w-sm text-[12.5px] leading-5 text-[#98989d]">
-              Erstelle einen Test oder eine Umfrage und teile den Link mit eingeloggten Nutzern.
+              Erstellen Sie einen Test oder eine Umfrage und teilen Sie den Link mit angemeldeten Benutzern.
             </p>
           </section>
         ) : (

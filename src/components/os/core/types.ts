@@ -7,7 +7,7 @@ export interface OsWindow {
   appId: string
   /** Zuletzt gemeldeter Seitentitel. */
   title: string
-  /** Aktueller Pfad der Seite im Fenster (nur Frame-Apps). */
+  /** Aktueller Pfad der Ansicht im Fenster. */
   path: string | null
   /** Adresse, mit der der Frame startet. Ändert sich nur bei harter Navigation. */
   src: string | null
@@ -22,7 +22,7 @@ export interface OsWindow {
   workspace: number
   /** Ungespeicherte Eingaben in der Seite. */
   dirty: boolean
-  /** Frame erst erzeugen, wenn das Fenster zum ersten Mal sichtbar ist. */
+  /** App erst laden, wenn das Fenster zum ersten Mal sichtbar ist. */
   mounted: boolean
   /** Startparameter nativer Apps, z. B. der Bereich der Systemeinstellungen. */
   props?: Record<string, string>

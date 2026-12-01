@@ -95,7 +95,7 @@ function renderIdle() {
   const program = { nvidia: 'NVIDIA', medal: 'Medal', amd: 'AMD Software', selfclip: 'FIB Self-Clip' }[settings.clipper] ?? 'Das Clip-Programm'
   $('capture-title').textContent = 'Bereit'
   $('capture-hint').textContent =
-    `Drücke ${displayHotkey(settings.bodycamHotkey)} im Spiel – ${program} speichert den Clip, danach bearbeitest du ihn hier.`
+    `Drücken Sie im Spiel ${displayHotkey(settings.bodycamHotkey)}. ${program} speichert den Clip, den Sie anschließend hier bearbeiten können.`
 }
 
 // ── Ziel: Ermittlungsakte oder Agent-Akte ────────────────────────────
@@ -117,7 +117,7 @@ function applyTarget() {
   $('f-investigation-empty').hidden = record || !!state.context?.investigations.length
   $('f-investigation-empty').textContent = can('investigations:manage')
     ? 'Noch keine Akte vorhanden. Lege eine neue Akte für diesen Clip an.'
-    : 'Keine Akte verfügbar. Zum Anlegen einer Akte benötigst du die Berechtigung zur Aktenverwaltung.'
+    : 'Keine Akte verfügbar. Zum Anlegen einer Akte benötigen Sie die Berechtigung zur Aktenverwaltung.'
   for (const field of document.querySelectorAll<HTMLElement>('.record-only')) field.hidden = !record
 }
 

@@ -79,7 +79,7 @@ export default function DesktopPage() {
       <Card>
         <h3 className="text-[13.5px] font-semibold text-white">So funktioniert’s</h3>
         <ul className="mt-2 space-y-1.5 text-[12.5px] leading-relaxed text-[#98989d]">
-          <li>Installer starten – die App installiert sich ohne Administratorrechte für dein Benutzerkonto.</li>
+          <li>Installer starten – die App installiert sich ohne Administratorrechte für Ihr Benutzerkonto.</li>
           <li>Beim Start und alle zehn Minuten prüft die App, ob es hier eine neue Version gibt.</li>
           <li>Neue Versionen lädt sie selbst herunter, installiert sie und startet neu.</li>
         </ul>

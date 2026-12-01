@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
 
     await notifyAgents([agentId], {
       kind: 'RANK_CHANGED',
-      title: newRank.sortOrder < agent.rank.sortOrder ? 'Du wurdest befördert' : 'Dein Rang wurde geändert',
+      title: newRank.sortOrder < agent.rank.sortOrder ? 'Sie wurden befördert' : 'Ihr Rang wurde geändert',
       body: `${agent.rank.name} → ${newRank.name}`,
       href: '/account',
       actorId: user.id,

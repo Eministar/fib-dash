@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import Link from '@/components/os/kit/app-navigation'
+import { useAppRouter as useRouter, useAppSearchParams as useSearchParams } from '@/components/os/kit/app-navigation'
 import { Crosshair, ExternalLink, Maximize2, Minus, Plus, Search } from 'lucide-react'
 
 import { PageHeader } from '@/components/layout/page-header'
@@ -117,7 +117,7 @@ export function LinkGraphView() {
 
       {!focusParam ? (
         <Card className="py-14 text-center text-[13px] text-[#98989d]">
-          Wähle oben eine Akte, Person oder ein Fahrzeug als Ausgangspunkt – oder öffne das Netzwerk direkt aus einer Akte.
+          Wählen Sie eine Akte, eine Person oder ein Fahrzeug als Ausgangspunkt. Sie können das Netzwerk auch direkt aus einer Ermittlungsakte öffnen.
         </Card>
       ) : error ? (
         <Card className="py-14 text-center text-[13px] text-[#98989d]">{error}</Card>

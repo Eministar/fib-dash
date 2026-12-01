@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Crosshair } from 'lucide-react'
 
 import { Breadcrumbs } from '@/components/layout/breadcrumbs'
@@ -18,6 +18,7 @@ type ContextEntry = { slug: string; direction: 'IN' | 'OUT'; item: string; quant
 type Detail = {
   entry: ContextEntry & {
     actorName: string
+    actorDiscordId: string | null
     rawText: string
     agent: { id: string; firstName: string; lastName: string; badgeNumber: string; rank: { name: string } } | null
   }
@@ -38,7 +39,8 @@ export function StorageLogEntryView({ slug }: { slug: string }) {
   const { entry, context, alerts } = data
   const out = entry.direction === 'OUT'
   const name = entry.agent ? `${entry.agent.firstName} ${entry.agent.lastName}` : entry.actorName
-  const logHref = entry.agent ? `/leadership/storage?agent=${entry.agent.id}` : `/leadership/storage?actor=${encodeURIComponent(entry.actorName)}`
+  const identity = entry.agent ? { agent: entry.agent.id } : entry.actorDiscordId ? { discord: entry.actorDiscordId } : { actor: entry.actorName }
+  const logHref = '/leadership/storage?' + new URLSearchParams(Object.entries(identity))
 
   return (
     <div className="mx-auto max-w-3xl pb-6">
@@ -63,6 +65,7 @@ export function StorageLogEntryView({ slug }: { slug: string }) {
             </dd>
           </div>
           <div><dt className="text-[11.5px] text-[#8e8e93]">Gegenstand (technisch)</dt><dd className="font-mono text-[12.5px] text-[#c7c7cc]">{entry.item}</dd></div>
+          {entry.actorDiscordId && <div><dt className="text-[11.5px] text-[#8e8e93]">Discord-ID</dt><dd className="font-mono text-[12.5px] text-[#c7c7cc]">{entry.actorDiscordId}</dd></div>}
         </dl>
         <p className="mt-4 rounded-[8px] bg-[#161617] px-3 py-2 text-[12.5px] text-[#98989d]">„{entry.rawText}“</p>
       </Card>

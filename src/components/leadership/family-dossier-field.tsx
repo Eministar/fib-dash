@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { useFetch } from '@/hooks/use-fetch'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { Button } from '@/components/ui/button'
@@ -27,7 +27,7 @@ export function FamilyDossierField({ dossierId, disabled, onChange }: {
       <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => setOpen(true)}>{dossierId ? 'Andere Akte wählen' : 'Familienakte verknüpfen'}</Button>
       {dossierId && <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={() => onChange(null)}>Verknüpfung entfernen</Button>}
     </div>
-    {selected.error && <p role="alert" className="text-xs text-amber-300">Die verknüpfte Akte ist nicht verfügbar. Wähle eine andere Akte oder entferne die Verknüpfung.</p>}
+    {selected.error && <p role="alert" className="text-xs text-amber-300">Die verknüpfte Akte ist nicht verfügbar. Wählen Sie eine andere Akte oder entfernen Sie die Verknüpfung.</p>}
     {open && <Modal open onClose={() => setOpen(false)} title="Familienakte auswählen">
       <div className="space-y-3">
         <Input aria-label="Familienakte suchen" placeholder="Zum Beispiel Founders Company" value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} />

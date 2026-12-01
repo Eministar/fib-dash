@@ -130,7 +130,7 @@ function renderSettings(view: SettingsView) {
   autoStart.checked = settings.autoStart
   autoStart.disabled = !view.autostartAvailable
   $('s-auto-start-note').textContent = view.autostartError ?? (view.autostartAvailable
-    ? 'Öffnet FIB Desktop automatisch, sobald du dich bei Windows anmeldest.'
+    ? 'Öffnet FIB Desktop automatisch nach Ihrer Windows-Anmeldung.'
     : 'In der installierten App verfügbar. Entwicklungsstarts ändern den Windows-Autostart nicht.')
   selectValue($<DropdownElement>('s-clipper'), settings.clipper)
   selectValue($<DropdownElement>('s-quality'), settings.clipQuality)

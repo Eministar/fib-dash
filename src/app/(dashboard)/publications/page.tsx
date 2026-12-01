@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { ExternalLink, FileText, Lock, Pin, Plus, Table2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { UnauthorizedContent } from '@/components/layout/unauthorized-content'
@@ -59,7 +59,7 @@ export default function PublicationsPage() {
       {loading && !data
         ? <div className="space-y-2">{Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-16 animate-pulse rounded-[12px] bg-[#1c1c1e]" />)}</div>
         : items.length === 0
-          ? <p className="glass-panel-elevated rounded-[14px] px-5 py-10 text-center text-[13px] text-[#8e8e93]">{search ? 'Keine Treffer.' : 'Noch keine Aushänge. Lege mit „Neuer Aushang“ ein Schreiben oder eine Tabelle an.'}</p>
+          ? <p className="glass-panel-elevated rounded-[14px] px-5 py-10 text-center text-[13px] text-[#8e8e93]">{search ? 'Keine Treffer.' : 'Noch keine Aushänge. Legen Sie mit „Neuer Aushang“ ein Schreiben oder eine Tabelle an.'}</p>
           : (
             <ul className="glass-panel-elevated divide-y divide-[#3a3a3c] overflow-hidden rounded-[14px]">
               {items.map((item) => {

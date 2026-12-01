@@ -3,8 +3,8 @@
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import Link, { useAppNavigation } from '@/components/os/kit/app-navigation'
+import { useAppRouter as useRouter, useAppSearchParams as useSearchParams } from '@/components/os/kit/app-navigation'
 import {
   CalendarClock,
   ImageIcon,
@@ -99,6 +99,7 @@ function emptyEntryForm(): EntryForm {
 
 export function InvestigationDetail({ investigationId }: { investigationId: string }) {
   const confirm = useConfirm()
+  const inWindow = Boolean(useAppNavigation())
   const { user } = useAuth()
   const router = useRouter()
   const query = useSearchParams()
@@ -143,7 +144,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
   )
 
   if (!canView) return <UnauthorizedContent />
-  if (loading) return <PageLoader />
+  if (loading && !data) return <PageLoader />
   if (error || !data) {
     return (
       <Card className="py-14 text-center">
@@ -319,7 +320,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
     try {
       await execute(`/api/investigations/${investigationId}`, { method: 'DELETE' })
       toastSuccess('Akte gelöscht', `${investigation.caseNumber} wurde entfernt.`)
-      window.location.href = '/investigations'
+      router.push('/investigations')
     } catch (cause) {
       toastError('Löschen fehlgeschlagen', cause instanceof Error ? cause.message : 'Unbekannter Fehler')
     }
@@ -337,13 +338,13 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
   ]
 
   return (
-    <div className="mx-auto max-w-5xl pb-2">
-      <Breadcrumbs
+    <div className={inWindow ? 'os-case-file' : 'mx-auto max-w-5xl pb-2'}>
+      {!inWindow && <Breadcrumbs
         className="mb-4"
         items={[{ label: 'Ermittlungen', href: '/investigations' }, { label: investigation.caseNumber }]}
-      />
+      />}
 
-      <div className="mb-5 rounded-[14px] border border-[#3a3a3c] bg-[#161617] p-5">
+      <header className={inWindow ? 'os-case-file-cover' : 'mb-5 rounded-[14px] border border-[#3a3a3c] bg-[#161617] p-5'}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <span className="font-mono text-[12px] text-[#d4af37]">{investigation.caseNumber}</span>
@@ -395,10 +396,17 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
             </div>
           ))}
         </dl>
-      </div>
+      </header>
 
-      <TabBar tabs={tabs} active={activeTab} onSelect={selectTab} label="Bereiche der Akte" />
+      {inWindow ? (
+        <nav className="os-module-tabs" aria-label="Bereiche der Akte">
+          {tabs.map((tab) => <button key={tab.id} type="button" aria-current={tab.id === activeTab ? 'page' : undefined} onClick={() => selectTab(tab.id)}>
+            {tab.label}{typeof tab.count === 'number' && <span className="os-case-tab-count">{tab.count}</span>}
+          </button>)}
+        </nav>
+      ) : <TabBar tabs={tabs} active={activeTab} onSelect={selectTab} label="Bereiche der Akte" />}
 
+      <div className={inWindow ? 'os-case-file-body' : undefined}>
       {activeTab === 'chronologie' && <InvestigationTemplateProgress investigation={investigation} persons={persons ?? []} canManage={canManage} onChanged={refetch} />}
 
       {activeTab === 'chronologie' && (
@@ -653,6 +661,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
       )}
 
       {activeTab === 'verlauf' && <InvestigationHistory investigationId={investigationId} />}
+      </div>
 
       <ImageLightbox images={photoImages} startId={lightboxId} onClose={() => setLightboxId(null)} />
 

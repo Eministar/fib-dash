@@ -1,63 +1,64 @@
 import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { cn } from '@/lib/utils'
+import './public-portal.css'
 
 export type PublicSection = 'start' | 'bewerbung' | 'presse' | 'aushang'
 
-export const PUBLIC_LINKS: { id: PublicSection; label: string; href: string }[] = [
-  { id: 'start', label: 'Start', href: '/besucherportal' },
+const PUBLIC_LINKS: { id: PublicSection; label: string; href: string }[] = [
+  { id: 'start', label: 'Startseite', href: '/besucherportal' },
   { id: 'bewerbung', label: 'Bewerbung', href: '/besucherportal/bewerbung' },
-  { id: 'presse', label: 'Presse', href: '/besucherportal/presse' },
+  { id: 'presse', label: 'Pressemitteilungen', href: '/besucherportal/presse' },
   { id: 'aushang', label: 'Schwarzes Brett', href: '/aushang' },
 ]
 
-/**
- * Gemeinsamer Rahmen aller öffentlichen Seiten – gleiche Farben, Panels und
- * Abstände wie das Dashboard, damit Portal und Dashboard zusammenpassen.
- * Ohne Hooks, damit Server- und Client-Seiten ihn nutzen können.
- */
 export function PublicShell({ active, actions, children }: { active?: PublicSection; actions?: ReactNode; children: ReactNode }) {
+  const section = PUBLIC_LINKS.find(link => link.id === active)
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#000000] text-[#f5f5f7]">
-      <header className="sticky top-0 z-20 border-b border-[#38383a]/60 bg-[#000000]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4 sm:px-6">
-          <Link href="/besucherportal" className="flex shrink-0 items-center gap-2.5 text-[13.5px] font-semibold focus-visible:outline focus-visible:outline-2">
-            <Image src="/shield.webp" alt="" width={28} height={28} />
-            <span className="hidden sm:inline">Federal Investigation Bureau</span>
-            <span className="sm:hidden">FIB</span>
+    <div className="public-retro">
+      <div className="public-retro-frame">
+        <header>
+          <div className="public-retro-utility">
+            <span>Federal Investigation Bureau · Nerowood</span>
+            <div>{actions ?? <Link href="/os">Zum FIB-Dienstrechner</Link>}</div>
+          </div>
+          <Link href="/besucherportal" className="public-retro-masthead">
+            <Image src="/home/fib-seal.png" alt="" width={86} height={86} />
+            <span>Federal<br className="public-retro-mobile-break" /> Investigation Bureau<small>Öffentliches Besucherportal</small></span>
           </Link>
-          <div className="ml-auto flex items-center gap-3 text-[12.5px] text-[#98989d]">{actions}</div>
+        </header>
+        <div className="public-retro-location">
+          <Link href="/besucherportal">Besucherportal</Link><span aria-hidden="true">›</span><span>{section?.label ?? 'Startseite'}</span>
         </div>
-        <nav aria-label="Öffentlicher Bereich" className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2 sm:px-5">
-          {PUBLIC_LINKS.map((link) => (
-            <Link
-              key={link.id}
-              href={link.href}
-              aria-current={active === link.id ? 'page' : undefined}
-              className={cn(
-                'shrink-0 rounded-[8px] px-3 py-1.5 text-[12.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2',
-                active === link.id ? 'bg-[#2c2c2e] text-white' : 'text-[#98989d] hover:bg-[#1c1c1e] hover:text-white',
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">{children}</main>
-      <footer className="border-t border-[#38383a]/60 py-5 text-center text-[11.5px] text-[#8e8e93]">
-        Federal Investigation Bureau · Öffentlicher Bereich
-      </footer>
+        <div className="public-retro-columns">
+          <aside className="public-retro-sidebar">
+            <nav aria-label="Öffentlicher Bereich">
+              <h2 className="public-retro-band">Inhalt</h2>
+              <ul>
+                {PUBLIC_LINKS.map(link => (
+                  <li key={link.id}><Link href={link.href} aria-current={active === link.id ? 'page' : undefined}>{link.label}</Link></li>
+                ))}
+              </ul>
+            </nav>
+          </aside>
+          <main className="public-retro-main">{children}</main>
+        </div>
+        <footer className="public-retro-footer">
+          <span>Federal Investigation Bureau · Nerowood</span>
+          <a href="#portal-seitenanfang">Nach oben ↑</a>
+        </footer>
+      </div>
+      <span id="portal-seitenanfang" className="public-retro-top" />
     </div>
   )
 }
 
 export function PublicPageTitle({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="mb-6">
-      <h1 className="text-[22px] font-semibold tracking-tight text-white">{title}</h1>
-      {description && <p className="mt-1.5 text-[13px] leading-6 text-[#98989d]">{description}</p>}
+    <div className="public-retro-title">
+      <h1>{title}</h1>
+      {description && <p>{description}</p>}
     </div>
   )
 }

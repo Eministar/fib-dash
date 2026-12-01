@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { CheckCircle2, FileText, Link2, MapPin, Pencil } from 'lucide-react'
 
 import { Breadcrumbs } from '@/components/layout/breadcrumbs'

@@ -13,9 +13,9 @@ import { WALLPAPER_DEFS, wallpaperDef } from './wallpapers'
 import { ClockWidget, DutyWidget, NotificationsWidget } from './widgets'
 
 const ICON_SIZES = {
-  small: { icon: 40, cellW: 84, cellH: 86 },
-  medium: { icon: 52, cellW: 96, cellH: 100 },
-  large: { icon: 66, cellW: 112, cellH: 118 },
+  small: { icon: 40, cellW: 113, cellH: 79 },
+  medium: { icon: 52, cellW: 130, cellH: 93 },
+  large: { icon: 66, cellW: 137, cellH: 113 },
 } as const
 
 const PADDING = 14
@@ -28,18 +28,7 @@ export function Wallpaper() {
   const def = wallpaperDef(wallpaper)
   return (
     <div className="os-wallpaper" style={def.style(customUrl)} aria-hidden>
-      {/* Bloom: langsam drehende Lichtblätter in FIB-Blau mit Gold, das Siegel im Zentrum. */}
-      {wallpaper === 'bloom' && (
-        <>
-          <div className="os-bloom" style={{ opacity: 0.85 }}>
-            <span style={{ width: 760, height: 300, transform: 'translate(-50%,-50%) rotate(20deg)', background: 'radial-gradient(closest-side, #3d7bff, transparent)' }} />
-            <span style={{ width: 760, height: 300, transform: 'translate(-50%,-50%) rotate(80deg)', background: 'radial-gradient(closest-side, #2a4fd8, transparent)' }} />
-            <span style={{ width: 760, height: 300, transform: 'translate(-50%,-50%) rotate(140deg)', background: 'radial-gradient(closest-side, #57c7ff, transparent)' }} />
-            <span style={{ width: 420, height: 160, transform: 'translate(-50%,-50%) rotate(-30deg)', background: 'radial-gradient(closest-side, #f2b84b, transparent)' }} />
-          </div>
-          <div className="absolute left-[62%] top-[46%] aspect-square w-[220px] -translate-x-1/2 -translate-y-1/2 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: 'url(/home/fib-seal.png)', opacity: 0.22 }} />
-        </>
-      )}
+      {wallpaper === 'bloom' && <div className="os-wallpaper-signature"><strong>FIB OS</strong><span>Federal Investigation Bureau</span></div>}
       {def.seal && (
         <div
           className="absolute left-1/2 top-[44%] aspect-square w-[min(44vmin,500px)] -translate-x-1/2 -translate-y-1/2 bg-contain bg-center bg-no-repeat"

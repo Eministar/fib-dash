@@ -67,7 +67,7 @@ export function AiSuggest({ kind, investigationId, dossierId, onAccept }: {
         autoFocus
       />
       <p className="text-[11.5px] leading-relaxed text-[#98989d]">
-        Die KI formuliert nur aus deinen Stichwörtern und den Daten der Akte. Sie erfindet nichts dazu, was fehlt, lässt sie weg.
+        Die KI formuliert nur aus Ihren Stichwörtern und den Daten der Akte. Sie erfindet nichts dazu, was fehlt, lässt sie weg.
       </p>
       {failure && <p role="alert" className="text-[12.5px] text-[#fca5a5]">{failure}</p>}
       <div className="flex justify-end">

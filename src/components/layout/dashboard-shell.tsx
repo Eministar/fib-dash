@@ -117,7 +117,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </div>
             <h1 className="text-[19px] font-semibold text-white">Anmeldung erforderlich</h1>
             <p className="mx-auto mt-2 max-w-sm text-[13px] leading-5 text-[#98989d]">
-              Melde dich mit Discord an, um diesen Test zu öffnen. Danach landest du automatisch
+              Melden Sie sich mit Discord an, um diesen Test zu öffnen. Sie gelangen danach automatisch
               wieder hier.
             </p>
             <div className="mt-5 flex justify-center">
@@ -161,9 +161,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[14px] border border-[#d4d4d4]/30 bg-[#d4d4d4]/12 text-[#d4d4d4]">
             <ShieldAlert size={28} />
           </div>
-          <h1 className="text-[20px] font-semibold text-white">Du hast gerade einen Test laufen.</h1>
+          <h1 className="text-[20px] font-semibold text-white">Ein Test läuft bereits.</h1>
           <p className="mx-auto mt-2 max-w-md text-[13px] leading-5 text-[#98989d]">
-            Während der Test aktiv ist, kannst du keine andere Seite im Dashboard öffnen.
+            Während des Tests können Sie keine anderen Seiten im FIB OS öffnen.
           </p>
           <div className="mt-5 flex justify-center">
             <Link href={activeTestPath}>

@@ -14,8 +14,14 @@ const load = (factory: () => Promise<ComponentType>) => dynamic(factory, { ssr: 
 export const NATIVE_APPS: Record<string, ComponentType> = {
   'system-settings': load(() => import('./settings-app').then((module) => module.SettingsWindow)),
   personnel: load(() => import('./personnel/personnel-app').then((module) => module.PersonnelApp)),
+  ordnungen: load(() => import('./regulations-app').then((module) => module.RegulationsApp)),
+  uploads: load(() => import('./documents/documents-app').then((module) => module.DocumentsApp)),
+  investigations: load(() => import('./investigations-app').then((module) => module.InvestigationsApp)),
+  bodycam: load(() => import('./investigations-app').then(({ InvestigationsApp }) => function Bodycams() { return <InvestigationsApp bodycamOnly /> })),
   overview: load(() => import('./overview/overview-app').then((module) => module.OverviewApp)),
   duty: load(() => import('./duty/duty-app').then((module) => module.DutyApp)),
   sanctions: load(() => import('./sanctions/sanctions-app').then((module) => module.SanctionsApp)),
   'rank-changes': load(() => import('./rank-changes/rank-changes-app').then((module) => module.RankChangesApp)),
 }
+
+export const ModuleApp = load(() => import('./module-app').then((module) => module.ModuleApp))

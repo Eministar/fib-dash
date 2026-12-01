@@ -44,7 +44,7 @@ export default function AccountPage() {
             </div>
             <div>
               <h3 className="text-[13.5px] font-semibold text-[#eee]">Berechtigungen</h3>
-              <p className="text-[11.5px] text-[#8e8e93] mt-0.5">Gruppen werden bei jedem Login aus deinen Discord-Rollen berechnet.</p>
+              <p className="text-[11.5px] text-[#8e8e93] mt-0.5">Gruppen werden bei jedem Login aus Ihren Discord-Rollen berechnet.</p>
             </div>
           </div>
 

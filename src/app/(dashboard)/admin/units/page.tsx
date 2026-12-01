@@ -412,12 +412,12 @@ export default function UnitsPage() {
     setUnitModalOpen(true)
   }
   const goToGroupStep = (step: number) => {
-    if (step > 0 && !groupForm.name.trim()) { addToast({ type: 'error', title: 'Name fehlt', message: 'Gib der Unitgruppe zuerst einen eindeutigen Namen.' }); return }
+    if (step > 0 && !groupForm.name.trim()) { addToast({ type: 'error', title: 'Name fehlt', message: 'Geben Sie der Unitgruppe einen eindeutigen Namen.' }); return }
     setGroupStep(Math.max(0, Math.min(step, GROUP_STEPS.length - 1)))
   }
   const saveGroup = async () => {
     const payload = { name: groupForm.name.trim(), description: groupForm.description.trim(), color: groupForm.color, icon: groupForm.icon, sortOrder: groupForm.sortOrder, active: groupForm.active, showInNavigation: groupForm.showInNavigation && selectedModuleEntries(groupForm.modules).length > 0, modules: groupForm.modules, permissions: groupForm.permissions, memberDiscordRoleId: groupForm.memberDiscordRoleId, leadershipDiscordRoleId: groupForm.leadershipDiscordRoleId }
-    try { await execute(editingGroup ? `/api/unit-groups/${editingGroup.id}` : '/api/unit-groups', { method: editingGroup ? 'PATCH' : 'POST', body: JSON.stringify(payload) }); addToast({ type: 'success', title: editingGroup ? 'Unitgruppe gespeichert' : 'Unitgruppe erstellt', message: 'Füge jetzt die Unterränge hinzu und markiere die Leitung.' }); setGroupModalOpen(false); await refreshAll() } catch (error) { addToast({ type: 'error', title: 'Unitgruppe konnte nicht gespeichert werden', message: error instanceof Error ? error.message : '' }) }
+    try { await execute(editingGroup ? `/api/unit-groups/${editingGroup.id}` : '/api/unit-groups', { method: editingGroup ? 'PATCH' : 'POST', body: JSON.stringify(payload) }); addToast({ type: 'success', title: editingGroup ? 'Unitgruppe gespeichert' : 'Unitgruppe erstellt', message: 'Fügen Sie die Unterränge hinzu und markieren Sie die Leitung.' }); setGroupModalOpen(false); await refreshAll() } catch (error) { addToast({ type: 'error', title: 'Unitgruppe konnte nicht gespeichert werden', message: error instanceof Error ? error.message : '' }) }
   }
   const saveUnit = async () => {
     const payload = { name: unitForm.name.trim(), description: unitForm.description.trim(), color: unitForm.color, icon: unitForm.icon, sortOrder: unitForm.sortOrder, active: unitForm.active, groupId: unitForm.groupId || null, isLeadership: unitForm.isLeadership, discordRoleId: unitForm.discordRoleId || null, showInNavigation: false }
@@ -605,7 +605,7 @@ export default function UnitsPage() {
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#8e8e93]">Unterränge dieser Gruppe</p>
                       <p className="mt-1 text-[11px] text-[#8e8e93]">
-                        Verschiebe Ränge am Griff, um die Reihenfolge direkt festzulegen. Markiere Leitungsränge für automatische Rollen.
+                        Verschieben Sie Ränge am Griff, um die Reihenfolge festzulegen. Markieren Sie Leitungsränge für die automatische Rollenvergabe.
                       </p>
                     </div>
                     <Button variant="secondary" size="sm" onClick={() => openCreateUnit(group.id)}>
@@ -629,7 +629,7 @@ export default function UnitsPage() {
                     </Reorder.Group>
                   ) : (
                     <div className="rounded-[11px] border border-dashed border-[#414141] px-4 py-8 text-center text-[11px] text-[#8e8e93]">
-                      Noch keine Unterränge. Füge den ersten Rang hinzu.
+                      Noch keine Unterränge. Fügen Sie den ersten Rang hinzu.
                     </div>
                   )}
                 </div>
@@ -756,7 +756,7 @@ export default function UnitsPage() {
               <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#d4d4d4]/75">Schritt 1 · Identität</p>
               <h3 className="mt-1.5 text-[16px] font-semibold text-white">Wie heißt diese Unitgruppe?</h3>
               <p className="mt-1 text-[11px] leading-5 text-[#8e8e93]">
-                Die Gruppe ist die sichtbare Klammer. Darunter legst du später Ränge wie Leitung, Senior oder Agent an.
+                Die Gruppe ist die sichtbare Klammer. Darunter können Sie Ränge wie Leitung, Senior oder Agent anlegen.
               </p>
               <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_220px]">
                 <div className="space-y-4">
@@ -1066,7 +1066,7 @@ export default function UnitsPage() {
             <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#d4d4d4]/75">Unitrang</p>
             <h3 className="mt-1.5 text-[16px] font-semibold text-white">Welche Rolle hat dieser Unterrang?</h3>
             <p className="mt-1 text-[11px] leading-5 text-[#8e8e93]">
-              Ein Unterrang ist die konkrete Zuordnung eines Agents innerhalb einer Unitgruppe. Markiere alle Ränge, die zur Leitung gehören.
+              Ein Unterrang ordnet einen Agent innerhalb einer Unitgruppe ein. Markieren Sie alle Ränge, die zur Leitung gehören.
             </p>
           </div>
           <div>

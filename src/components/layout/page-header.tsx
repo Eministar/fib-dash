@@ -16,7 +16,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, eyebrow, action, breadcrumbs, leading, badge }: PageHeaderProps) {
     return (
-        <div className="mb-5">
+        <div className="workspace-page-heading mb-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3.5">
                     {leading && <div className="shrink-0">{leading}</div>}

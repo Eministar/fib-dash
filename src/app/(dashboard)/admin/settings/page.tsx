@@ -627,7 +627,7 @@ export default function SettingsPage() {
               description="Formuliert aus Stichwörtern Chronologie-Einträge und neue Einsatzakten, im Dashboard und per /fib-ki. Schreibt ein Agent im Discord-Beitrag einer Akte, antwortet der Bot mit einem Vorschlag: ausformulierter Eintrag, Änderungen an der Akte (Status, Priorität, Fallführung, Ermittler, Personen, Fahrzeuge, Titel) und Anhänge. Mit „Übernehmen“ wird alles im Namen des Agents ausgeführt. Kurz, sachlich, ohne erfundene Angaben."
           >
             {aiStatusData && !aiStatusData.configured && (
-                <Notice tone="warn">Kein API-Key hinterlegt. Trage <code>DEEPSEEK_API_KEY</code> in die Umgebungsdatei (.env) des Servers ein und starte ihn neu. Bis dahin ist der KI-Knopf ausgeblendet.</Notice>
+                <Notice tone="warn">Kein API-Key hinterlegt. Tragen Sie <code>DEEPSEEK_API_KEY</code> in die Umgebungsdatei (.env) des Servers ein und starten Sie den Server neu. Bis dahin ist der KI-Knopf ausgeblendet.</Notice>
             )}
             <div className="rounded-[10px] border border-[#38383a] bg-[#161617] p-3">
               <Checkbox
@@ -662,7 +662,7 @@ export default function SettingsPage() {
                 <Notice tone="warn">DISCORD_BOT_TOKEN ist nicht gesetzt. Die Oberfläche kann gespeichert werden, Discord-Rollen und Channel werden aber erst mit Bot-Token geladen.</Notice>
             )}
             {discordData && !discordData.diagnostics.guildConfigured && (
-                <Notice tone="warn">Guild-ID fehlt. Setze sie hier oder über DISCORD_GUILD_ID, sonst können Rollen und Commands nicht geladen werden.</Notice>
+                <Notice tone="warn">Guild-ID fehlt. Hinterlegen Sie die Guild-ID hier oder über DISCORD_GUILD_ID, damit Rollen und Befehle geladen werden können.</Notice>
             )}
             {discordData && !discordData.diagnostics.publicKeyConfigured && (
                 <Notice tone="warn">DISCORD_PUBLIC_KEY fehlt. Discord-Buttons und Modals werden ohne diesen Public Key von der App abgelehnt.</Notice>
@@ -942,7 +942,7 @@ export default function SettingsPage() {
               <RoleMapGroup title="Ausbildungsrollen" items={(discordData?.trainings ?? []).map((training) => ({ key: training.id, label: training.label }))} value={discordForm.trainingRoleMap} options={roleOptions} onChange={(key, roleId) => setRoleMap('trainingRoleMap', key, roleId)} />
               <RoleMapGroup
                   title="Individuelle Unit-Rollen"
-                  hint="Für gruppierte Units pflegst du die Rangrolle direkt unter „Units verwalten“. Diese Liste bleibt für eigenständige oder ältere Units verfügbar."
+                  hint="Für gruppierte Units pflegen Sie die Rangrolle direkt unter „Units verwalten“. Diese Liste bleibt für eigenständige oder ältere Units verfügbar."
                   items={(discordData?.units ?? []).map((unit) => ({ key: unit.key, label: unit.name }))}
                   value={discordForm.unitRoleMap}
                   options={roleOptions}

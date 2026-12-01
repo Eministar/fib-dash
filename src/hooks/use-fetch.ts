@@ -80,7 +80,7 @@ export function useFetch<T>(url: string | null, refreshInterval = LIVE_REFRESH_I
       const keepShowingData = options?.silent && hasDataRef.current && connectionProblem
       if (requestIdRef.current === requestId && !keepShowingData) {
         setError(connectionProblem
-          ? 'Keine Verbindung zum Server. Bitte prüfe deine Verbindung und versuch es erneut.'
+          ? 'Keine Verbindung zum Server. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.'
           : e instanceof Error ? e.message : 'Unbekannter Fehler')
       }
     } finally {

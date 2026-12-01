@@ -22,7 +22,7 @@ function reportToOs() {
  *   Bestätigungsdialog. Der App Router kann Navigation nicht blockieren,
  *   deshalb fangen wir den Klick in der Capture-Phase ab, bevor `<Link>` ihn sieht.
  */
-export function useUnsavedChanges(dirty: boolean, message = 'Deine Änderungen gehen verloren, wenn du die Seite jetzt verlässt.') {
+export function useUnsavedChanges(dirty: boolean, message = 'Wenn Sie die Seite verlassen, gehen Ihre ungespeicherten Änderungen verloren.') {
   const confirm = useConfirm()
   const router = useRouter()
   const dirtyRef = useRef(dirty)

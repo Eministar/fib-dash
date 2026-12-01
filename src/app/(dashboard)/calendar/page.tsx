@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
+import Link, { useAppNavigation } from '@/components/os/kit/app-navigation'
 import { CalendarDays, Megaphone, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { PageLoader } from '@/components/ui/loading'
@@ -66,6 +66,7 @@ function localDateTimeValue(days = 0) {
 
 export default function CalendarPage() {
   const { user } = useAuth()
+  const inWindow = Boolean(useAppNavigation())
   const canView = hasPermission(user, 'calendar:view')
   const canManage = hasPermission(user, 'calendar:manage')
   const { execute } = useApi()
@@ -73,6 +74,7 @@ export default function CalendarPage() {
   const { data: events, loading, refetch } = useFetch<CalendarEvent[]>(canView ? '/api/calendar-events' : null)
   const { data: agents } = useFetch<Agent[]>(canManage ? '/api/agents' : null)
   const [modalOpen, setModalOpen] = useState(false)
+  const [day, setDay] = useState('')
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -130,6 +132,10 @@ export default function CalendarPage() {
   if (!canView) return <UnauthorizedContent />
   if (loading) return <PageLoader withHeader />
 
+  const dateKey = (value: string) => toLocalDateTimeInput(new Date(value)).slice(0, 10)
+  const days = [...new Set((events ?? []).map((event) => dateKey(event.startsAt)))].sort()
+  const visibleEvents = (events ?? []).filter((event) => !day || !inWindow || dateKey(event.startsAt) === day)
+
   return (
     <div className="max-w-6xl mx-auto space-y-5">
       <PageHeader
@@ -143,12 +149,19 @@ export default function CalendarPage() {
         )}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        {(events ?? []).map((event) => (
+      <div className={inWindow ? 'os-calendar-agenda' : undefined}>
+        {inWindow && <nav aria-label="Termintage">
+          <button type="button" aria-pressed={!day} onClick={() => setDay('')}>Alle Termine <span>{events?.length ?? 0}</span></button>
+          {days.map((key) => <button key={key} type="button" aria-pressed={day === key} onClick={() => setDay(key)}>
+            {new Date(`${key}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })} <span>{events?.filter((event) => dateKey(event.startsAt) === key).length}</span>
+          </button>)}
+        </nav>}
+      <div className={inWindow ? 'os-calendar-entries' : 'grid grid-cols-1 lg:grid-cols-2 gap-3'}>
+        {visibleEvents.map((event) => (
           <div
             key={event.id}
-            className="glass-panel-elevated rounded-[14px] border border-[#38383a]/45 p-4"
-            style={{
+            className={inWindow ? 'os-calendar-event' : 'glass-panel-elevated rounded-[14px] border border-[#38383a]/45 p-4'}
+            style={inWindow ? undefined : {
               borderLeftWidth: 4,
               borderLeftColor: moduleMeta[event.module ?? '']?.color ?? '#d4d4d4',
             }}
@@ -156,7 +169,7 @@ export default function CalendarPage() {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-[6px] border border-[#d4d4d4]/20 bg-[#d4d4d4]/8 px-2 py-0.5 text-[11px] font-semibold text-[#d4d4d4]">{event.type}</span>
+                  <span className="rounded-[6px] border border-[#d4d4d4]/20 bg-[#d4d4d4]/8 px-2 py-0.5 text-[11px] font-semibold text-[#d4d4d4]">{eventTypes.find((type) => type.value === event.type)?.label ?? event.type}</span>
                   {event.module && (
                     <span
                       className="rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold"
@@ -175,7 +188,7 @@ export default function CalendarPage() {
                 <p className="mt-1 text-[12px] text-[#98989d]">{formatDateTime(event.startsAt)}{event.endsAt ? ` → ${formatDateTime(event.endsAt)}` : ''}</p>
               </div>
               {canManage && (
-                <button type="button" onClick={() => deleteEvent(event.id)} className="rounded-[7px] p-1.5 text-[#8e8e93] transition-colors hover:bg-[#321218]/60 hover:text-[#fca5a5]">
+                <button type="button" aria-label={`${event.title} löschen`} onClick={() => deleteEvent(event.id)} className="rounded-[7px] p-1.5 text-[#8e8e93] transition-colors hover:bg-[#321218]/60 hover:text-[#fca5a5]">
                   <Trash2 size={14} />
                 </button>
               )}
@@ -189,9 +202,11 @@ export default function CalendarPage() {
             )}
           </div>
         ))}
+        {inWindow && visibleEvents.length === 0 && <p className="p-5 text-[#bcc8db]">Keine Termine für diese Auswahl.</p>}
+      </div>
       </div>
 
-      {(events ?? []).length === 0 && (
+      {!inWindow && !visibleEvents.length && (
         <div className="glass-panel-elevated rounded-[14px] p-12 text-center">
           <CalendarDays size={28} className="mx-auto mb-3 text-[#d4d4d4]/35" />
           <p className="text-[13px] text-[#98989d]">Keine Termine vorhanden</p>

@@ -175,11 +175,11 @@ function GeneralSection() {
         </Row>
       </Group>
       <Group title="Synchronisierung">
-        <Row label="Einstellungen" description={sync === 'server' ? 'Werden mit deinem Konto synchronisiert und gelten auf allen Geräten.' : sync === 'local' ? 'Derzeit nur in diesem Browser gespeichert (Server nicht erreichbar oder noch nicht eingerichtet).' : 'Wird abgeglichen …'}>
+        <Row label="Einstellungen" description={sync === 'server' ? 'Werden mit Ihrem Konto synchronisiert und gelten auf allen Geräten.' : sync === 'local' ? 'Derzeit nur in diesem Browser gespeichert (Server nicht erreichbar oder noch nicht eingerichtet).' : 'Wird abgeglichen …'}>
           <span className="text-[12px] text-[color:var(--os-text-3)]">{sync === 'server' ? 'Synchron' : sync === 'local' ? 'Lokal' : '…'}</span>
         </Row>
       </Group>
-      <Group title="Verfügbare Anwendungen" footer="Welche Apps erscheinen, ergibt sich aus deinen Rechten. Der Server prüft jeden Zugriff zusätzlich.">
+      <Group title="Verfügbare Anwendungen" footer="Welche Apps erscheinen, ergibt sich aus Ihren Berechtigungen. Der Server prüft jeden Zugriff zusätzlich.">
         <Row label={`${apps.filter((app) => !app.hidden).length} Anwendungen freigeschaltet`}>
           <button type="button" className="os-button" onClick={() => wm.setOverlay('launchpad')}>Programme zeigen</button>
         </Row>
@@ -201,7 +201,7 @@ function AppearanceSection() {
   return (
     <>
       <Group title="Darstellung">
-        <Row label="Erscheinungsbild" description="„Automatisch“ folgt der Einstellung deines Betriebssystems.">
+        <Row label="Erscheinungsbild" description="„Automatisch“ folgt der Einstellung Ihres Betriebssystems.">
           <Segmented label="Erscheinungsbild" value={appearance.theme} onChange={(theme) => patch('appearance', { theme })} options={[{ value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }, { value: 'auto', label: 'Automatisch' }]} />
         </Row>
         <Row label="Akzentfarbe">
@@ -271,7 +271,7 @@ function DesktopSection() {
           <span className="os-mono text-[12px] text-[color:var(--os-text-3)]">{desktop.icons.length}</span>
         </Row>
       </Group>
-      <Group title="Widgets" footer="Widgets zeigen echte Daten: Uhrzeit, deinen Dienststatus (mit Stempeluhr) und ungelesene Mitteilungen.">
+      <Group title="Widgets" footer="Widgets zeigen echte Daten: Uhrzeit, Ihren Dienststatus (mit Stempeluhr) und ungelesene Mitteilungen.">
         <Row label="Widgets anzeigen">
           <Toggle label="Widgets anzeigen" checked={desktop.showWidgets} onChange={(showWidgets) => patch('desktop', { showWidgets })} />
         </Row>
@@ -352,7 +352,7 @@ function NotificationsSection() {
         <Row label="Banner für neue Mitteilungen"><Toggle label="Banner" checked={notifications.banners} onChange={(banners) => patch('notifications', { banners })} /></Row>
         <Row label="Nicht stören" description="Keine Banner. Mitteilungen landen weiterhin in der Mitteilungszentrale."><Toggle label="Nicht stören" checked={notifications.doNotDisturb} onChange={(doNotDisturb) => patch('notifications', { doNotDisturb })} /></Row>
       </Group>
-      <Group title="Banner je Art" footer="Welche Mitteilungen du überhaupt bekommst, entscheiden deine Rechte und Zuständigkeiten.">
+      <Group title="Banner je Art" footer="Welche Mitteilungen Sie erhalten, richtet sich nach Ihren Berechtigungen und Zuständigkeiten.">
         {NOTIFICATION_KINDS.map((kind) => (
           <Row key={kind} label={NOTIFICATION_KIND_LABELS[kind]}>
             <Toggle
@@ -400,11 +400,11 @@ function AccessibilitySection() {
   return (
     <>
       <Group title="Bewegung">
-        <Row label="Bewegung reduzieren" description="„Systemvorgabe“ folgt der Einstellung „Bewegung reduzieren“ deines Geräts.">
+        <Row label="Bewegung reduzieren" description="„Systemvorgabe“ folgt der Einstellung „Bewegung reduzieren“ Ihres Geräts.">
           <Segmented label="Bewegung" value={appearance.motion} onChange={(motion) => patch('appearance', { motion })} options={[{ value: 'system', label: 'Systemvorgabe' }, { value: 'reduced', label: 'Reduziert' }, { value: 'full', label: 'Voll' }]} />
         </Row>
       </Group>
-      <Group title="Darstellung" footer="Erhöhter Kontrast deines Betriebssystems wird automatisch übernommen.">
+      <Group title="Darstellung" footer="Erhöhter Kontrast Ihres Betriebssystems wird automatisch übernommen.">
         <Row label="Transparenz reduzieren" description="Menüleiste, Dock und Menüs werden deckend."><Toggle label="Transparenz reduzieren" checked={appearance.reduceTransparency} onChange={(reduceTransparency) => patch('appearance', { reduceTransparency })} /></Row>
       </Group>
       <Group title="Tastatur und Screenreader" footer="Alle Systemfunktionen sind per Tastatur erreichbar: Tab bewegt den Fokus, Pfeiltasten bewegen in Menüs, Dock, Programmen und Schreibtisch, Enter öffnet, Esc schließt. Kontextmenüs öffnen mit ⇧F10 oder der Menütaste.">
@@ -442,7 +442,7 @@ function AccountSection() {
       <Group title="Konto">
         <Row label="Mein Konto" description="Eigene Akte, Einträge und Kontodaten."><button type="button" className="os-button" onClick={() => wm.openApp('account')}>Öffnen</button></Row>
         {profile?.agent && <Row label="Meine Personalakte"><button type="button" className="os-button" onClick={() => wm.openPath(`/agents/${profile.agent!.id}`)}>Öffnen</button></Row>}
-        <Row label="Berechtigungen" description="Kommen aus deinen Discord-Rollen und Benutzergruppen."><span className="os-mono text-[12px] text-[color:var(--os-text-3)]">{user.permissions.length}</span></Row>
+        <Row label="Berechtigungen" description="Ergeben sich aus Ihren Discord-Rollen und Benutzergruppen."><span className="os-mono text-[12px] text-[color:var(--os-text-3)]">{user.permissions.length}</span></Row>
       </Group>
     </>
   )
@@ -525,7 +525,7 @@ function AboutSection() {
         <Row label="Build"><span className="os-mono text-[12.5px]">{version?.buildId?.slice(0, 12) ?? '—'}</span></Row>
         <Row label="Anwendungen"><span className="os-mono text-[12.5px]">{apps.filter((app) => !app.hidden).length}</span></Row>
       </Group>
-      <Group title="Architektur" footer="Jede Anwendung läuft in einem eigenen, gleich-originigen Fenster. Rechte werden ausschließlich serverseitig durchgesetzt; FIB OS blendet nur aus, was du nicht öffnen darfst.">
+      <Group title="Architektur" footer="Jede Anwendung öffnet sich in einem eigenen Fenster. Ihre Berechtigungen bestimmen, welche Apps Ihnen zur Verfügung stehen.">
         <Row label="Window Manager, Dock, Suche, Mitteilungen, Arbeitsflächen" />
       </Group>
     </>

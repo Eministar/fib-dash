@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import { PageLoader } from '@/components/ui/loading'
 
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useAppSearchParams as useSearchParams } from '@/components/os/kit/app-navigation'
 
 import { InternalAffairsNavigation, type InternalAffairsSection } from '@/components/internal-affairs/internal-affairs-navigation'
 import { UnauthorizedContent } from '@/components/layout/unauthorized-content'

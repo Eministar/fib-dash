@@ -132,7 +132,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!entry) return error('Rangänderung nicht gefunden', 404)
 
     const elevated = hasPermission(user, 'rank-changes:full-access')
-    if (entry.createdById !== user.id && !elevated) return error('Du kannst diesen Eintrag nur als Änderung vorschlagen', 403)
+    if (entry.createdById !== user.id && !elevated) return error('Sie können nur eine Änderung für diesen Eintrag vorschlagen', 403)
     if (entry.executed || entry.list.status === 'COMPLETED') return error('Dieser Eintrag kann nicht mehr bearbeitet werden', 409)
 
     const before = rankChangeSnapshot(entry)

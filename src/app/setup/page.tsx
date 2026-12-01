@@ -301,10 +301,10 @@ export default function SetupPage() {
           </div>
           <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#d4d4d4]">Ersteinrichtung</p>
           <h1 className="max-w-[620px] text-[32px] font-semibold leading-[1.12] tracking-[-0.035em] text-white sm:text-[40px]">
-              Willkommen in deinem neuen FIB Dashboard.
+              Willkommen in Ihrem neuen FIB OS.
           </h1>
           <p className="mt-5 max-w-[600px] text-[14px] leading-7 text-[#98989d]">
-            Wir verbinden jetzt Datenbank und Discord, laden deinen Bot live und richten den ersten geschützten Zugang ein. Die Zugangsdaten bleiben dabei ausschließlich auf diesem Server.
+            Wir verbinden jetzt Datenbank und Discord, laden Ihren Bot und richten den ersten geschützten Zugang ein. Die Zugangsdaten bleiben dabei ausschließlich auf diesem Server.
           </p>
           <div className="mt-8 grid gap-3 sm:grid-cols-3">
             {[
@@ -466,7 +466,7 @@ export default function SetupPage() {
 
           <div className="mt-5 space-y-3">
             {error && <InlineMessage tone="error">{error}</InlineMessage>}
-            <InlineMessage tone="info">Aktiviere im Discord Developer Portal unter <strong className="font-semibold">Bot → Privileged Gateway Intents</strong> den Server Members Intent für die automatische Rollensynchronisierung.</InlineMessage>
+            <InlineMessage tone="info">Aktivieren Sie im Discord Developer Portal unter <strong className="font-semibold">Bot → Privileged Gateway Intents</strong> den Server Members Intent für die automatische Rollensynchronisierung.</InlineMessage>
           </div>
         </div>
       )
@@ -480,7 +480,7 @@ export default function SetupPage() {
               <ShieldCheck size={22} />
             </div>
             <h2 className="text-[25px] font-semibold tracking-[-0.025em] text-white">Server und Zugriff</h2>
-            <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#969696]">Wähle den Department-Server und mindestens eine Rolle, die den ersten Vollzugriff erhält.</p>
+            <p className="mt-2 max-w-xl text-[13px] leading-6 text-[#969696]">Wählen Sie den Department-Server und mindestens eine Rolle, die den ersten Vollzugriff erhält.</p>
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
@@ -684,7 +684,7 @@ export default function SetupPage() {
                 </div>
                 <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.19em] text-[#5ee0b0]">Einrichtung abgeschlossen</p>
                 <h1 className="max-w-lg text-[31px] font-semibold leading-tight tracking-[-0.035em] text-white">Das Department Dashboard ist einsatzbereit.</h1>
-                <p className="mt-4 max-w-md text-[13px] leading-6 text-[#979797]">Datenbank, Discord Bot und der erste Admin-Zugang sind eingerichtet. Nach dem Login kannst du Ränge, Ausbildungen und weitere Rollen konfigurieren.</p>
+                <p className="mt-4 max-w-md text-[13px] leading-6 text-[#979797]">Datenbank, Discord Bot und der erste Admin-Zugang sind eingerichtet. Nach der Anmeldung können Sie Ränge, Ausbildungen und weitere Rollen konfigurieren.</p>
                 <div className="mt-8">
                   <PrimaryButton onClick={() => window.location.assign('/login')}>Zum Discord-Login <ArrowRight size={15} /></PrimaryButton>
                 </div>

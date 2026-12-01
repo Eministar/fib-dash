@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import Link from '@/components/os/kit/app-navigation'
+import { useAppRouter as useRouter } from '@/components/os/kit/app-navigation'
 import { AlertTriangle, ShieldCheck, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'

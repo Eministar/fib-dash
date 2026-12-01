@@ -521,7 +521,7 @@ export function ModuleDocuments({ module, title: pageTitle, description, emptyDo
                 <FileText size={32} className="text-[#d4d4d4]/70" />
               </div>
               <p className="text-[14px] font-semibold text-[#e5e5e5] mb-1">Kein Dokument ausgewählt</p>
-              <p className="text-[12.5px] text-[#98989d] mb-4 max-w-xs">Wähle ein Dokument aus der Seitenleiste oder erstelle ein neues.</p>
+              <p className="text-[12.5px] text-[#98989d] mb-4 max-w-xs">Wählen Sie ein Dokument in der Seitenleiste oder erstellen Sie ein neues.</p>
               {canManage && <Button size="sm" onClick={() => setDocModalOpen(true)}><Plus size={13} /> Neues Dokument</Button>}
             </div>
         )}

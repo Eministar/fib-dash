@@ -75,8 +75,8 @@ export default function AgreementSigningPage() {
   const notice =
     agreement.status === 'DRAFT' ? 'Dieser Vertrag ist noch nicht freigegeben.'
     : agreement.status === 'CANCELLED' ? 'Dieser Vertrag wurde zurückgezogen.'
-    : party.signedAt ? `Du hast am ${new Date(party.signedAt).toLocaleString('de-DE')} unterschrieben.`
-    : party.declinedAt ? 'Du hast diesen Vertrag abgelehnt.'
+    : party.signedAt ? `Sie haben am ${new Date(party.signedAt).toLocaleString('de-DE')} unterschrieben.`
+    : party.declinedAt ? 'Sie haben diesen Vertrag abgelehnt.'
     : agreement.status === 'DECLINED' ? 'Eine andere Partei hat diesen Vertrag abgelehnt.'
     : agreement.status === 'SIGNED' ? 'Alle Parteien haben unterschrieben.'
     : null
@@ -85,7 +85,7 @@ export default function AgreementSigningPage() {
     <main className="mx-auto max-w-4xl space-y-5 px-4 py-8 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <p className="text-sm text-[#98989d]">
-          Du unterschreibst für: <span className="font-semibold text-white">{party.name}</span>
+          Sie unterschreiben für <span className="font-semibold text-white">{party.name}</span>
           {party.role ? ` · ${party.role}` : ''}
         </p>
         <Button size="sm" variant="outline" onClick={() => window.print()}>
@@ -117,7 +117,7 @@ export default function AgreementSigningPage() {
             <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
             Ich habe den Vertrag vollständig gelesen und stimme zu.
           </label>
-          <p className="text-xs text-[#c08a5a]">Dieser Link ist persönlich. Wer ihn besitzt, kann für deine Partei unterschreiben.</p>
+          <p className="text-xs text-[#c08a5a]">Dieser Link ist persönlich. Wer ihn besitzt, kann für Ihre Partei unterschreiben.</p>
           {formError && <p role="alert" className="text-sm text-red-300">{formError}</p>}
           <div className="flex flex-wrap gap-2">
             <Button loading={busy} disabled={name.trim().length < 3 || !confirmed} onClick={() => submit({ action: 'sign', name, confirmed })}>

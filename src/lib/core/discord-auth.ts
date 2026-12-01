@@ -193,7 +193,7 @@ export async function fetchDiscordCurrentUser(accessToken: string) {
 
 export async function syncDiscordUserProfile(user: DiscordApiUser) {
   const member = await getDiscordGuildMember(user.id)
-  if (!member) throw new DiscordAuthError('Du bist auf dem konfigurierten Discord-Server nicht vorhanden')
+  if (!member) throw new DiscordAuthError('Ihr Konto ist dem konfigurierten Discord-Server nicht beigetreten')
 
   return upsertDiscordUser({
     user,
@@ -205,7 +205,7 @@ export async function syncDiscordUserProfile(user: DiscordApiUser) {
 
 export async function syncDiscordApplicantProfile(user: DiscordApiUser) {
   const member = await getDiscordGuildMember(user.id)
-  if (!member) throw new DiscordAuthError('Du bist auf dem konfigurierten Discord-Server nicht vorhanden')
+  if (!member) throw new DiscordAuthError('Ihr Konto ist dem konfigurierten Discord-Server nicht beigetreten')
 
   return upsertDiscordApplicant({
     user,
@@ -226,7 +226,7 @@ export async function syncDiscordApplicantProfile(user: DiscordApiUser) {
  */
 export async function syncDiscordContractSignerProfile(user: DiscordApiUser) {
   const member = await getDiscordGuildMember(user.id)
-  if (!member) throw new DiscordAuthError('Du bist auf dem konfigurierten Discord-Server nicht vorhanden')
+  if (!member) throw new DiscordAuthError('Ihr Konto ist dem konfigurierten Discord-Server nicht beigetreten')
 
   return upsertDiscordContractSigner({
     user,
@@ -277,7 +277,7 @@ export async function upsertDiscordContractSigner(profile: DiscordMemberProfile)
 export async function upsertDiscordUser(profile: DiscordMemberProfile) {
   const config = await getDiscordConfig()
   if (!hasLoginRole(profile.roles, config.authLoginRoleIds, config.authGroupRoleMap, config.authRolePermissionMap, config.bodycamViewerRoleId)) {
-    throw new DiscordAuthError('Dir fehlt die benötigte Discord-Rolle für dieses Dashboard')
+    throw new DiscordAuthError('Ihrem Discord-Konto fehlt die erforderliche Rolle für FIB OS')
   }
 
   const rolePermissions = matchingRolePermissions(profile.roles, config.authRolePermissionMap)
@@ -358,7 +358,7 @@ export async function upsertDiscordUser(profile: DiscordMemberProfile) {
 export async function upsertDiscordApplicant(profile: DiscordMemberProfile) {
   const config = await getDiscordConfig()
   if (!hasApplicantPortalRole(profile.roles, config.applicantRoleIds)) {
-    throw new DiscordAuthError('Dir fehlt die benötigte Discord-Rolle für das Bewerberportal')
+    throw new DiscordAuthError('Ihrem Discord-Konto fehlt die erforderliche Rolle für das Bewerberportal')
   }
 
   const existing = await prisma.user.findFirst({ where: { discordId: profile.user.id }, select: { id: true } })

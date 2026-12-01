@@ -28,7 +28,7 @@
     <div class="login-card">
       <img class="login-logo" src="/src/assets/fib-seal.png" alt="" width="72" height="72">
       <h1 class="type-title">FIB Desktop</h1>
-      <p class="type-body muted">Melde dich mit deinem Discord-Konto an – genau wie im Dashboard.</p>
+      <p class="type-body muted">Melden Sie sich mit Ihrem Discord-Konto an.</p>
       <fluent-button id="login-button" appearance="primary" size="large">Mit Discord anmelden</fluent-button>
       <div id="login-waiting" class="inline-status" hidden>
         <fluent-spinner size="tiny"></fluent-spinner>
@@ -81,7 +81,7 @@
       <section class="page" data-page="home">
         <header class="page-header">
           <h1 class="type-title" id="home-greeting">Willkommen</h1>
-          <p class="type-body muted">Deine Werkzeuge für den Dienst – alles direkt mit dem Dashboard verbunden.</p>
+          <p class="type-body muted">Ihre Werkzeuge für den Dienst sind mit FIB OS verbunden.</p>
         </header>
         <div class="overview-grid" id="home-overview" hidden></div>
         <div class="tool-grid" id="tool-grid"></div>
@@ -95,7 +95,7 @@
         </header>
 
         <fluent-message-bar id="permission-warning" intent="warning" hidden>
-          Dein Konto darf keine Clips hochladen. Dafür brauchst du das Recht „Ermittlungsakten verwalten“.
+          Zum Hochladen von Clips benötigen Sie die Berechtigung „Ermittlungsakten verwalten“.
         </fluent-message-bar>
 
         <div class="card setting-row">
@@ -222,7 +222,7 @@
           <!-- Aktionsleiste -->
           <div class="card action-card">
             <fluent-message-bar id="gpu-warning" intent="warning" layout="multiline">
-              Beim Speichern wird der Clip über deine Grafikkarte zugeschnitten und komprimiert.
+              Beim Speichern wird der Clip über Ihre Grafikkarte zugeschnitten und komprimiert.
               Läuft gerade ein Spiel, kann es währenddessen kurz ruckeln.
             </fluent-message-bar>
             <div id="progress-row" class="progress-row" hidden>
@@ -325,14 +325,14 @@
       <section class="page" data-page="killclips" hidden>
         <header class="page-header">
           <h1 class="type-title">Kill-Clips</h1>
-          <p class="type-body muted">Erkennt deine Kills im Spiel, schneidet sie zusammen und postet sie automatisch in deinen Clips-Channel.</p>
+          <p class="type-body muted">Erkennt Ihre Kills im Spiel, schneidet die Aufnahmen und veröffentlicht sie automatisch in Ihrem Clips-Kanal.</p>
         </header>
 
         <div class="card kc-hero">
           <span class="kc-state-icon" id="kc-state-icon"><i data-icon="target"></i></span>
           <div class="kc-state-text">
             <span class="type-subtitle" id="kc-state-title">Aus</span>
-            <span class="type-body muted" id="kc-state-detail">Starte die Erkennung, bevor du ins Spiel gehst.</span>
+            <span class="type-body muted" id="kc-state-detail">Starten Sie die Erkennung vor dem Spiel.</span>
           </div>
           <fluent-button id="kc-toggle" appearance="primary" size="large"><i data-icon="target" slot="start"></i>Starten</fluent-button>
         </div>
@@ -344,7 +344,7 @@
         <div class="setting-group">
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="cloudUpload"></i></span>
-            <div class="setting-text"><span id="kc-channel">Dein Clips-Channel</span><span class="type-caption muted" id="kc-limit">Wird beim Start abgefragt</span></div>
+            <div class="setting-text"><span id="kc-channel">Ihr Clips-Kanal</span><span class="type-caption muted" id="kc-limit">Wird beim Start abgefragt</span></div>
           </div>
         </div>
 
@@ -580,7 +580,7 @@
             <div class="kc-canvas" id="kc-canvas">
               <div class="kc-canvas-empty" id="kc-canvas-empty">
                 <i data-icon="videoClip"></i>
-                <span id="kc-canvas-empty-text">Noch keine Aufnahme – mach im Spiel einen Kill und drück <kbd>Strg+Alt+K</kbd></span>
+                <span id="kc-canvas-empty-text">Noch keine Aufnahme. Drücken Sie nach einem Kill im Spiel <kbd>Strg+Alt+K</kbd></span>
               </div>
               <div class="kc-stage" id="kc-stage">
                 <img id="kc-shot" alt="Aufnahme zur Einrichtung. Einen Rahmen um die vollständige Kill-Feed-Meldung ziehen." hidden draggable="false">
@@ -619,7 +619,7 @@
         <div class="setting-group">
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="play"></i></span>
-            <div class="setting-text"><span>Mit Windows starten</span><span class="type-caption muted" id="s-auto-start-note">Öffnet FIB Desktop automatisch, sobald du dich bei Windows anmeldest.</span></div>
+            <div class="setting-text"><span>Mit Windows starten</span><span class="type-caption muted" id="s-auto-start-note">Öffnet FIB Desktop automatisch nach Ihrer Windows-Anmeldung.</span></div>
             <fluent-switch id="s-auto-start" class="setting-control" aria-label="Mit Windows starten" aria-describedby="s-auto-start-note"></fluent-switch>
           </div>
         </div>
@@ -627,7 +627,7 @@
         <div class="setting-group">
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="videoClip"></i></span>
-            <div class="setting-text"><span>Clip-Programm</span><span class="type-caption muted">Womit deine Clips aufgenommen werden</span></div>
+            <div class="setting-text"><span>Clip-Programm</span><span class="type-caption muted">Programm für Ihre Clip-Aufnahmen</span></div>
             <fluent-dropdown id="s-clipper" class="setting-control">
               <fluent-listbox>
                 <fluent-option value="selfclip">FIB Self-Clip (eigene Aufnahme)</fluent-option>
@@ -672,7 +672,7 @@
           </div>
           <div class="setting-row selfclip-only" hidden>
             <span class="setting-icon"><i data-icon="play"></i></span>
-            <div class="setting-text"><span>Spielton aufnehmen</span><span class="type-caption muted">Alles, was aus deinen Lautsprechern oder dem Headset kommt</span></div>
+            <div class="setting-text"><span>Spielton aufnehmen</span><span class="type-caption muted">Alles, was aus Ihren Lautsprechern oder Ihrem Headset kommt</span></div>
             <fluent-checkbox id="s-selfclip-audio" class="setting-control"></fluent-checkbox>
           </div>
           <div class="setting-row">

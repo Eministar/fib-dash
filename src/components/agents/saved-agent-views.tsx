@@ -14,6 +14,6 @@ export function SavedAgentViews({ userId, filters, onApply }: { userId: string; 
     validate={validAgentViews}
     defaultLabel="Alle Agents"
     placeholder="Zum Beispiel Agents in Ausbildung"
-    hint="Speichert Suche, Status, Rang, Unit und Markierung für dein Konto in diesem Browser."
+    hint="Speichert Suche, Status, Rang, Unit und Markierung für Ihr Konto in diesem Browser."
   />
 }

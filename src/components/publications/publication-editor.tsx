@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import Link from '@/components/os/kit/app-navigation'
+import { useAppRouter as useRouter } from '@/components/os/kit/app-navigation'
 import { ArrowLeft, ClipboardPaste, ExternalLink, FileText, Globe, Lock, Plus, Table2, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

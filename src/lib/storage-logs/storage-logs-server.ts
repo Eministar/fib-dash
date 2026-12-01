@@ -6,15 +6,16 @@ import { resolveBaseUrl } from '@/lib/site'
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 import {
   DEFAULT_ALERT_SETTINGS,
-  buildAgentNameMatcher,
+  buildStorageAgentMatcher,
   evaluateWithdrawals,
   isWeaponItem,
-  parseStorageEmbed,
+  parseStorageMessage,
   settingNumber,
   snowflakeAt,
   storageAlertMessage,
   storageSlug,
   type AlertSettings,
+  type StorageMessageSource,
 } from '@/lib/storage-logs/storage-logs'
 
 /**
@@ -67,20 +68,27 @@ export async function getStorageSettings(): Promise<StorageSettings> {
 }
 
 // Namensliste der Agents kurz merken; beim Einlesen vieler Nachrichten sonst je Embed eine Abfrage.
-let agentIndexCache: { expiresAt: number; match: (name: string) => string | null } | null = null
-async function agentIdForName(name: string) {
+let agentIndexCache: { expiresAt: number; match: ReturnType<typeof buildStorageAgentMatcher> } | null = null
+async function agentIdForActor(name: string, discordId?: string | null) {
   if (!agentIndexCache || Date.now() > agentIndexCache.expiresAt) {
-    const agents = await prisma.agent.findMany({ select: { id: true, firstName: true, lastName: true, status: true } })
-    agentIndexCache = { expiresAt: Date.now() + 60_000, match: buildAgentNameMatcher(agents) }
+    const agents = await prisma.agent.findMany({ select: { id: true, firstName: true, lastName: true, status: true, discordId: true, user: { select: { discordId: true } } } })
+    agentIndexCache = { expiresAt: Date.now() + 60_000, match: buildStorageAgentMatcher(agents) }
   }
-  return agentIndexCache.match(name)
+  return agentIndexCache.match(name, discordId)
 }
 
-export type DiscordMessageLike = {
+export type DiscordMessageLike = StorageMessageSource & {
   id: string
   channel_id: string
   timestamp?: string
-  embeds?: Array<{ title?: string | null; description?: string | null; timestamp?: string | null }>
+}
+
+type StorageActor = { agentId: string | null; actorName: string; actorDiscordId: string | null }
+
+function actorWhere(actor: StorageActor) {
+  if (actor.agentId) return { agentId: actor.agentId }
+  if (actor.actorDiscordId) return { agentId: null, actorDiscordId: actor.actorDiscordId }
+  return { agentId: null, actorDiscordId: null, actorName: actor.actorName }
 }
 
 async function createWithSlug<T>(create: (slug: string) => Promise<T>, prefix: 'LAG' | 'WARN') {
@@ -95,24 +103,32 @@ async function createWithSlug<T>(create: (slug: string) => Promise<T>, prefix: '
   throw new Error('Kein freier Slug gefunden')
 }
 
-/** Eine Discord-Nachricht einlesen. Gibt die neu angelegten Entnahmen zurück. */
-export async function ingestStorageMessage(message: DiscordMessageLike, settings?: StorageSettings) {
+/** Eine Discord-Nachricht einlesen. Gibt die neu angelegten Einträge zurück. */
+export async function ingestStorageMessage(message: DiscordMessageLike, settings?: StorageSettings, notify = true) {
   const config = settings ?? await getStorageSettings()
   if (!config.logChannelId || message.channel_id !== config.logChannelId) return []
 
-  const created: { agentId: string | null; actorName: string; occurredAt: Date }[] = []
-  for (const [index, embed] of (message.embeds ?? []).entries()) {
-    const parsed = parseStorageEmbed(embed)
-    if (!parsed) continue
+  const created: (StorageActor & { occurredAt: Date })[] = []
+  const withdrawals: typeof created = []
+  for (const { entry: parsed, index, timestamp } of parseStorageMessage(message)) {
     const sourceKey = `${message.id}:${index}`
-    if (await prisma.storageLogEntry.findUnique({ where: { sourceKey }, select: { id: true } })) continue
-    const occurredAt = new Date(embed.timestamp ?? message.timestamp ?? Date.now())
-    const agentId = await agentIdForName(parsed.actorName)
+    const existing = await prisma.storageLogEntry.findUnique({ where: { sourceKey }, select: { actorDiscordId: true } })
+    if (existing) {
+      if (parsed.actorDiscordId && !existing.actorDiscordId) {
+        const agentId = await agentIdForActor(parsed.actorName, parsed.actorDiscordId)
+        await prisma.storageLogEntry.updateMany({ where: { sourceKey, actorDiscordId: null }, data: { actorDiscordId: parsed.actorDiscordId, agentId, rawText: parsed.rawText } })
+      }
+      continue
+    }
+    const occurredAt = new Date(timestamp ?? message.timestamp ?? Date.now())
+    if (!Number.isFinite(occurredAt.getTime())) continue
+    const actorDiscordId = parsed.actorDiscordId ?? null
+    const agentId = await agentIdForActor(parsed.actorName, actorDiscordId)
     try {
       await createWithSlug((slug) => prisma.storageLogEntry.create({
         data: {
           slug, sourceKey, channelId: message.channel_id, messageId: message.id,
-          direction: parsed.direction, actorName: parsed.actorName, agentId,
+          direction: parsed.direction, actorName: parsed.actorName, actorDiscordId, agentId,
           item: parsed.item, quantity: parsed.quantity, isWeapon: isWeaponItem(parsed.item, config.weaponItems),
           storage: parsed.storage, occurredAt, rawText: parsed.rawText,
         },
@@ -122,20 +138,22 @@ export async function ingestStorageMessage(message: DiscordMessageLike, settings
       if (isUniqueConstraintError(error)) continue // gleichzeitig vom Gateway und vom Nachholen eingelesen
       throw error
     }
-    if (parsed.direction === 'OUT') created.push({ agentId, actorName: parsed.actorName, occurredAt })
+    const actor = { agentId, actorName: parsed.actorName, actorDiscordId, occurredAt }
+    created.push(actor)
+    if (parsed.direction === 'OUT') withdrawals.push(actor)
   }
 
   // Je betroffener Person einmal prüfen, nur für frische Entnahmen.
-  const fresh = created.filter((entry) => Date.now() - entry.occurredAt.getTime() < ALERT_MAX_AGE_MS)
-  const people = new Map(fresh.map((entry) => [entry.agentId ?? `name:${entry.actorName}`, entry]))
-  for (const entry of people.values()) await checkStorageAlert(entry, config)
+  const people = new Map(withdrawals.filter((entry) => Date.now() - entry.occurredAt.getTime() < ALERT_MAX_AGE_MS)
+    .map((entry) => [entry.agentId ?? (entry.actorDiscordId ? `discord:${entry.actorDiscordId}` : `name:${entry.actorName}`), entry]))
+  if (notify) for (const entry of people.values()) await checkStorageAlert(entry, config)
   return created
 }
 
-async function checkStorageAlert(target: { agentId: string | null; actorName: string; occurredAt: Date }, settings: StorageSettings) {
+async function checkStorageAlert(target: StorageActor, settings: StorageSettings) {
   if (!settings.alertChannelId) return
   const now = new Date()
-  const who = target.agentId ? { agentId: target.agentId } : { actorName: target.actorName, agentId: null }
+  const who = actorWhere(target)
 
   if (settings.cooldownMinutes > 0) {
     const recent = await prisma.storageAlert.findFirst({
@@ -158,7 +176,7 @@ async function checkStorageAlert(target: { agentId: string | null; actorName: st
     : null
   const alert = await createWithSlug((slug) => prisma.storageAlert.create({
     data: {
-      slug, agentId: target.agentId, actorName: target.actorName,
+      slug, agentId: target.agentId, actorName: target.actorName, actorDiscordId: target.actorDiscordId,
       windowStart: result.windowStart, windowEnd: result.windowEnd,
       weaponCount: result.weaponCount, itemCount: result.itemCount, entrySlugs: result.slugs,
     },
@@ -214,6 +232,27 @@ export async function syncStorageLogChannel() {
   return { fetched, created }
 }
 
+/** Auch bereits vom Cursor übersprungene Nachrichten mit dem neuen Format lesen. */
+export async function replayRecentStorageLogs() {
+  const settings = await getStorageSettings()
+  if (!settings.logChannelId) return { fetched: 0, created: 0 }
+  const cutoff = BigInt(snowflakeAt(new Date(Date.now() - BACKFILL_DAYS * 86_400_000)))
+  let before = ''
+  let fetched = 0
+  let created = 0
+  for (let page = 0; page < MAX_PAGES_PER_SYNC; page++) {
+    const messages = await discordFetch<DiscordMessageLike[]>(`/channels/${settings.logChannelId}/messages?limit=100${before ? `&before=${before}` : ''}`)
+    for (const message of messages) {
+      if (BigInt(message.id) < cutoff) return { fetched, created }
+      created += (await ingestStorageMessage(message, settings, false)).length
+      fetched++
+    }
+    if (messages.length < 100) break
+    before = messages[messages.length - 1].id
+  }
+  return { fetched, created }
+}
+
 let syncRunning: Promise<unknown> | null = null
 export function queueStorageLogSync() {
   if (syncRunning) return syncRunning
@@ -239,13 +278,14 @@ export function ensureStorageLogWorker() {
 /** Zuordnung nachziehen, wenn ein Agent nachträglich angelegt oder umbenannt wurde. */
 export async function relinkUnassignedStorageEntries() {
   agentIndexCache = null
-  const names = await prisma.storageLogEntry.groupBy({ by: ['actorName'], where: { agentId: null } })
+  const names = await prisma.storageLogEntry.groupBy({ by: ['actorName', 'actorDiscordId'], where: { agentId: null } })
   let linked = 0
-  for (const { actorName } of names) {
-    const agentId = await agentIdForName(actorName)
+  for (const { actorName, actorDiscordId } of names) {
+    const agentId = await agentIdForActor(actorName, actorDiscordId)
     if (!agentId) continue
-    const result = await prisma.storageLogEntry.updateMany({ where: { actorName, agentId: null }, data: { agentId } })
-    await prisma.storageAlert.updateMany({ where: { actorName, agentId: null }, data: { agentId } })
+    const where = actorWhere({ actorName, actorDiscordId, agentId: null })
+    const result = await prisma.storageLogEntry.updateMany({ where, data: { agentId } })
+    await prisma.storageAlert.updateMany({ where, data: { agentId } })
     linked += result.count
   }
   return linked
@@ -270,21 +310,22 @@ export async function storageSummary(since: Date | null) {
       _max: { occurredAt: true },
     }),
     prisma.storageLogEntry.groupBy({
-      by: ['actorName', 'direction', 'isWeapon'],
+      by: ['actorName', 'actorDiscordId', 'direction', 'isWeapon'],
       where: { ...where, agentId: null },
       _sum: { quantity: true },
       _count: { _all: true },
       _max: { occurredAt: true },
     }),
-    prisma.storageAlert.groupBy({ by: ['agentId', 'actorName'], where: since ? { createdAt: { gte: since } } : {}, _count: { _all: true } }),
+    prisma.storageAlert.groupBy({ by: ['agentId', 'actorName', 'actorDiscordId'], where: since ? { createdAt: { gte: since } } : {}, _count: { _all: true } }),
   ])
 
-  type Row = { key: string; agentId: string | null; actorName: string | null; outEntries: number; outItems: number; outWeapons: number; inItems: number; lastOut: Date | null; lastActivity: Date | null; alerts: number }
+  type Row = { key: string; agentId: string | null; actorName: string | null; actorDiscordId: string | null; outEntries: number; outItems: number; outWeapons: number; inItems: number; lastOut: Date | null; lastActivity: Date | null; alerts: number }
+  const actorKey = (name: string, id: string | null) => id ? `discord:${id}` : `name:${name}`
   const rows = new Map<string, Row>()
-  const row = (key: string, agentId: string | null, actorName: string | null) => {
+  const row = (key: string, agentId: string | null, actorName: string | null, actorDiscordId: string | null = null) => {
     let current = rows.get(key)
     if (!current) {
-      current = { key, agentId, actorName, outEntries: 0, outItems: 0, outWeapons: 0, inItems: 0, lastOut: null, lastActivity: null, alerts: 0 }
+      current = { key, agentId, actorName, actorDiscordId, outEntries: 0, outItems: 0, outWeapons: 0, inItems: 0, lastOut: null, lastActivity: null, alerts: 0 }
       rows.set(key, current)
     }
     return current
@@ -303,9 +344,9 @@ export async function storageSummary(since: Date | null) {
     if (last && (!target.lastActivity || last > target.lastActivity)) target.lastActivity = last
   }
   for (const group of byAgent) add(row(`agent:${group.agentId}`, group.agentId, null), group)
-  for (const group of byName) add(row(`name:${group.actorName}`, null, group.actorName), group)
+  for (const group of byName) add(row(actorKey(group.actorName, group.actorDiscordId), null, group.actorName, group.actorDiscordId), group)
   for (const group of alerts) {
-    const target = rows.get(group.agentId ? `agent:${group.agentId}` : `name:${group.actorName}`)
+    const target = rows.get(group.agentId ? `agent:${group.agentId}` : actorKey(group.actorName, group.actorDiscordId))
     if (target) target.alerts += group._count._all
   }
 
@@ -320,11 +361,11 @@ export async function storageSummary(since: Date | null) {
     .sort((a, b) => (b.lastActivity?.getTime() ?? 0) - (a.lastActivity?.getTime() ?? 0))
 }
 
-export async function storageEntries(filter: { agentId?: string | null; actorName?: string | null; since: Date | null; direction?: 'IN' | 'OUT' | null; take?: number }) {
+export async function storageEntries(filter: { agentId?: string | null; actorName?: string | null; actorDiscordId?: string | null; since: Date | null; direction?: 'IN' | 'OUT' | null; take?: number }) {
   return prisma.storageLogEntry.findMany({
     where: {
-      ...(filter.agentId ? { agentId: filter.agentId } : {}),
-      ...(filter.actorName ? { actorName: filter.actorName, agentId: null } : {}),
+      ...(filter.agentId ? { agentId: filter.agentId } : filter.actorDiscordId ? { actorDiscordId: filter.actorDiscordId, agentId: null }
+        : filter.actorName ? { actorName: filter.actorName, agentId: null, actorDiscordId: null } : {}),
       ...(filter.since ? { occurredAt: { gte: filter.since } } : {}),
       ...(filter.direction ? { direction: filter.direction } : {}),
     },
@@ -344,14 +385,14 @@ export async function storageEntryWithContext(slug: string) {
   const window = 30 * 60_000
   const context = await prisma.storageLogEntry.findMany({
     where: {
-      ...(entry.agentId ? { agentId: entry.agentId } : { actorName: entry.actorName, agentId: null }),
+      ...actorWhere(entry),
       occurredAt: { gte: new Date(entry.occurredAt.getTime() - window), lte: new Date(entry.occurredAt.getTime() + window) },
     },
     orderBy: { occurredAt: 'asc' },
     select: { slug: true, direction: true, item: true, quantity: true, isWeapon: true, storage: true, occurredAt: true },
   })
   const alerts = await prisma.storageAlert.findMany({
-    where: { ...(entry.agentId ? { agentId: entry.agentId } : { actorName: entry.actorName }), windowEnd: { gte: entry.occurredAt }, windowStart: { lte: entry.occurredAt } },
+    where: { ...actorWhere(entry), windowEnd: { gte: entry.occurredAt }, windowStart: { lte: entry.occurredAt } },
     select: { slug: true, weaponCount: true, itemCount: true, createdAt: true },
   })
   return { entry, context, alerts }
@@ -363,7 +404,7 @@ export async function storageAlerts(since: Date | null, take = 50) {
     orderBy: { createdAt: 'desc' },
     take,
     select: {
-      slug: true, actorName: true, agentId: true, weaponCount: true, itemCount: true, windowStart: true, windowEnd: true, entrySlugs: true, createdAt: true,
+      slug: true, actorName: true, actorDiscordId: true, agentId: true, weaponCount: true, itemCount: true, windowStart: true, windowEnd: true, entrySlugs: true, createdAt: true,
       agent: { select: { firstName: true, lastName: true, badgeNumber: true } },
     },
   })

@@ -1,6 +1,7 @@
 'use client'
 
-import { Activity, AlertTriangle, ArrowUpRight, RefreshCw, Timer, UserMinus, UserPlus, Users } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowUpRight, BarChart3, RefreshCw, Timer, UserMinus, UserPlus, Users } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
 
 import { useFetch } from '@/hooks/use-fetch'
@@ -25,6 +26,10 @@ import {
   relativeTime,
 } from '../../kit/ui'
 import { displayBadge } from '../personnel/types'
+import { ToolWindow } from '../module-app'
+import { useWindowChrome } from '../../kit/window-chrome'
+
+const Statistics = dynamic(() => import('@/components/dashboard/statistics'), { loading: () => <Loading /> })
 
 interface RankSummary { name: string; color: string; sortOrder?: number }
 interface AgentPreview { id: string; badgeNumber: string; firstName: string; lastName: string; status?: string; hireDate?: string; lastOnline?: string | null; rank: RankSummary }
@@ -69,6 +74,16 @@ function Kpi({ label, value, hint, icon, tone }: { label: string; value: ReactNo
 
 /** Lagezentrum: der Morgenbericht des Bureaus auf einen Blick. */
 export function OverviewApp() {
+  const chrome = useWindowChrome()
+  const path = new URL(chrome.path ?? '/dashboard', 'https://fib.invalid')
+  if (path.pathname === '/statistics' || path.searchParams.get('view') === 'statistics') {
+    return <ToolWindow title="Statistik" back="/dashboard"><div className="os-tool-content"><Statistics /></div></ToolWindow>
+  }
+  return <SituationReport />
+}
+
+function SituationReport() {
+  const chrome = useWindowChrome()
   const { wm, user } = useOs()
   const { data, loading, error, refetch } = useFetch<Stats>('/api/stats', 60_000)
   const today = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -79,6 +94,7 @@ export function OverviewApp() {
       <>
         <ToolbarTitle title="Lagezentrum" subtitle={today} />
         <ToolbarSpacer />
+        <ToolbarButton icon={<BarChart3 size={15} />} label="Statistik öffnen" onClick={() => chrome.navigate('/dashboard?view=statistics', 'Statistik')} />
         <ToolbarButton icon={<RefreshCw size={15} />} label="Aktualisieren" onClick={() => void refetch()} />
       </>
     )}>
@@ -87,7 +103,7 @@ export function OverviewApp() {
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="os-file-no uppercase">Lagebericht · {new Date().toLocaleDateString('de-DE')}</p>
-              <h2 className="os-display mt-1 text-[28px] font-bold">Guten {new Date().getHours() < 11 ? 'Morgen' : new Date().getHours() < 18 ? 'Tag' : 'Abend'}, {user.displayName.split('|').pop()?.trim().split(' ')[0]}.</h2>
+              <h2 className="os-display mt-1 text-[28px] font-bold">Guten {new Date().getHours() < 11 ? 'Morgen' : new Date().getHours() < 18 ? 'Tag' : 'Abend'}, {user.displayName.split('|').pop()?.trim()}.</h2>
             </div>
             <Stamp tone="gold">Nur für den Dienstgebrauch</Stamp>
           </div>

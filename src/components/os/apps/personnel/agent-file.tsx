@@ -1,6 +1,6 @@
 'use client'
 
-import { Award, CheckCircle2, ChevronLeft, Circle, ExternalLink, Flag, RefreshCw } from 'lucide-react'
+import { Award, CheckCircle2, ChevronLeft, Circle, Flag, History as HistoryIcon, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useFetch } from '@/hooks/use-fetch'
@@ -42,14 +42,14 @@ interface OpenTask { id: string; title: string; detail: string; kind: string; du
 
 const TONE_COLOR = { positive: 'var(--os-success)', negative: 'var(--os-danger)', neutral: 'var(--os-text-3)' } as const
 
-export function AgentFile({ agentId, onBack, openClassic, canWrite }: { agentId: string; onBack: () => void; openClassic: (path: string) => void; canWrite: boolean }) {
+export function AgentFile({ agentId, onBack, onManage, onTimeline }: { agentId: string; onBack: () => void; onManage: () => void; onTimeline: () => void }) {
   const chrome = useWindowChrome()
   const [tab, setTab] = useState<Tab>('overview')
   const { data: agent, loading, error, refetch } = useFetch<AgentDetail>(`/api/agents/${encodeURIComponent(agentId)}`, 60_000)
 
   // Fenstertitel folgt der Akte.
   useEffect(() => {
-    if (agent) chrome.navigate(`/agents/${agent.id}`, fullName(agent))
+    if (agent && chrome.path) chrome.navigate(chrome.path, fullName(agent))
   }, [agent?.id, agent?.firstName, agent?.lastName]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const toolbar = (
@@ -57,14 +57,9 @@ export function AgentFile({ agentId, onBack, openClassic, canWrite }: { agentId:
       <ToolbarButton icon={<ChevronLeft size={18} />} label="Zurück zur Liste" onClick={onBack} />
       <ToolbarTitle title={agent ? fullName(agent) : 'Personalakte'} subtitle={agent ? `Personalakte · FIB-${displayBadge(agent.badgeNumber)}` : undefined} />
       <ToolbarSpacer />
-      <div className="os-segmented" role="group" aria-label="Bereiche der Akte">
-        {TABS.map((item) => (
-          <button key={item.id} type="button" aria-pressed={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>
-        ))}
-      </div>
-      <ToolbarSpacer />
       <ToolbarButton icon={<RefreshCw size={15} />} label="Aktualisieren" onClick={() => void refetch()} />
-      {canWrite && <ToolbarButton icon={<ExternalLink size={15} />} label="Bearbeiten (Aktenansicht)" onClick={() => openClassic(`/agents/${agentId}`)} />}
+      <ToolbarButton icon={<HistoryIcon size={15} />} label="Vollständiger Dienstverlauf" onClick={onTimeline} />
+      <ToolbarButton icon={<SlidersHorizontal size={15} />} label="Aktenverwaltung öffnen" onClick={onManage} />
     </>
   )
 
@@ -73,9 +68,12 @@ export function AgentFile({ agentId, onBack, openClassic, canWrite }: { agentId:
       {error && !agent ? <ErrorState message={error} onRetry={() => void refetch()} />
         : loading && !agent ? <Loading label="Akte wird geladen …" />
         : agent ? (
-          <div className="mx-auto max-w-[920px] px-6 pb-10 pt-6">
+          <div className="os-person-file">
             <FileHeader agent={agent} />
-            <div className="mt-6">
+            <nav className="os-module-tabs" aria-label="Bereiche der Personalakte">
+              {TABS.map((item) => <button key={item.id} type="button" aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>{item.label}</button>)}
+            </nav>
+            <div className="os-person-file-content">
               {tab === 'overview' && <Overview agent={agent} />}
               {tab === 'career' && <Career agent={agent} />}
               {tab === 'discipline' && <Discipline agent={agent} />}

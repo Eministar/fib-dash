@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     for (const key of requiredStrings) {
       if (typeof body[key] !== 'string' || !body[key]?.trim()) throw new Error(`Pflichtfeld fehlt: ${key}`)
     }
-    if (!Array.isArray(body.adminRoleIds)) throw new Error('Wähle mindestens eine Administrator-Rolle aus.')
+    if (!Array.isArray(body.adminRoleIds)) throw new Error('Wählen Sie mindestens eine Administrator-Rolle aus.')
 
     setupInProgress = true
     const data = await completeSetup(body as CompleteSetupInput)

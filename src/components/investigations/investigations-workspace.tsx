@@ -3,8 +3,8 @@
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import Link, { useAppNavigation } from '@/components/os/kit/app-navigation'
+import { useAppRouter as useRouter } from '@/components/os/kit/app-navigation'
 import { usePageAction } from '@/hooks/use-page-action'
 import { FileVideo, FolderOpen, ListChecks, Plus, ScanBarcode, Users } from 'lucide-react'
 
@@ -39,6 +39,7 @@ import { Wizard, type WizardStep } from '@/components/ui/wizard'
 import { SpotPickerField, type PickedSpot } from '@/components/map/spot-picker'
 import { PhotoPicker, type CatalogPhoto } from '@/components/investigations/photo-catalog'
 import { InvestigationsNavigation } from '@/components/investigations/investigations-navigation'
+import { CaseDesk } from '@/components/investigations/case-desk'
 import { useInvestigationToast } from '@/components/investigations/use-investigation-toast'
 import type { AgentLite, InvestigationListItem, LinkedCorruptionCheck } from '@/components/investigations/types'
 import { CorruptionCheckSelect, corruptionCheckTitle } from '@/components/investigations/corruption-check-select'
@@ -116,6 +117,7 @@ function emptyForm(): CreateForm {
 
 export function InvestigationsWorkspace() {
   const router = useRouter()
+  const inWindow = Boolean(useAppNavigation())
   const { user } = useAuth()
   const { toastSuccess, toastError } = useInvestigationToast()
   const { execute, loading: saving } = useApi()
@@ -124,8 +126,8 @@ export function InvestigationsWorkspace() {
   const canManage = hasPermission(user, 'investigations:manage')
   const canPlaceSpots = hasPermission(user, 'map:manage')
 
-  const [status, setStatus] = useState<InvestigationViewFilters['status']>('OPEN_ONLY')
-  const [priority, setPriority] = useState<InvestigationViewFilters['priority']>('ALL')
+  const [status, setStatus] = useUrlState<InvestigationViewFilters['status']>('status', 'OPEN_ONLY', STATUS_FILTER_OPTIONS.map((item) => item.value) as InvestigationViewFilters['status'][])
+  const [priority, setPriority] = useUrlState<InvestigationViewFilters['priority']>('priority', 'ALL', PRIORITY_FILTER_OPTIONS.map((item) => item.value) as InvestigationViewFilters['priority'][])
   const [mine, setMine] = useUrlState('mine', '')
   const [search, setSearch] = useUrlState('q', '')
   const filters: InvestigationViewFilters = { search, status, priority, mine: mine === '1' }
@@ -137,6 +139,7 @@ export function InvestigationsWorkspace() {
   }
   const debouncedSearch = useDebouncedValue(search)
   const [createOpen, setCreateOpen] = useState(false)
+  const [selectedId, setSelectedId] = useUrlState('akte', '')
   const [chooseType, setChooseType] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [dossierSearch, setDossierSearch] = useState('')
@@ -153,7 +156,7 @@ export function InvestigationsWorkspace() {
     return `/api/investigations${suffix ? `?${suffix}` : ''}`
   }, [status, priority, mine, debouncedSearch])
 
-  const { data, loading, refetch } = useFetch<InvestigationListItem[]>(canView ? query : null)
+  const { data, loading, error, refetch } = useFetch<InvestigationListItem[]>(canView ? query : null)
   const { data: agents } = useFetch<AgentLite[]>(canManage && createOpen ? '/api/investigations/agents' : null)
   const { data: templates, loading: templatesLoading, error: templatesError } = useFetch<InvestigationTemplateData[]>(canManage && createOpen ? '/api/investigation-templates' : null)
   const selectedTemplate = templates?.find((template) => template.id === form.templateId) ?? null
@@ -280,7 +283,7 @@ export function InvestigationsWorkspace() {
     },
     {
       id: 'zusammenhang', label: 'Zusammenhang',
-      invalid: !form.affiliation ? 'Bitte wähle, ob der Vorfall zu einer bekannten Familie gehört.' : form.affiliation === 'yes' && !form.dossierId ? 'Bitte die zugehörige Familienakte auswählen.' : undefined,
+      invalid: !form.affiliation ? 'Geben Sie an, ob der Vorfall zu einer bekannten Familie gehört.' : form.affiliation === 'yes' && !form.dossierId ? 'Bitte die zugehörige Familienakte auswählen.' : undefined,
       content: <div className="space-y-4">
         <h2 className="text-base font-semibold">Gehört der Vorfall zu einer Fraktion, Familie oder einem bekannten Anwesen?</h2>
         <p className="text-sm leading-6 text-[#98989d]">Die Einsatzakte dokumentiert diesen konkreten Vorfall. Eine Familienakte sammelt alle Einsätze, Mitglieder und Fahrzeuge einer Familie über längere Zeit.</p>
@@ -420,7 +423,7 @@ export function InvestigationsWorkspace() {
       content: (
         <div className="space-y-3">
           <p className="text-[12.5px] text-[#98989d]">
-            Fand der Einsatz an einer bekannten Route, einem Sammler oder einem Anwesen statt? Verknüpfe die Punkte hier.
+            Fand der Einsatz an einer bekannten Route, einem Sammler oder einem Anwesen statt? Verknüpfen Sie hier die zugehörigen Kartenpunkte.
           </p>
           <SpotPickerField
             value={form.mapSpots}
@@ -478,13 +481,13 @@ export function InvestigationsWorkspace() {
   ]
 
   return (
-    <div className="mx-auto max-w-6xl pb-2">
-      <InvestigationsNavigation active="cases" />
+    <div className={inWindow ? 'os-investigation-index' : 'mx-auto max-w-6xl pb-2'}>
+      {!inWindow && <InvestigationsNavigation active="cases" />}
 
       <PageHeader
-        eyebrow="Ermittlungen"
+        eyebrow={inWindow ? undefined : 'Ermittlungen'}
         title="Einsatzakten"
-        description="Ermittlungsakten mit Einsatzchronologie, beteiligten Personen und Bodycam-Aufnahmen."
+        description={inWindow ? undefined : 'Ermittlungsakten mit Einsatzchronologie, beteiligten Personen und Bodycam-Aufnahmen.'}
         action={
           canManage ? (
             <div className="flex flex-wrap gap-2">
@@ -504,14 +507,14 @@ export function InvestigationsWorkspace() {
 
       {canManage && <ImportCodeDialog open={importOpen} onClose={() => setImportOpen(false)} onCreated={() => void refetch()} />}
 
-      {chooseType && <Modal open onClose={() => setChooseType(false)} title="Was möchtest du dokumentieren?" size="lg">
+      {chooseType && <Modal open onClose={() => setChooseType(false)} title="Was möchten Sie dokumentieren?" size="lg">
         <div className="space-y-3">
           <button type="button" onClick={() => { setChooseType(false); setCreateOpen(true) }} className="block w-full rounded-lg border border-[#48484a] p-4 text-left hover:bg-[#2c2c2e]"><span className="block font-medium">Einen konkreten Einsatz oder Vorfall</span><span className="mt-1 block text-sm text-[#98989d]">Einsatzakte mit Ablauf, Beteiligten und Beweisen anlegen.</span></button>
           <Link href="/investigations/dossiers?new=1" className="block rounded-lg border border-[#48484a] p-4 hover:bg-[#2c2c2e]"><span className="block font-medium">Informationen langfristig sammeln</span><span className="mt-1 block text-sm text-[#98989d]">Familienakte für eine Familie oder Fraktion anlegen.</span></Link>
         </div>
       </Modal>}
 
-      <FilterBar>
+      <FilterBar className={inWindow ? 'os-case-filters' : undefined}>
         <SearchInput
           value={search}
           onChange={setSearch}
@@ -534,11 +537,13 @@ export function InvestigationsWorkspace() {
           validate={validInvestigationViews}
           defaultLabel="Laufende Akten"
           placeholder="Zum Beispiel Meine kritischen Fälle"
-          hint="Speichert Suche, Zuständigkeit, Status und Priorität für dein Konto in diesem Browser."
+          hint="Speichert Suche, Zuständigkeit, Status und Priorität für Ihr Konto in diesem Browser."
         />
       )}
 
-      {loading && !data ? (
+      {error ? (
+        <EmptyState icon={FolderOpen} title="Akten konnten nicht geladen werden" hint={error} action={<Button variant="outline" onClick={() => void refetch()}>Erneut laden</Button>} />
+      ) : loading && !data ? (
         <ListSkeleton rows={6} />
       ) : investigations.length === 0 ? (
         <EmptyState
@@ -565,6 +570,8 @@ export function InvestigationsWorkspace() {
             ) : null
           }
         />
+      ) : inWindow ? (
+        <CaseDesk cases={investigations} selectedId={selectedId} onSelect={setSelectedId} />
       ) : (
         <div className="space-y-2.5">
           {investigations.map((investigation) => {
@@ -640,7 +647,7 @@ export function InvestigationsWorkspace() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Neue Ermittlungsakte"
-        description="In fünf Schritten. Das Aktenzeichen wird automatisch vergeben."
+        description="Das Aktenzeichen wird automatisch vergeben."
         size="xl"
       >
         <Wizard

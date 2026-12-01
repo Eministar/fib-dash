@@ -6,12 +6,12 @@ import { reportConnection } from '@/lib/core/connection-status'
 
 /** Verständliche Meldung für Antworten ohne JSON (Proxy-Fehlerseiten, Upload-Limits …). */
 function statusMessage(status: number): string {
-  if (status === 401) return 'Deine Sitzung ist abgelaufen. Bitte melde dich neu an.'
-  if (status === 403) return 'Dafür fehlt dir die Berechtigung.'
+  if (status === 401) return 'Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.'
+  if (status === 403) return 'Sie haben dafür keine Berechtigung.'
   if (status === 404) return 'Der Eintrag wurde nicht gefunden – eventuell wurde er gerade gelöscht.'
   if (status === 413) return 'Die Datei ist zu groß für den Server.'
   if (status === 429) return 'Zu viele Anfragen – bitte kurz warten und erneut versuchen.'
-  if (status >= 500) return `Der Server hat einen Fehler gemeldet (${status}). Bitte versuch es gleich noch einmal.`
+  if (status >= 500) return `Der Server hat einen Fehler gemeldet (${status}). Bitte versuchen Sie es gleich noch einmal.`
   return `Unerwartete Antwort vom Server (Status ${status}).`
 }
 
@@ -43,7 +43,7 @@ export function useApi<T = unknown>(): UseApiResult<T> {
         })
       } catch {
         reportConnection(false)
-        throw new Error('Keine Verbindung zum Server. Deine Eingaben sind noch da – bitte erneut versuchen.')
+        throw new Error('Keine Verbindung zum Server. Ihre Eingaben sind erhalten geblieben. Bitte versuchen Sie es erneut.')
       }
       if (res.status >= 502) reportConnection(false)
 

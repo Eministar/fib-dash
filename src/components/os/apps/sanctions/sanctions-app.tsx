@@ -7,7 +7,6 @@ import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import { matchesSearch } from '@/lib/core/search-match'
 import { PENAL_GRADE_ORDER, PENAL_GRADE_RULES, SANCTION_LEVELS, SANCTION_VIOLATIONS, type PenalGrade } from '@/lib/sanctions/sanction-catalog'
-import { VIEWER_APP_ID } from '@/lib/os/registry'
 
 import { useOs } from '../../core/os-context'
 import {
@@ -70,8 +69,14 @@ const needsConfirmation = (item: SanctionItem) => ['5', '6'].includes(item.penal
 
 export function SanctionsApp() {
   const chrome = useWindowChrome()
+  const url = new URL(chrome.path ?? '/sanktionen', 'https://fib.invalid')
+  const catalog = url.pathname.endsWith('/katalog') || url.pathname === '/hr/sanktionskatalog' || url.searchParams.get('view') === 'katalog'
+  return <SanctionsRegister key={String(catalog)} catalog={catalog} />
+}
+
+function SanctionsRegister({ catalog }: { catalog: boolean }) {
   const { wm, user } = useOs()
-  const [view, setView] = useState<View>(() => (chrome.path?.startsWith('/sanktionen/katalog') ? { kind: 'catalog' } : { kind: 'all' }))
+  const [view, setView] = useState<View>(catalog ? { kind: 'catalog' } : { kind: 'all' })
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -194,7 +199,7 @@ export function SanctionsApp() {
           <ToolbarTitle title={view.kind === 'catalog' ? 'Sanktionskatalog' : 'Sanktionen'} subtitle={view.kind === 'catalog' ? 'Interner FIB-Dienststandard' : `${visible.length} Vorgänge`} />
           <ToolbarSpacer />
           {view.kind !== 'catalog' && <ToolbarButton icon={<RefreshCw size={15} />} label="Aktualisieren" onClick={() => void refetch()} />}
-          {canManage && <ToolbarButton icon={<Plus size={17} />} label="Sanktion ausstellen" primary onClick={() => wm.openApp(VIEWER_APP_ID, { path: '/sanktionen?action=new', newWindow: true })} />}
+          {canManage && <ToolbarButton icon={<Plus size={17} />} label="Agent für neue Sanktion auswählen" primary onClick={() => wm.openPath('/agents?action=sanction')} />}
           <SearchField value={search} onChange={setSearch} placeholder={view.kind === 'catalog' ? 'Verstoß suchen' : 'Agent, Grund, Strafmaß'} width={200} />
         </>
       )}

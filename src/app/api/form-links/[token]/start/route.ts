@@ -47,7 +47,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
       },
       select: { id: true },
     })
-    if (existingResponse) return error('Du hast diesen Test bereits abgegeben', 409)
+    if (existingResponse) return error('Sie haben diesen Test bereits abgegeben', 409)
 
     const now = new Date()
     const activeSession = await prisma.formTestSession.findFirst({

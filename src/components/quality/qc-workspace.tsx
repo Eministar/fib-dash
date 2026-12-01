@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { ChevronRight, ClipboardCheck, Copy, Link2, Plus, RefreshCw } from 'lucide-react'
 
 import { PageHeader } from '@/components/layout/page-header'
@@ -253,7 +253,7 @@ function SharesTab() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[12.5px] text-[#98989d]">
-          Links für eine Kontrolle oder eine Beamtenakte erstellst du direkt dort. Hier geht auch ein Link für alle Beamtenakten.
+          Erstellen Sie Links zu einzelnen Kontrollen oder Beamtenakten direkt im jeweiligen Datensatz. Einen Link für alle Beamtenakten können Sie hier erstellen.
         </p>
         <Button variant="outline" onClick={() => setAllOpen(true)}>
           <Link2 className="h-4 w-4" />

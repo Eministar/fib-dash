@@ -71,7 +71,7 @@ export const DISCORD_COMMANDS = [
   },
   {
     name: 'fib-abmeldung',
-    description: 'Meldet dich oder einen Agent für einen Zeitraum ab.',
+    description: 'Erfasst eine befristete Abmeldung für Sie oder einen Agent.',
     options: [
       { type: STRING, name: 'bis', description: 'Ende, z.B. 12.05.2026 20:00', required: true },
       { type: STRING, name: 'grund', description: 'Grund der Abmeldung', required: true },

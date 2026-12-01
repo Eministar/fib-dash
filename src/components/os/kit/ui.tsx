@@ -18,6 +18,8 @@ import {
 } from 'react'
 
 import { TrafficLights, useWindowChrome } from './window-chrome'
+import { AppIcon } from '../app-icon'
+import { useOs, useOsState } from '../core/os-context'
 
 /* ───────── Fenster-Layout ───────── */
 
@@ -31,6 +33,9 @@ export function AppShell({ sidebar, sidebarHeader, toolbar, children, inspector,
   sidebarWidth?: number
 }) {
   const chrome = useWindowChrome()
+  const { appById } = useOs()
+  const appId = useOsState((state) => state.windows[chrome.windowId]?.appId)
+  const app = appById(appId ?? '')
   const rootRef = useRef<HTMLDivElement>(null)
   const narrow = useNarrow(rootRef)
   const showSidebar = Boolean(sidebar) && !narrow
@@ -49,10 +54,11 @@ export function AppShell({ sidebar, sidebarHeader, toolbar, children, inspector,
       )}
       <section className="flex min-w-0 flex-1 flex-col">
         <header
-          className="flex flex-none items-center gap-2 border-b-[0.5px] border-[color:var(--os-hairline)] px-3"
+          className="os-app-toolbar flex flex-none items-center gap-2 border-b-[0.5px] border-[color:var(--os-hairline)] px-3"
           style={{ height: 'var(--os-toolbar-h)', background: chrome.focused ? 'var(--os-titlebar)' : 'var(--os-titlebar-inactive)' }}
           {...chrome.dragHandlers}
         >
+          {app && <AppIcon app={app} size={22} className="os-app-toolbar-icon" />}
           {toolbar}
           <TrafficLights chrome={chrome} />
         </header>

@@ -187,7 +187,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const { id } = await params
     if (id.startsWith('discord:')) return success({ message: 'Discord-Benutzer bleibt sichtbar' })
 
-    if (currentUser.id === id) return error('Du kannst dich nicht selbst löschen')
+    if (currentUser.id === id) return error('Sie können Ihr eigenes Konto nicht löschen')
 
     const user = await prisma.user.findUnique({ where: { id } })
     if (!user) return notFound('Benutzer')

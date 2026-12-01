@@ -419,7 +419,7 @@ export default function DashboardPage() {
                 size="sm"
                 onClick={openAbsenceModal}
                 disabled={!user?.discordId && !canManageAbsences}
-                title={!user?.discordId && !canManageAbsences ? 'Dein Dashboard-User braucht eine Discord-ID.' : undefined}
+                title={!user?.discordId && !canManageAbsences ? 'Ihr Benutzerkonto benötigt eine Discord-ID.' : undefined}
             >
               <CalendarPlus size={13} strokeWidth={2} />
               Abwesenheit melden
@@ -562,7 +562,7 @@ export default function DashboardPage() {
                     count={myInvestigations?.length}
                     isEmpty={myInvestigations?.length === 0}
                     href={myInvestigations && myInvestigations.length > 0 ? '/investigations?mine=1' : null}
-                    empty="Du führst gerade keine laufende Akte und bist keiner zugewiesen."
+                    empty="Sie führen derzeit keine laufende Akte und sind keiner zugewiesen."
                 >
                   <ul>
                     {(myInvestigations ?? []).slice(0, PREVIEW_LIMIT).map((investigation) => {
@@ -677,7 +677,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <Modal open={absenceModalOpen} onClose={() => setAbsenceModalOpen(false)} title="Abmeldung eintragen" description="Trage eine Abwesenheit ein – sie endet automatisch zum gewählten Datum.">
+        <Modal open={absenceModalOpen} onClose={() => setAbsenceModalOpen(false)} title="Abmeldung eintragen" description="Tragen Sie eine Abwesenheit ein. Sie endet automatisch zum gewählten Datum.">
           <div className="space-y-4">
             {canManageAbsences && (
                 <Select
@@ -720,7 +720,7 @@ export default function DashboardPage() {
             />
             {!user?.discordId && !canManageAbsences && (
                 <p className="rounded-[10px] border border-[#3d2d12] bg-[#1d1608] px-3.5 py-2.5 text-[12px] text-[#c7c7cc] leading-relaxed">
-                  Dein Dashboard-User braucht eine Discord-ID, damit die Abmeldung deinem Agent zugeordnet werden kann.
+                  Ihr Benutzerkonto benötigt eine Discord-ID, damit die Abmeldung Ihrer Personalakte zugeordnet werden kann.
                 </p>
             )}
             <div className="flex justify-end gap-2 pt-1">

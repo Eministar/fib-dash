@@ -25,24 +25,24 @@ export function PublicTable({ table }: { table: PublicationTable }) {
   return (
     <div>
       {table.rows.length > 8 && (
-        <label className="mb-3 flex items-center gap-2 rounded-[10px] border border-[#38383a] bg-[#161617] px-3">
-          <Search size={15} className="text-[#8e8e93]" aria-hidden />
+        <label className="mb-3 flex items-center gap-2 border border-[#aebdcb] bg-[#f3f6f8] px-3">
+          <Search size={15} className="text-[#4a5c6e]" aria-hidden />
           <span className="sr-only">Tabelle durchsuchen</span>
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Tabelle durchsuchen …"
-            className="h-10 w-full bg-transparent text-[13.5px] text-white outline-none placeholder:text-[#8e8e93]"
+            className="h-10 w-full bg-transparent text-[13.5px] text-[#183650] outline-none placeholder:text-[#4a5c6e]"
           />
         </label>
       )}
-      <div className="overflow-x-auto rounded-[12px] border border-[#38383a]">
+      <div className="overflow-x-auto border border-[#aebdcb]">
         <table className="w-full border-collapse text-left text-[13px]">
-          <thead className="bg-[#1c1c1e]">
+          <thead className="bg-[#e5ecf2]">
             <tr>
               {table.columns.map((column, index) => (
-                <th key={index} scope="col" aria-sort={sort?.column === index ? (sort.descending ? 'descending' : 'ascending') : undefined} className="border-b border-[#38383a] p-0 font-medium text-[#d4d4d4]">
-                  <button type="button" onClick={() => toggleSort(index)} className="flex w-full items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-left hover:text-white focus-visible:outline focus-visible:outline-2">
+                <th key={index} scope="col" aria-sort={sort?.column === index ? (sort.descending ? 'descending' : 'ascending') : undefined} className="border-b border-[#aebdcb] p-0 font-medium text-[#183650]">
+                  <button type="button" onClick={() => toggleSort(index)} className="flex w-full items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-left hover:text-[#752f18] focus-visible:outline focus-visible:outline-2">
                     {column}
                     {sort?.column === index && (sort.descending ? <ArrowDown size={13} /> : <ArrowUp size={13} />)}
                   </button>
@@ -52,15 +52,16 @@ export function PublicTable({ table }: { table: PublicationTable }) {
           </thead>
           <tbody>
             {rows.map((row, rowIndex) => (
-              <tr key={rowIndex} className="border-b border-[#2c2c2e] last:border-0 even:bg-[#161617]">
-                {row.map((cell, cellIndex) => <td key={cellIndex} className="whitespace-pre-wrap px-3 py-2.5 align-top text-[#e5e5e5]">{cell}</td>)}
+              <tr key={rowIndex} className="border-b border-[#cdd7de] last:border-0 even:bg-[#f3f6f8]">
+                {row.map((cell, cellIndex) => <td key={cellIndex} className="whitespace-pre-wrap px-3 py-2.5 align-top text-[#233344]">{cell}</td>)}
               </tr>
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-[#8e8e93]">{search ? 'Keine Treffer.' : 'Die Tabelle ist leer.'}</p>}
+
       </div>
-      <p className="mt-2 text-[12px] text-[#8e8e93]">{rows.length} von {table.rows.length} Einträgen</p>
+      {rows.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-[#4a5c6e]">{search ? 'Keine Treffer.' : 'Die Tabelle ist leer.'}</p>}
+      <p className="mt-2 text-[12px] text-[#4a5c6e]">{rows.length} von {table.rows.length} Einträgen</p>
     </div>
   )
 }

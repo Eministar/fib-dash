@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       where: { applicantId: user.id },
       select: { id: true },
     })
-    if (existing) return error('Du hast bereits eine Bewerbung eingereicht', 409)
+    if (existing) return error('Sie haben bereits eine Bewerbung eingereicht', 409)
 
     const formConfig = await getApplicationFormConfig()
     const { normalized, errors } = normalizeApplicationAnswers(
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
     const msg = e instanceof Error ? e.message : 'Serverfehler'
     if (msg === 'Unauthorized') return unauthorized()
     if (msg === 'Forbidden') return error('Keine Berechtigung', 403)
-    if (isUniqueConstraintError(e)) return error('Du hast bereits eine Bewerbung eingereicht', 409)
+    if (isUniqueConstraintError(e)) return error('Sie haben bereits eine Bewerbung eingereicht', 409)
     return error(msg, 500)
   }
 }

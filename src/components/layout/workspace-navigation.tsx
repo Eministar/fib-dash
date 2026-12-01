@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 
 export function WorkspaceNavigation({ items, active, label }: {
   items: { label: string; href: string; id: string }[]

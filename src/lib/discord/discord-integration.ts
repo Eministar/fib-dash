@@ -1165,7 +1165,7 @@ function logGuildMembersFailure(guildId: string, error: unknown) {
       `[DiscordIntegration] Mitgliederliste für Guild ${guildId} nicht abrufbar (403 Missing Access). ` +
       'Ursache ist fast immer der fehlende "Server Members Intent": Discord Developer Portal → ' +
       'Applications → Bot → Privileged Gateway Intents → SERVER MEMBERS INTENT aktivieren. ' +
-      `Prüfe sonst, ob DISCORD_GUILD_ID stimmt und der Bot auf diesem Server ist. Nächster Versuch in ${minutes} Minuten.`,
+      `Prüfen Sie, ob DISCORD_GUILD_ID korrekt ist und der Bot diesem Server angehört. Nächster Versuch in ${minutes} Minuten.`,
     )
     return
   }
@@ -2174,8 +2174,8 @@ export async function announceDutyModeChange(mode: DutyMode, actorName: string) 
         markdownHeader('⏱️', 'Ab sofort manuell einstempeln'),
         'Die automatische Erfassung über die Dienstzeiten-API ist pausiert.',
         '- Zu Dienstbeginn **Einstempeln** klicken, zum Dienstende **Ausstempeln** – hier im Channel oder im Dashboard unter „Dienstzeiten“.',
-        '- Alle 2,5 Stunden fragt der Bot per Direktnachricht nach, ob du noch im Dienst bist. Ohne Antwort innerhalb einer Minute wirst du automatisch ausgestempelt.',
-        '- Startest du FiveM bzw. NERO-V Roleplay, ohne eingestempelt zu sein, erinnert dich der Bot per Direktnachricht – dort kannst du dich direkt einstempeln.',
+        '- Alle 2,5 Stunden fragt der Bot per Direktnachricht nach, ob Sie noch im Dienst sind. Ohne Bestätigung innerhalb einer Minute werden Sie automatisch ausgestempelt.',
+        '- Wenn Sie FiveM bzw. NERO-V Roleplay starten, ohne eingestempelt zu sein, erhalten Sie eine Direktnachricht zum Einstempeln.',
       ]
     : [
         markdownHeader('✅', 'Dienstzeiten wieder automatisch'),
@@ -2198,8 +2198,8 @@ export async function sendDutyActivityCheck(input: { sessionId: string; discordI
   const payload = (withMention: boolean) => componentMessage([
     ...markdownTextDisplays([
       withMention && input.discordId ? mention(input.discordId) : null,
-      markdownHeader('⏱️', 'Bist du noch im Dienst?'),
-      `Du bist seit ${discordTimestamp(input.clockInAt, 'R')} eingestempelt. Bitte bestätige ${discordTimestamp(deadline, 'R')}, sonst wirst du automatisch ausgestempelt.`,
+      markdownHeader('⏱️', 'Sind Sie noch im Dienst?'),
+      `Sie sind seit ${discordTimestamp(input.clockInAt, 'R')} eingestempelt. Bestätigen Sie bis zur Frist (${discordTimestamp(deadline, 'R')}), um eingestempelt zu bleiben.`,
     ]),
     actionRow([{ type: 2, style: 3, custom_id: `fib_duty_activity_confirm:${input.sessionId}`, label: 'Ja, ich bin noch im Dienst' }]),
   ], { allowedMentions: { parse: [], roles: [], users: input.discordId ? [input.discordId] : [] } })
@@ -2230,8 +2230,8 @@ export async function sendGameClockInReminder(input: { discordId: string; gameNa
   const payload = (withMention: boolean) => componentMessage([
     ...markdownTextDisplays([
       withMention ? mention(input.discordId) : null,
-      markdownHeader('🎮', 'Gehst du gerade auf NERO-V Roleplay?'),
-      `Du spielst gerade **${truncate(input.gameName, 80)}**, bist aber nicht eingestempelt. Wenn du in den Dienst gehst, denk bitte daran, dich einzustempeln – das geht direkt hier.`,
+      markdownHeader('🎮', 'Starten Sie gerade NERO-V Roleplay?'),
+      `Für **${truncate(input.gameName, 80)}** wurde noch keine Dienstzeit gestartet. Stempeln Sie sich hier ein, wenn Sie Ihren Dienst antreten.`,
     ]),
     actionRow([{ type: 2, style: 3, custom_id: `${DUTY_GAME_CLOCK_IN_PREFIX}${input.discordId}`, label: 'Jetzt einstempeln' }]),
   ], { allowedMentions: { parse: [], roles: [], users: withMention ? [input.discordId] : [] } })
@@ -2259,9 +2259,9 @@ export async function sendInactivityWarning(input: { discordId: string | null; a
   const payload = (withMention: boolean) => componentMessage([
     ...markdownTextDisplays([
       withMention ? (discordId ? mention(discordId) : `**${input.agentName}**`) : null,
-      markdownHeader('⚠️', 'Du wurdest als inaktiv gemeldet'),
-      `Seit ${discordTimestamp(input.lastActivity, 'R')} warst du nicht mehr im Dienst und bist nicht abgemeldet. Dafür hast du einen **negativen Eintrag** in deiner Personalakte erhalten.`,
-      'Wenn du länger nicht da sein kannst, **melde dich bitte ab**. Bleibst du weiter inaktiv, wirst du nach 7 Tagen gelb markiert.',
+      markdownHeader('⚠️', 'Ihre Inaktivität wurde erfasst'),
+      `Seit ${discordTimestamp(input.lastActivity, 'R')} waren Sie weder im Dienst noch abgemeldet. Dazu wurde ein **negativer Eintrag** in Ihrer Personalakte erfasst.`,
+      'Melden Sie sich ab, wenn Sie länger abwesend sind. Bei anhaltender Inaktivität wird Ihre Personalakte nach sieben Tagen gelb markiert.',
     ]),
     actionRow([{ type: 2, style: 1, custom_id: 'fib_absence_create', label: 'Jetzt abmelden' }]),
   ], { allowedMentions: { parse: [], roles: [], users: withMention && discordId ? [discordId] : [] } })

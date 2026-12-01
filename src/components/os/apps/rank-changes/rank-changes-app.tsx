@@ -6,7 +6,9 @@ import { useMemo, useState } from 'react'
 import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import { matchesSearch } from '@/lib/core/search-match'
-import { VIEWER_APP_ID } from '@/lib/os/registry'
+import dynamic from 'next/dynamic'
+import { ToolWindow } from '../module-app'
+import { useWindowChrome } from '../../kit/window-chrome'
 
 import { useOs } from '../../core/os-context'
 import {
@@ -66,7 +68,23 @@ const VOTES: { value: Vote; label: string; icon: typeof ArrowUp; color: string }
   { value: 'LOWER', label: 'Niedriger', icon: ArrowDown, color: 'var(--os-danger)' },
 ]
 
+const ManageLists = dynamic(() => import('@/app/(dashboard)/promotions/page'), { loading: () => <Loading /> })
+const EntryView = dynamic(() => import('@/components/rank-changes/rank-change-entry-view').then((module) => module.RankChangeEntryView), { loading: () => <Loading /> })
+
 export function RankChangesApp() {
+  const chrome = useWindowChrome()
+  const url = new URL(chrome.path ?? '/promotions', 'https://fib.invalid')
+  const entryId = /^\/promotions\/([^/]+)$/.exec(url.pathname)?.[1]
+  if (entryId || url.searchParams.get('view') === 'verwaltung') {
+    return <ToolWindow title={entryId ? 'Rangvorschlag' : 'Listen verwalten'} back="/promotions">
+      <div className="os-tool-content">{entryId ? <EntryView key={entryId} entryId={entryId} /> : <ManageLists />}</div>
+    </ToolWindow>
+  }
+  return <RankRegister />
+}
+
+function RankRegister() {
+  const chrome = useWindowChrome()
   const { wm, user } = useOs()
   const { data, loading, error, refetch, setData } = useFetch<RankList[]>('/api/rank-change-lists', 60_000)
   const [listId, setListId] = useState<string | null>(null)
@@ -137,7 +155,7 @@ export function RankChangesApp() {
           {list && canManage && list.status === 'DRAFT' && (
             <ToolbarButton icon={list.submissionsClosed ? <LockOpen size={15} /> : <Lock size={15} />} label={list.submissionsClosed ? 'Einreichungen öffnen' : 'Einreichungen schließen'} onClick={() => void toggleSubmissions()} disabled={busyId === 'list'} />
           )}
-          {canManage && <ToolbarButton icon={<Plus size={17} />} label="Liste oder Vorschlag anlegen" primary onClick={() => wm.openApp(VIEWER_APP_ID, { path: '/promotions', newWindow: true })} />}
+          {canManage && <ToolbarButton icon={<Plus size={17} />} label="Liste oder Vorschlag anlegen" primary onClick={() => chrome.navigate('/promotions?view=verwaltung', 'Listen verwalten')} />}
           <ToolbarButton icon={<RefreshCw size={15} />} label="Aktualisieren" onClick={() => void refetch()} />
           <SearchField value={search} onChange={setSearch} placeholder="Agent oder Rang" width={180} />
         </>

@@ -79,7 +79,7 @@ const PHOTO_CATALOG_URL = `${(process.env.NEXT_PUBLIC_SITE_URL || 'https://nerov
 const STICKY_TEXT = [
   '`📸` › **Bildkatalog**',
   'Jede Nachricht in diesem Channel wird automatisch als Bild in den Bildkatalog hochgeladen.',
-  `Alle Bilder findest du unter ${PHOTO_CATALOG_URL}`,
+  `Alle Bilder finden Sie unter ${PHOTO_CATALOG_URL}`,
 ].join('\n')
 
 /**

@@ -22,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     })
     if (!entry) return error('Rangänderung nicht gefunden', 404)
     if (entry.createdById === user.id || hasPermission(user, 'rank-changes:full-access')) {
-      return error('Du kannst diesen Eintrag direkt bearbeiten', 403)
+      return error('Sie können diesen Eintrag direkt bearbeiten', 403)
     }
     if (entry.executed || entry.list.status === 'COMPLETED') {
       return error('Für diesen Eintrag können keine Änderungen mehr vorgeschlagen werden', 409)

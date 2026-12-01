@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import Link from '@/components/os/kit/app-navigation'
+import { useAppRouter as useRouter } from '@/components/os/kit/app-navigation'
 import { AlertTriangle, ArrowLeft, Clipboard, Save, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { PageLoader } from '@/components/ui/loading'

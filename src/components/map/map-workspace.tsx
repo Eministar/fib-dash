@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { List, MapPin } from 'lucide-react'
 
 import { PageHeader } from '@/components/layout/page-header'
+import { useAppSearchParams } from '@/components/os/kit/app-navigation'
 import { UnauthorizedContent } from '@/components/layout/unauthorized-content'
 import { Button } from '@/components/ui/button'
 import { PageLoader } from '@/components/ui/loading'
@@ -31,7 +32,8 @@ export function MapWorkspace() {
   const canView = hasPermission(user, 'map:view')
   const canManage = hasPermission(user, 'map:manage')
 
-  const deepLinkOpened = useRef(false)
+  const deepLinkOpened = useRef<string | null>(null)
+  const selectedSpotId = useAppSearchParams().get('spot')
   const mapRef = useRef<CityMapHandle | null>(null)
   const [editorSpot, setEditorSpot] = useState<MapSpot | null>(null)
   const [pendingPosition, setPendingPosition] = useState<{ x: number; y: number } | null>(null)
@@ -52,10 +54,9 @@ export function MapWorkspace() {
   const detailSpot = allSpots.find((spot) => spot.id === detailSpotId) ?? null
 
   useEffect(() => {
-    const selected = new URLSearchParams(window.location.search).get('spot')
-    const spot = data?.find(item => item.id === selected)
-    if (spot && !deepLinkOpened.current) { deepLinkOpened.current = true; setLayer(mapLayer(spot.category)); setDetailSpotId(spot.id) }
-  }, [data])
+    const spot = data?.find((item) => item.id === selectedSpotId)
+    if (spot && spot.id !== deepLinkOpened.current) { deepLinkOpened.current = spot.id; setLayer(mapLayer(spot.category)); setDetailSpotId(spot.id) }
+  }, [data, selectedSpotId])
 
   const focus = useCallback((spot: MapSpot) => {
     mapRef.current?.focusSpot(spot.id)
@@ -131,7 +132,7 @@ export function MapWorkspace() {
         title="Karten"
         description={
           canManage
-            ? 'Routen, Verarbeiter, Anwesen und Fraktionen auf getrennten Karten. Klicke auf eine freie Stelle, um eine Nadel zu setzen.'
+            ? 'Routen, Verarbeiter, Anwesen und Fraktionen auf getrennten Karten. Klicken Sie auf eine freie Stelle, um eine Nadel zu setzen.'
             : 'Routen, Verarbeiter, Anwesen und Fraktionen auf getrennten Karten. Rechtsklick auf eine Nadel öffnet die Details.'
         }
         action={
@@ -245,7 +246,7 @@ export function MapWorkspace() {
       {spots.length === 0 && !dossierId && !loading && canManage && (
         <p className="mt-3 flex items-center gap-2 text-[12px] text-[#8e8e93]">
           <MapPin className="h-3.5 w-3.5" />
-          Auf dieser Karte sind noch keine Markierungen. Klicke auf die Karte, um die erste zu setzen.
+          Auf dieser Karte sind noch keine Markierungen. Klicken Sie auf die Karte, um die erste zu setzen.
         </p>
       )}
     </div>

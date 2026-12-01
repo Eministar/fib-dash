@@ -229,7 +229,7 @@ export default function SanktionskatalogPage() {
                     )}
                   >
                     {level.allowedForActor ? <CheckCircle2 size={10} strokeWidth={2.2} /> : null}
-                    {level.allowedForActor ? 'Für dich zulässig' : 'Nicht in deiner Zuständigkeit'}
+                    {level.allowedForActor ? 'Für Sie zulässig' : 'Außerhalb Ihrer Zuständigkeit'}
                   </span>
                 )}
               </div>

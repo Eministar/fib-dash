@@ -20,7 +20,7 @@ import { useOs, useOsState, usePrefs } from './core/os-context'
 import type { OsWindow as OsWindowState } from './core/types'
 import { FrameHost } from './frame-host'
 import { openMenu, type MenuEntry } from './menu'
-import { NATIVE_APPS } from './apps/native-registry'
+import { ModuleApp, NATIVE_APPS } from './apps/native-registry'
 import { TrafficLights, WindowChromeProvider, type WindowChrome } from './kit/window-chrome'
 
 
@@ -219,7 +219,7 @@ export const OsWindow = memo(function OsWindow({ id, slot, onSnapPreview, invert
   }
   const canResize = app.window.resizable && window.mode === 'normal' && !slot && device !== 'phone'
   const title = window.title || app.name
-  const NativeApp = isFrame ? null : NATIVE_APPS[app.id]
+  const NativeApp = isFrame ? null : NATIVE_APPS[app.id] ?? ModuleApp
 
   const chrome: WindowChrome = {
     windowId: id,

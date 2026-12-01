@@ -28,7 +28,7 @@ export function AgentOpenTasks({ agentId, onNavigate }: { agentId: string; onNav
       {(data?.length ?? 0) > 5 && <Button size="sm" variant="ghost" onClick={() => setExpanded(!expanded)}>{expanded ? 'Weniger anzeigen' : 'Alle anzeigen'}</Button>}
     </div>
     {(error || failure) && <div className="mb-3 space-y-2"><p role="alert" className="text-sm text-red-300">{error || failure}</p>{error && <Button size="sm" variant="outline" onClick={refetch}>Erneut versuchen</Button>}</div>}
-    {loading && !data ? <ListSkeleton compact rows={3} /> : data?.length === 0 ? <p className="text-[13px] text-[#98989d]">Keine offenen Aufgaben in den für dich sichtbaren Bereichen.</p> : <ul className="divide-y divide-[#38383a]/40">
+    {loading && !data ? <ListSkeleton compact rows={3} /> : data?.length === 0 ? <p className="text-[13px] text-[#98989d]">Keine offenen Aufgaben in den für Sie sichtbaren Bereichen.</p> : <ul className="divide-y divide-[#38383a]/40">
       {visible?.map(task => <li key={`${task.kind}-${task.id}`} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
         <div className="min-w-0 flex-1"><p className="break-words text-[13px] text-[#eee]">{task.title}</p><p className="mt-0.5 text-xs text-[#98989d]">{task.detail}{task.inProgress ? ' · In Bearbeitung' : ''}</p>
           {task.dueDate && <p className={`mt-1 text-xs ${task.overdue ? 'text-amber-300' : 'text-[#98989d]'}`}>{task.overdue ? 'Überfällig seit' : 'Fällig'}: {formatDate(task.dueDate)}</p>}

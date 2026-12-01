@@ -15,9 +15,9 @@ export interface WallpaperDef {
 export const WALLPAPER_DEFS: WallpaperDef[] = [
   {
     id: 'bloom',
-    name: 'FIB Bloom',
+    name: 'Hafenpanorama',
     tone: 'dark',
-    style: () => ({ backgroundColor: '#070b1a' }),
+    style: () => ({ backgroundColor: '#0a1422', backgroundImage: 'url(/os/wallpapers/harbor.webp)', backgroundPosition: 'center center' }),
   },
   {
     id: 'nightfall',

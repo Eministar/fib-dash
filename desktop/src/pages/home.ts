@@ -31,7 +31,7 @@ const tools: Tool[] = [
   {
     icon: 'target',
     title: 'Kill-Clips',
-    description: 'Erkennt deine Kills automatisch, schneidet sie zusammen und postet sie in deinen Clips-Channel.',
+    description: 'Erkennt Ihre Kills automatisch, schneidet die Aufnahmen und veröffentlicht sie in Ihrem Clips-Kanal.',
     route: 'killclips',
     available: () => !!state.context?.tools.killClips,
   },

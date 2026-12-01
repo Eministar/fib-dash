@@ -42,7 +42,7 @@ function buildMarkdown(): string {
   lines.push('Alle API-Endpoints (außer `/api/health` und `/api/public/*`) erfordern Authentifizierung via **Bearer-Token**.')
   lines.push('')
   lines.push('```bash')
-  lines.push('curl https://deine-domain/api/agents \\')
+  lines.push('curl https://ihre-domain/api/agents \\')
   lines.push('  -H "Authorization: Bearer fib_DEIN_TOKEN"')
   lines.push('```')
   lines.push('')
@@ -50,7 +50,7 @@ function buildMarkdown(): string {
   lines.push('')
   lines.push('1. Im Dashboard: **Admin → API-Tokens → „Neuer Token"**')
   lines.push('2. **Name** vergeben (z. B. „Discord-Bot", „CI-Pipeline")')
-  lines.push('3. Optional **Scopes** einschränken (leer = alle deine Rechte)')
+  lines.push('3. Optional **Scopes** einschränken (leer = alle Ihre Rechte)')
   lines.push('4. Optional **Ablaufdatum** setzen (oder unbegrenzt)')
   lines.push('5. **Klartext-Token kopieren** — wird nur EINMALIG angezeigt!')
   lines.push('')
@@ -163,7 +163,7 @@ function buildMarkdown(): string {
       lines.push('```bash')
       const authHeader = '-H "Authorization: Bearer $FIB_TOKEN"'
       if (ep.body) {
-        lines.push(`curl -X ${ep.method} "https://deine-domain${ep.path}" \\`)
+        lines.push(`curl -X ${ep.method} "https://ihre-domain${ep.path}" \\`)
         lines.push(`  ${authHeader} \\`)
         lines.push(`  -H "Content-Type: application/json" \\`)
         lines.push(`  -d '${JSON.stringify(ep.body.fields.reduce<Record<string, unknown>>((acc, f) => {
@@ -176,7 +176,7 @@ function buildMarkdown(): string {
           return acc
         }, {}))}'`)
       } else {
-        lines.push(`curl -X ${ep.method} "https://deine-domain${ep.path}" \\`)
+        lines.push(`curl -X ${ep.method} "https://ihre-domain${ep.path}" \\`)
         lines.push(`  ${authHeader}`)
       }
       lines.push('```')
@@ -214,7 +214,7 @@ function buildMarkdown(): string {
 export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const base = `${url.protocol}//${url.host}`
-  const md = buildMarkdown().replace(/https:\/\/deine-domain/g, base)
+  const md = buildMarkdown().replace(/https:\/\/ihre-domain/g, base)
   return new Response(md, {
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',

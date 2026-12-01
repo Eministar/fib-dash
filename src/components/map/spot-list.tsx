@@ -50,7 +50,7 @@ export function SpotList({
             <Crosshair className="mb-3 h-5 w-5 text-[#4a4a4a]" />
             <p className="text-[13px] font-medium text-white">Keine Markierungen</p>
             <p className="mt-1 text-[11.5px] leading-relaxed text-[#8e8e93]">
-              Klicke auf eine freie Stelle der Karte, um eine Nadel zu setzen.
+              Klicken Sie auf eine freie Stelle der Karte, um eine Nadel zu setzen.
             </p>
           </div>
         ) : (

@@ -727,7 +727,7 @@ async function performAbsence(
   if (!targetDiscordId) return 'Discord-User konnte nicht erkannt werden.'
 
   if (targetDiscordId !== actorDiscordId && !(await ensureAllowed(interaction))) {
-    return 'Du darfst keine Abmeldungen für andere Agents erstellen.'
+    return 'Sie dürfen keine Abmeldungen für andere Agents erstellen.'
   }
 
   const agent = await prisma.agent.findFirst({
@@ -833,7 +833,7 @@ async function performAbsenceModal(interaction: DiscordInteraction) {
     where: { discordId: actorDiscordId },
     include: { rank: true },
   })
-  if (!agent) return 'Dein Discord-Account ist keinem Agent im HR-Tool zugeordnet.'
+  if (!agent) return 'Ihr Discord-Konto ist keiner Personalakte zugeordnet.'
 
   const startsAt = new Date()
   const endsAt = parseAbsenceUntil(modalValue(interaction, 'bis'), startsAt)
@@ -886,7 +886,7 @@ async function performAbsenceCancel(interaction: DiscordInteraction) {
     orderBy: { endsAt: 'desc' },
   })
 
-  if (!absence) return 'Du hast aktuell keine aktive Abmeldung.'
+  if (!absence) return 'Für Sie liegt derzeit keine aktive Abmeldung vor.'
 
   const updated = await cancelAbsenceNotice(absence.id)
   queueDiscordAbsenceStatusUpdate()
@@ -899,24 +899,24 @@ async function performAbsenceCancel(interaction: DiscordInteraction) {
     actor,
   })
 
-  return 'Deine Abmeldung wurde beendet.'
+  return 'Ihre Abmeldung wurde beendet.'
 }
 
 async function performDutyButton(interaction: DiscordInteraction, action: 'clock-in' | 'clock-out' | 'confirm', sessionId?: string) {
   const discordId = actorFromInteraction(interaction).discordId
   if (!discordId) return 'Discord-User konnte nicht erkannt werden.'
   const agent = await findAgentForDiscord(discordId)
-  if (!agent) return 'Dein Discord-Konto ist mit keinem aktiven Agent verknüpft.'
+  if (!agent) return 'Ihr Discord-Konto ist mit keinem aktiven Agent verknüpft.'
   try {
     if (action === 'clock-in') {
       const { created } = await clockIn(agent.id, 'discord', discordId)
-      return created ? '✅ Du bist jetzt eingestempelt.' : 'Du bist bereits eingestempelt.'
+      return created ? '✅ Sie sind jetzt eingestempelt.' : 'Sie sind bereits eingestempelt.'
     }
     if (action === 'clock-out') {
-      return await clockOut(agent.id, 'discord') ? '⏹️ Du bist jetzt ausgestempelt.' : 'Du bist aktuell nicht eingestempelt.'
+      return await clockOut(agent.id, 'discord') ? '⏹️ Sie sind jetzt ausgestempelt.' : 'Sie sind derzeit nicht eingestempelt.'
     }
     await confirmDutyActivity(sessionId ?? '', agent.id)
-    return '✅ Danke – du bleibst eingestempelt.'
+    return '✅ Bestätigt. Sie bleiben eingestempelt.'
   } catch (e) {
     if (e instanceof DutyClockError) return e.message
     throw e
@@ -938,13 +938,13 @@ function handleButton(interaction: DiscordInteraction) {
   if (customId && customId.startsWith(DUTY_GAME_CLOCK_IN_PREFIX)) {
     const targetDiscordId = customId.slice(DUTY_GAME_CLOCK_IN_PREFIX.length)
     if (actorFromInteraction(interaction).discordId !== targetDiscordId) {
-      return reply('Diese Erinnerung ist nicht für dich. Nutze zum Einstempeln das Dienstzeiten-Panel.')
+      return reply('Die Erinnerung ist einem anderen Benutzerkonto zugeordnet. Nutzen Sie zum Einstempeln die Dienstzeiten-App.')
     }
     return runDeferred(interaction, 'Button: Einstempeln (Spielstart)', async () => {
       const result = await performDutyButton(interaction, 'clock-in')
       // Erinnerung ersetzen, damit der Button nicht stehen bleibt.
       if (result.startsWith('✅')) {
-        await resolveDutyActivityCheck(interaction.channel_id ?? null, interaction.message?.id ?? null, '✅ Du hast dich über diese Erinnerung eingestempelt. Viel Erfolg im Dienst!')
+        await resolveDutyActivityCheck(interaction.channel_id ?? null, interaction.message?.id ?? null, '✅ Sie haben sich über diese Erinnerung eingestempelt. Viel Erfolg im Dienst!')
       }
       return result
     })
@@ -1073,7 +1073,7 @@ export async function POST(req: NextRequest) {
   const allowed = await ensureAllowed(interaction)
   if (!allowed && !(commandName === 'fib-abmeldung' && await isLinkedAgent(actor.discordId))) {
     logInteraction(interaction, 'Discord-Command abgelehnt', 'warning', { message: 'Keine Berechtigung' })
-    return reply('Du darfst diese HR-Commands nicht ausführen.')
+    return reply('Sie sind für diese HR-Befehle nicht berechtigt.')
   }
 
   const options = interaction.data?.options

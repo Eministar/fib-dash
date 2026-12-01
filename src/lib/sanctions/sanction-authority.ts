@@ -108,7 +108,7 @@ export async function checkSanctionAuthority(options: {
       reason:
         `Stufe ${level} (${SANCTION_LEVELS[level].measure}) spricht die ${authorityLabel} aus. ` +
         `Erforderlich ist mindestens ${minRank?.name ?? `Rangstufe ${minRankSortOrder}`}, ` +
-        `dein Rang ist ${actor.name}.`,
+        `Ihr Rang ist ${actor.name}.`,
       authorityLabel,
       minRankSortOrder,
       actorRankName: actor.name,

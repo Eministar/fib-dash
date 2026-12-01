@@ -721,7 +721,7 @@ pub fn explanation(id: TweakId) -> Vec<String> {
             "FilterKeys ist eine Bedienhilfe für Menschen mit Zittern oder unruhigen Händen: Sie ignoriert sehr kurze Anschläge (SlowKeys) oder schnelle Wiederholungen derselben Taste (BounceKeys).",
             "Beim Spielen fühlt sich das wie eine verzögerte oder verschluckte Taste an. Häufig wird sie versehentlich durch 8 s gehaltene rechte Umschalttaste eingeschaltet.",
             "Nicht zu verwechseln mit dem Windows-Feature „Keyboard Filter“ (Unternehmensfunktion zum Sperren von Tastenkombinationen) – das fasst die App nicht an.",
-            "Wenn du FilterKeys bewusst nutzt, lass diese Option aus.",
+            "Lassen Sie diese Option ausgeschaltet, wenn Sie FilterKeys bewusst nutzen.",
         ],
         TweakId::KeyboardQueue => &[
             "KeyboardDataQueueSize legt fest, wie viele Eingabeereignisse der Treiber zwischenspeichern kann, bevor Windows sie abholt.",
@@ -742,7 +742,7 @@ pub fn explanation(id: TweakId) -> Vec<String> {
         TweakId::UsbPolling => &[
             "Wie oft ein USB-Gerät abgefragt wird, bestimmen Gerät, Firmware, Endpunkt-Beschreibung (bInterval) und Host-Controller.",
             "Eine allgemeine Registry-Einstellung, die jede Maus auf 1000 Hz bringt, gibt es nicht. Ändern lässt sich die Rate nur in der Software des Herstellers (z. B. G HUB, Synapse).",
-            "Die Messung zählt die Raw-Input-Meldungen, während du die Maus bewegst – das zeigt die tatsächliche Rate.",
+            "Die Messung ermittelt die tatsächliche Rate der Raw-Input-Meldungen, während Sie die Maus bewegen.",
         ],
         TweakId::FivemRawInput => &[
             "FiveM liest die Maus je nach Einstellung über Raw Input, DirectInput oder die Windows-Nachrichten.",

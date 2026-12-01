@@ -97,7 +97,7 @@ function rulesNotice(s: WasdStatus) {
     ? `<p class="tw-hint danger type-caption">${icon('shieldError')}<span><strong>Auf NERO-V nicht erlaubt.</strong> Mausbeschleunigung und Tastenwiederholung verändern Eingaben – das verbietet das Regelwerk (§ 4.5, § 6.2). Der Haupt-Schalter bleibt deshalb aus.</span></p>`
     : ''
   const deviations = s.forbiddenDeviations.length
-    ? `<p class="tw-hint warning type-caption">${icon('warning')}<span>Bei dir weichen vom Windows-Standard ab: ${escapeHtml(s.forbiddenDeviations.join(', '))} (z. B. durch ein früheres Tweak-Skript). In den Details kannst du den Windows-Standard herstellen – gesichert und rückgängig zu machen.</span></p>`
+    ? `<p class="tw-hint warning type-caption">${icon('warning')}<span>Auf Ihrem Rechner weichen diese Einstellungen vom Windows-Standard ab: ${escapeHtml(s.forbiddenDeviations.join(', '))} (z. B. durch ein früheres Tweak-Skript). In den Details können Sie die Windows-Standardeinstellungen wiederherstellen und die Änderung rückgängig machen.</span></p>`
     : ''
   return blocked + deviations
 }
@@ -454,7 +454,7 @@ function devicesSection() {
 function fivemGuide() {
   return `
     <section class="card tw-tweak">
-      <div class="tw-tweak-title"><span class="type-body-strong">So stellst du es in FiveM ein</span></div>
+      <div class="tw-tweak-title"><span class="type-body-strong">Einstellungen in FiveM</span></div>
       <ol class="tw-steps type-body">
         <li>FiveM starten, im Spiel <kbd>Esc</kbd> → <strong>Einstellungen</strong> → <strong>Tastatur/Maus</strong> öffnen.</li>
         <li><strong>Maus-Eingabemethode</strong> (Profilwert 750) auf <strong>Raw Input</strong> stellen. Dann wirken Windows-Beschleunigung und Zeigergeschwindigkeit nicht mehr auf das Zielen.</li>
@@ -499,7 +499,7 @@ function renderDetails() {
       </div>
       <div class="tw-status">${statusLine(s)}</div>
       ${rulesNotice(s)}
-      <p class="type-caption muted">Der Haupt-Schalter setzt nur die risikoarmen Einstellungen „${s.items.map((i) => escapeHtml(i.name)).join('“ und „')}“. Experimentelles und „auf eigene Gefahr“ schaltest du unten einzeln – jeweils mit Bestätigung.</p>
+      <p class="type-caption muted">Der Haupt-Schalter setzt nur die risikoarmen Einstellungen „${s.items.map((i) => escapeHtml(i.name)).join('“ und „')}“. Experimentelles und „auf eigene Gefahr“ können Sie unten einzeln aktivieren. Jede Änderung erfordert eine Bestätigung.</p>
       ${s.adminFeatures.length ? `<p class="tw-hint type-caption">${icon('shieldError')}<span>Administratorrechte nötig für: ${escapeHtml(s.adminFeatures.join(', '))}. ${s.isAdmin ? 'Die App läuft als Administrator.' : 'Windows fragt beim Umschalten nach.'}</span></p>` : ''}
       ${s.pendingRestart ? `<p class="tw-hint warning type-caption">${icon('arrowSync')}<span>Neustart ausstehend.</span></p>` : ''}
       ${s.error ? `<p class="tw-hint danger type-caption">${icon('errorCircle')}<span>${escapeHtml(s.error)}</span></p>` : ''}

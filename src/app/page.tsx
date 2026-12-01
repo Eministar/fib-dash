@@ -6,7 +6,7 @@ import { Cinema } from '@/components/home/cinema'
 import { MobileMenu } from '@/components/home/mobile-menu'
 import './home.css'
 
-const description = 'Das Federal Investigation Bureau. Unser Auftrag, unsere Einheiten und dein Weg ins FIB.'
+const description = 'Das Federal Investigation Bureau. Unser Auftrag, unsere Einheiten und Ihr Weg ins FIB.'
 
 export const metadata: Metadata = {
   title: { absolute: 'FIB | Federal Investigation Bureau' },
@@ -27,7 +27,7 @@ export default function Home() {
     <a className="skip-link" href="#auftrag">Zum Inhalt</a>
     <header className="header">
       <a className="brand" href="#fib" aria-label="FIB – Startseite"><Image src="/home/fib-seal.png" alt="FIB-Siegel" width={42} height={42} /><span>Federal Investigation<br />Bureau</span></a>
-      <nav className="desktop-nav" aria-label="Hauptnavigation"><a href="#auftrag">Auftrag</a><a href="#einheiten">Einheiten</a><a href="#kontakt">Kontakt</a><Link href="/dashboard">Dashboard <ArrowUpRight size={13} /></Link></nav>
+      <nav className="desktop-nav" aria-label="Hauptnavigation"><a href="#auftrag">Auftrag</a><a href="#einheiten">Einheiten</a><a href="#kontakt">Kontakt</a><Link href="/os">FIB-Dienstrechner <ArrowUpRight size={13} /></Link></nav>
       <MobileMenu />
     </header>
     <main>
@@ -53,11 +53,11 @@ export default function Home() {
         </dl></div>
       </section>
       <section className="contact scene" id="kontakt" aria-labelledby="contact-title">
-        <div className="contact-copy"><p className="small-label reveal">Dein Weg zum FIB</p><h2 id="contact-title" className="reveal">Wir sprechen.</h2><Link className="phone-number reveal contact-link" href="/besucherportal">Kontakt<ArrowUpRight strokeWidth={1} /></Link><div className="reveal"><Link className="copy-button" href="/bewerbung">Beim FIB bewerben <ArrowUpRight size={14} /></Link></div></div>
+        <div className="contact-copy"><p className="small-label reveal">Ihr Weg zum FIB</p><h2 id="contact-title" className="reveal">Wir sprechen.</h2><Link className="phone-number reveal contact-link" href="/besucherportal">Kontakt<ArrowUpRight strokeWidth={1} /></Link><div className="reveal"><Link className="copy-button" href="/bewerbung">Beim FIB bewerben <ArrowUpRight size={14} /></Link></div></div>
         <div className="contact-picture picture-reveal"><div className="portrait"><BureauImage /></div></div>
         <div className="contact-signature">Federal Investigation Bureau<span>For truth. For justice.</span></div>
       </section>
     </main>
-    <footer><div className="footer-top"><a href="#fib" className="footer-seal"><Image src="/home/fib-seal.png" alt="" width={45} height={45} /><span>For truth. For justice.<br />Federal Investigation Bureau.</span></a><Link className="discord-link" href="/besucherportal">Besucherportal <ArrowUpRight size={14} /></Link><Link className="discord-link" href="/dashboard">Dashboard <ArrowUpRight size={14} /></Link><a className="back-top" href="#fib">Nach oben <ArrowUpRight size={15} /></a></div><div className="footer-bottom"><span>Federal Investigation Bureau</span><p>Fiktive Roleplay-Behörde. Keine Verbindung zu realen Behörden.</p></div></footer>
+    <footer><div className="footer-top"><a href="#fib" className="footer-seal"><Image src="/home/fib-seal.png" alt="" width={45} height={45} /><span>For truth. For justice.<br />Federal Investigation Bureau.</span></a><Link className="discord-link" href="/besucherportal">Besucherportal <ArrowUpRight size={14} /></Link><Link className="discord-link" href="/os">FIB-Dienstrechner <ArrowUpRight size={14} /></Link><a className="back-top" href="#fib">Nach oben <ArrowUpRight size={15} /></a></div><div className="footer-bottom"><span>Federal Investigation Bureau</span><p>Fiktive Roleplay-Behörde. Keine Verbindung zu realen Behörden.</p></div></footer>
   </div>
 }

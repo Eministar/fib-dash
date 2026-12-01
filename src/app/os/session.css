@@ -1,0 +1,99 @@
+.fib-session {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  overflow: auto;
+  color: #eef4ff;
+  background: linear-gradient(90deg, #091323ae, #090f1d0d 62%, #080f1d92), url('/os/wallpapers/harbor.webp') 54% center / cover, #101c2c;
+  font-family: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, sans-serif;
+}
+.fib-session-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 380px);
+  gap: clamp(24px, 10vw, 150px);
+  align-items: center;
+  justify-self: center;
+  width: min(1120px, 100%);
+  padding: clamp(24px, 6vw, 85px);
+}
+.fib-session-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.fib-session-brand img { width: clamp(57px, 9vw, 90px); height: auto; filter: drop-shadow(0 5px 13px #0008); }
+.fib-session-brand p { font-size: clamp(42px, 7vw, 86px); font-weight: 720; letter-spacing: -.04em; line-height: .96; text-shadow: 0 3px 22px #071026aa; }
+.fib-session-brand b { color: #b6ceea; font-weight: inherit; }
+.fib-session-brand span { display: block; margin-top: 9px; color: #e2ebf9; font-size: 15px; font-weight: 550; text-shadow: 0 2px 6px #0008; }
+.fib-session-panel {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid #728cb363;
+  border-radius: 12px;
+  background: #101a2b;
+  box-shadow: 0 18px 56px #05091270;
+}
+.fib-session-icon { display: grid; width: 44px; height: 44px; place-items: center; margin-bottom: 15px; border: 1px solid #8da7cd59; border-radius: 9px; color: #c5d9f4; background: #253751 center / cover; }
+.fib-session-panel h1 { font-size: 28px; font-weight: 690; line-height: 1.13; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.fib-session-description { margin-top: 7px; color: #c4d2e8; font-size: 14px; line-height: 1.55; }
+.fib-session-primary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 45px; width: 100%; margin-top: 19px; padding: 8px 12px; border-radius: 6px; background: #c3d6f1; color: #132339; font-size: 14px; font-weight: 720; text-align: left; }
+.fib-session-primary:hover:not(:disabled) { background: #dae8fa; }
+.fib-session-primary:disabled { opacity: .67; }
+.fib-session-remember { display: flex; align-items: center; gap: 8px; margin-top: 13px; color: #c4d2e8; font-size: 12px; }
+.fib-session-remember input { width: 15px; height: 15px; accent-color: #b7cfee; }
+.fib-session-link { display: inline-block; margin-top: 16px; color: #bfd2ed; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.fib-session-error { display: flex; gap: 8px; align-items: start; margin-top: 13px; padding: 8px; border: 1px solid #c6737894; border-radius: 5px; background: #412533; color: #ffc0c6; font-size: 12px; }
+.fib-session-error svg { flex: none; }
+.fib-session-tray { display: flex; justify-content: space-between; align-items: center; gap: 15px; min-height: 56px; padding: 8px clamp(18px, 5vw, 60px); background: #0e1929; border-top: 1px solid #728cb363; }
+.fib-session-tray > span { display: flex; gap: 7px; align-items: center; color: #c1d2e8; font-size: 12px; }
+.fib-session-tray i { width: 7px; height: 7px; background: #e9bd7a; border-radius: 50%; }
+.fib-session-tray time { display: flex; gap: 12px; align-items: baseline; color: #c1d2e8; font-size: 12px; white-space: nowrap; }
+.fib-session-tray strong { color: #f0f5ff; font-variant-numeric: tabular-nums; font-size: 16px; }
+.fib-session :focus-visible { outline: 2px solid #aacaef; outline-offset: 4px; }
+.fib-boot { background: #000; }
+
+.fib-session[data-centered='true'] { background: linear-gradient(180deg,#0b1425a6,#090f1bc9), url('/os/wallpapers/harbor.webp') center / cover, #101a2b; }
+.fib-session[data-centered='true'] .fib-session-main { display: flex; flex-direction: column; justify-content: center; gap: 25px; padding: 28px 20px; }
+.fib-session[data-centered='true'] .fib-session-brand { display: grid; justify-items: center; text-align: center; gap: 10px; }
+.fib-session[data-centered='true'] .fib-session-brand img { width: 83px; }
+.fib-session[data-centered='true'] .fib-session-brand p { font-size: 41px; }
+.fib-session[data-centered='true'] .fib-session-brand b { color: #ffce58; }
+.fib-session[data-centered='true'] .fib-session-brand span { margin-top: 6px; font-size: 13px; }
+.fib-session[data-centered='true'] .fib-session-panel { width: min(100%, 375px); background: #101927f5; }
+.fib-session[data-centered='true'] .fib-session-primary { justify-content: flex-start; background: #354389; color: #fff; }
+.fib-session[data-centered='true'] .fib-session-primary:hover:not(:disabled) { background: #424fa1; }
+.fib-session[data-centered='true'] .fib-session-primary svg { margin-left: auto; }
+
+.fib-welcome {
+  position: fixed; inset: 0; z-index: 9990; isolation: isolate; display: grid; place-items: center;
+  background: linear-gradient(180deg,#0a1427c9,#0a1427f2), url('/os/wallpapers/harbor.webp') center / cover, #101a2b;
+  color: #f3f6fc; padding: 64px 22px; overflow: auto;
+  font-family: "Segoe UI Variable Text","Segoe UI",sans-serif;
+}
+.fib-welcome-brand { position:absolute; inset: 23px auto auto 26px; display:flex; align-items:center; gap: 8px; font-size:14px; font-weight:700; letter-spacing:.03em; }
+.fib-welcome-content { display:flex; flex-direction:column; align-items:center; width: min(550px, 100%); text-align:center; }
+.fib-welcome-avatar { display:grid; place-items:center; width:75px; height:75px; margin-bottom:21px; border-radius:21px; background:#5865f2; box-shadow:0 12px 32px #0005; }
+.fib-welcome h1 { font-size:clamp(29px,5vw,58px); letter-spacing:-.035em; font-weight:680; line-height:1.04; text-wrap:balance; overflow-wrap:anywhere; }
+.fib-welcome-duty { margin-top:10px; color:#ccd7e9; font-size:14px; }
+.fib-welcome-pass { width:min(270px,100%); margin-top:26px; text-align:left; color:#c6d3e9; font-size:12px; }
+.fib-welcome-mask { display:flex; align-items:center; gap:10px; height:39px; margin:4px 0 6px; padding: 0 10px; border:1px solid #5b6b88; border-radius:6px; background:#131e30; }
+.fib-welcome-mask > span { display:flex; align-items:center; gap:5px; flex:1; }
+.fib-welcome-mask i { width:6px; height:6px; border-radius:50%; background:#ecf0f8; animation:fib-mask-in .21s both; }
+.fib-welcome-check { color:#ffd269; animation:fib-mask-in .3s .8s both; }
+.fib-welcome-pass small { font-size:11px; }
+.fib-welcome-horizon { position:absolute; bottom:0; left:0; right:0; height:3px; background:#ffd269; transform:scaleX(0); transform-origin:left; animation:fib-session-progress 1.5s cubic-bezier(.2,.8,.25,1) both; }
+.fib-welcome[data-leaving='true'] { pointer-events:none; animation:fib-desktop-reveal .58s cubic-bezier(.28,.65,.25,1) both; }
+.fib-welcome[data-leaving='true'] .fib-welcome-content { animation:fib-welcome-exit .35s ease both; }
+@keyframes fib-mask-in { from { opacity:0; transform:scale(.55); } to { opacity:1; transform:scale(1); } }
+@keyframes fib-session-progress { to { transform:scaleX(1); } }
+@keyframes fib-desktop-reveal { from { opacity:1; clip-path:inset(0 round 0); } to { opacity:0; clip-path:inset(1.7% round 18px); } }
+@keyframes fib-welcome-exit { to { opacity:0; transform:translateY(-8px); } }
+.fib-welcome[data-reduced='true'] *, .fib-welcome[data-reduced='true'] { animation:none !important; }
+@media (prefers-reduced-motion: reduce) { .fib-welcome, .fib-welcome * { animation:none !important; } }
+
+@media (max-width: 720px) {
+  .fib-session-main { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 23px; max-width: 470px; }
+  .fib-session-brand { gap: 12px; }
+}
+@media (max-width: 430px) {
+  .fib-session-tray time span { display: none; }
+}

@@ -1,6 +1,6 @@
 import { success } from '@/lib/api-response'
 import { requirePermission } from '@/lib/auth'
-import { relinkUnassignedStorageEntries, syncStorageLogChannel, storageRouteError } from '@/lib/storage-logs/storage-logs-server'
+import { relinkUnassignedStorageEntries, replayRecentStorageLogs, storageRouteError } from '@/lib/storage-logs/storage-logs-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 export async function POST() {
   try {
     await requirePermission('settings:manage')
-    const synced = await syncStorageLogChannel()
+    const synced = await replayRecentStorageLogs()
     const linked = await relinkUnassignedStorageEntries()
     return success({ ...synced, linked })
   } catch (cause) {

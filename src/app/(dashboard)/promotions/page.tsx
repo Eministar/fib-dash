@@ -396,7 +396,7 @@ export default function RankChangeListsPage() {
             <ArrowUpDown size={26} className="text-[#d4d4d4]" />
           </div>
           <p className="mb-1 text-[14px] font-semibold text-white">Noch keine Rangänderungslisten</p>
-          <p className="mb-4 text-[12.5px] text-[#98989d]">Erstelle eine Liste für Up- und D-Ranks.</p>
+          <p className="mb-4 text-[12.5px] text-[#98989d]">Erstellen Sie eine Liste für Beförderungen und Degradierungen.</p>
           {canManage && (
             <Button size="sm" onClick={openCreateModal}>
               <Plus size={13} />

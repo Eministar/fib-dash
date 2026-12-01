@@ -234,7 +234,7 @@ export async function notifyInvestigationTeam(input: {
   if (input.newLeadAgentId) {
     await notifyAgents([input.newLeadAgentId], {
       kind: 'INVESTIGATION_LEAD',
-      title: 'Du führst jetzt eine Ermittlung',
+      title: 'Sie übernehmen die Fallführung',
       body: subject,
       href,
       actorId,
@@ -245,7 +245,7 @@ export async function notifyInvestigationTeam(input: {
   if (assignees.length > 0) {
     await notifyAgents(assignees, {
       kind: 'INVESTIGATION_ASSIGNED',
-      title: 'Du wurdest einer Ermittlung zugewiesen',
+      title: 'Sie wurden einer Ermittlung zugewiesen',
       body: subject,
       href,
       actorId,

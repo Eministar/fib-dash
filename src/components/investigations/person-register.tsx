@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import Link from '@/components/os/kit/app-navigation'
+import { useAppSearchParams as useSearchParams } from '@/components/os/kit/app-navigation'
 import { usePageAction } from '@/hooks/use-page-action'
 import { CrossHitHint, personCrossHitQuery } from '@/components/investigations/cross-hits'
 import { AlertTriangle, Car, Network, Pencil, Plus, Trash2, UserSearch } from 'lucide-react'

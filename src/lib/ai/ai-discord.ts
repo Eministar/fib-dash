@@ -88,7 +88,7 @@ export async function createDiscordAiProposal(input: { channelId: string | null;
     : null
   if (!investigation || !input.channelId) return 'Den KI-Vorschlag gibt es nur im Forum-Beitrag einer Einsatzakte.'
   const user = await managerFor(input.discordId)
-  if (!user) return 'Dein Discord-Konto darf keine Akten bearbeiten.'
+  if (!user) return 'Ihr Discord-Konto hat keine Berechtigung zur Aktenbearbeitung.'
 
   let suggestion
   try {
@@ -304,7 +304,7 @@ export async function refreshThreadProposal(message: ThreadMessageForAi) {
 /** Nur der Verfasser entscheidet über den eigenen Vorschlag – alles geschieht ja in seinem Namen. */
 async function decider(proposal: { requesterDiscordId: string }, discordId: string | null): Promise<{ user: CurrentUser } | { error: string }> {
   const user = await managerFor(discordId)
-  if (!user) return { error: 'Dein Discord-Konto darf keine Akten bearbeiten.' }
+  if (!user) return { error: 'Ihr Discord-Konto hat keine Berechtigung zur Aktenbearbeitung.' }
   if (discordId !== proposal.requesterDiscordId) return { error: `Nur <@${proposal.requesterDiscordId}> kann diesen Vorschlag übernehmen oder verwerfen.` }
   return { user }
 }

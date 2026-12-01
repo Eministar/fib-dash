@@ -131,7 +131,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
       await notifyAgents([entry.agentId], {
         kind: 'RANK_CHANGED',
-        title: action === 'Beförderung' ? 'Deine Beförderung ist durch' : 'Dein Rang wurde geändert',
+        title: action === 'Beförderung' ? 'Ihre Beförderung wurde abgeschlossen' : 'Ihr Rang wurde geändert',
         body: `${entry.currentRank.name} → ${entry.proposedRank.name}`,
         href: '/account',
         actorId: user.id,

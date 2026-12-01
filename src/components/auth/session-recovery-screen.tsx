@@ -46,7 +46,7 @@ export function SessionRecoveryScreen({ message, onRetry, onClearCache }: Sessio
         </div>
 
         <p className="mt-5 text-[11px] text-[#8e8e93]">
-          Cache löschen entfernt lokale Browserdaten dieser App und meldet dich ab.
+          Beim Löschen des Caches werden die lokalen Browserdaten dieser App entfernt und Sie werden abgemeldet.
         </p>
       </div>
     </div>

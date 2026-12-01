@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useAppRouter as useRouter } from '@/components/os/kit/app-navigation'
 import { Copy, Link2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'

@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json() as Record<string, unknown>
 
     const agentId = cleanContractText(body.agentId, 40)
-    if (!agentId) return error('Bitte wähle einen Agent aus')
+    if (!agentId) return error('Wählen Sie einen Agent aus')
 
     const request = await createTransferRequest({
       agentId,

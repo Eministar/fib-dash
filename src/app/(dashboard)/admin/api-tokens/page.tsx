@@ -135,7 +135,7 @@ export default function ApiTokensPage() {
       if (result) setCreatedToken(result)
       setCreateOpen(false)
       await refetch()
-      addToast({ type: 'success', title: 'Token erstellt', message: 'Kopiere ihn jetzt — er wird nie wieder angezeigt.' })
+      addToast({ type: 'success', title: 'Token erstellt', message: 'Kopieren Sie den Token jetzt. Er wird nur einmal angezeigt.' })
     } catch (err) {
       addToast({ type: 'error', title: 'Fehler', message: err instanceof Error ? err.message : '' })
     }
@@ -205,7 +205,7 @@ export default function ApiTokensPage() {
           </p>
           <p className="text-[11px] text-[#8e8e93] mt-0.5">
             {maxPerUser === null
-              ? 'Unbegrenzt — du kannst beliebig viele Tokens anlegen.'
+              ? 'Sie können beliebig viele Tokens anlegen.'
               : `Widerrufe einen Token, um Platz für einen neuen zu schaffen, oder passe das Limit an.`}
           </p>
         </div>
@@ -280,7 +280,7 @@ export default function ApiTokensPage() {
             <div className="text-center py-16">
               <KeyRound size={28} className="mx-auto mb-3 text-[#f5f5f7]" strokeWidth={1.5} />
               <p className="text-[13px] text-[#8e8e93]">Noch keine API-Tokens vorhanden</p>
-              <p className="text-[11.5px] text-[#8e8e93] mt-1">Erstelle deinen ersten Token, um die API programmatisch zu nutzen.</p>
+              <p className="text-[11.5px] text-[#8e8e93] mt-1">Erstellen Sie einen Token, um die API programmatisch zu nutzen.</p>
             </div>
           )}
         </div>
@@ -311,7 +311,7 @@ export default function ApiTokensPage() {
                 selfName={user?.displayName ?? 'Ich'}
               />
               <p className="text-[11px] text-[#8e8e93] mt-1.5">
-                Standardmäßig erhältst du den Token. Als Administrator kannst du ihn auch für andere Benutzer anlegen.
+                Standardmäßig erhalten Sie den Token. Mit Administrationsrechten können Sie ihn auch für andere Benutzer anlegen.
               </p>
             </div>
           )}
@@ -434,14 +434,14 @@ export default function ApiTokensPage() {
       <Modal
         open={!!createdToken}
         onClose={() => setCreatedToken(null)}
-        title="Dein neuer API-Token"
+        title="Ihr neuer API-Token"
         size="lg"
       >
         {createdToken && (
           <div className="space-y-4">
             <div className="rounded-[10px] bg-amber-500/10 border border-amber-500/30 px-4 py-3 text-[12.5px] text-amber-200">
               <strong>Wichtig:</strong> Das ist die einzige Gelegenheit, den Klartext-Token zu sehen oder zu kopieren.
-              Speichere ihn jetzt sicher ab (z. B. in einem Secrets-Manager). Du kannst ihn später nicht wiederherstellen.
+              Speichern Sie den Token jetzt an einem sicheren Ort, etwa in einem Passwort-Manager. Eine spätere Wiederherstellung ist ausgeschlossen.
             </div>
             <div>
               <label className="block text-[12.5px] font-medium text-[#98989d] mb-2">Name</label>
@@ -480,7 +480,7 @@ export default function ApiTokensPage() {
             <div>
               <label className="block text-[12.5px] font-medium text-[#98989d] mb-2">Beispiel</label>
               <pre className="px-3 py-2.5 rounded-[8px] bg-[#000000] border border-[#38383a] text-[11.5px] font-mono text-[#98989d] overflow-x-auto">
-{`curl https://deine-domain/api/agents \\
+{`curl https://ihre-domain/api/agents \\
   -H "Authorization: Bearer \${FIB_TOKEN}"`}
               </pre>
             </div>
@@ -543,8 +543,8 @@ function LimitConfigModal({
     <Modal open={open} onClose={onClose} title="Token-Limit anpassen" size="md">
       <div className="space-y-4">
         <p className="text-[12.5px] text-[#98989d] leading-relaxed">
-          Lege fest, wie viele aktive API-Tokens ein Benutzer maximal besitzen darf.
-          Auf <strong className="text-white">unbegrenzt</strong> setzen, wenn du keine Obergrenze willst.
+          Legen Sie fest, wie viele aktive API-Tokens ein Benutzer maximal besitzen darf.
+          Auf <strong className="text-white">unbegrenzt</strong> setzen, wenn Sie keine Obergrenze festlegen möchten.
         </p>
         <div className="grid grid-cols-2 gap-2">
           <button

@@ -120,7 +120,7 @@ fn percent_decode(value: &str) -> String {
 const DONE_PAGE: &str = "<!doctype html><meta charset=utf-8><title>FIB Desktop</title>\
 <body style=\"font-family:Segoe UI,system-ui;background:#000;color:#f5f5f7;display:grid;place-items:center;height:100vh;margin:0\">\
 <div style=\"text-align:center\"><h1 style=\"font-size:20px;font-weight:600\">Angemeldet</h1>\
-<p style=\"color:#98989d;font-size:14px\">Du kannst dieses Fenster schließen und zur FIB-Desktop-App zurückkehren.</p></div>";
+<p style=\"color:#98989d;font-size:14px\">Sie können dieses Fenster schließen und zur FIB-Desktop-App zurückkehren.</p></div>";
 
 /// Wartet, bis der Browser mit dem Code zurückkommt. Bricht ab, wenn eine neuere
 /// Anmeldung gestartet wurde (`generation` hat sich geändert) oder die Zeit abläuft.

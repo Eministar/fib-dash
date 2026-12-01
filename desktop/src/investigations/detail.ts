@@ -354,7 +354,7 @@ async function linkPerson(roleId?: string) {
   const persons = await personOptions()
   await openForm({
     title: roleId ? 'Person der Rolle zuordnen' : 'Person verknüpfen',
-    description: 'Person aus dem Personenregister wählen. Neue Personen legst du über „Neue Person“ an.',
+    description: 'Person aus dem Personenregister wählen. Neue Personen können Sie über „Neue Person“ anlegen.',
     fields: [
       { name: 'personId', label: 'Person', type: 'combobox', options: persons, required: true, span: 2, placeholder: 'Name oder Nummer suchen …' },
       ...(roleId ? [{ name: 'note', label: 'Notiz', type: 'text' as const }] : roleFields()),
@@ -656,7 +656,7 @@ function renderLinks(d: Detail) {
       ${d.mapSpots.length ? `
         <div class="case-map" data-case-map></div>
         <div class="chips">${d.mapSpots.map((spot) => `<button class="chip" data-action="focus-spot" data-id="${spot.id}"><span class="map-dot" style="background:${mapCategory(spot.category).hex}"></span>${escapeHtml(spot.title)}</button>`).join('')}</div>`
-        : empty(pickSpots ? 'Noch kein Einsatzort. Wähle den Ort direkt auf der Karte.' : 'Noch kein Einsatzort hinterlegt.')}
+        : empty(pickSpots ? 'Noch kein Einsatzort. Wählen Sie den Ort direkt auf der Karte.' : 'Noch kein Einsatzort hinterlegt.')}
     </div>`
   const linked = [
     ...d.linksFrom.filter((l) => l.to).map((l) => ({ id: l.id, note: l.note, other: l.to! })),
@@ -691,7 +691,7 @@ async function pickSpots() {
   const d = detail!
   const ids = await pickMapSpots({
     title: `Einsatzort für ${d.caseNumber}`,
-    description: 'Wähle einen oder mehrere Orte. Neue Orte erscheinen auch auf der Stadtkarte im Dashboard.',
+    description: 'Wählen Sie einen oder mehrere Orte. Neue Orte erscheinen auch auf der Stadtkarte im Dashboard.',
     selected: d.mapSpots.map((spot) => spot.id),
   })
   if (ids) await mutate(() => api.patch(base(), { mapSpotIds: ids }), 'Einsatzorte gespeichert')

@@ -44,7 +44,7 @@ export default async function UnitHubPage({ params }: { params: Promise<{ key: s
       <PageHeader
         eyebrow={`${unit.modules.length} ${unit.modules.length === 1 ? 'Bereich' : 'Bereiche'}`}
         title="Verfügbare Module"
-        description="Deine Unit bündelt die Werkzeuge, die du für ihre Aufgaben brauchst."
+        description="In Ihrer Unit finden Sie die freigegebenen Werkzeuge für Ihre Aufgaben."
       />
 
       <div className="grid gap-3 sm:grid-cols-2">

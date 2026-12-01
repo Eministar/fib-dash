@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import {
   AlertTriangle,
   Bold,

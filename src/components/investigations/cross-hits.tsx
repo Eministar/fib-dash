@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { Link2, SearchCheck } from 'lucide-react'
 
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
@@ -40,7 +40,7 @@ export function CrossHitHint({ query }: { query: string | null }) {
             <span className="text-[#98989d]"> · Treffer über {hit.matchedOn.join(', ')}</span>
             <span className="block text-[12px] text-[#c7c7cc]">
               {hit.investigations.length === 0 ? (
-                'In keiner (für dich sichtbaren) Ermittlung.'
+                'In keiner für Sie sichtbaren Ermittlungsakte.'
               ) : (
                 <>
                   Taucht in {hit.investigations.length === 1 ? '1 Ermittlung' : `${hit.investigations.length} Ermittlungen`} auf:{' '}
@@ -52,7 +52,7 @@ export function CrossHitHint({ query }: { query: string | null }) {
         ))}
       </ul>
       <p className="mt-2 text-[11.5px] text-[#98989d]">
-        Prüfe, ob du die bestehende Akte verknüpfen statt eine doppelte anlegen willst.
+        Prüfen Sie, ob Sie die bestehende Akte verknüpfen können.
       </p>
     </div>
   )

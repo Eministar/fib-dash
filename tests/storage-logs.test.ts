@@ -3,14 +3,69 @@ import { test } from 'node:test'
 import {
   DEFAULT_ALERT_SETTINGS,
   buildAgentNameMatcher,
+  buildStorageAgentMatcher,
   evaluateWithdrawals,
   isWeaponItem,
   itemLabel,
   normalizePersonName,
   parseStorageEmbed,
+  parseStorageMessage,
   snowflakeAt,
   storageSlug,
 } from '../src/lib/storage-logs/storage-logs'
+
+test('liest die strukturierte Discord-Nachricht des Fraklagers', () => {
+  const [parsed] = parseStorageMessage({ components: [{ type: 17, components: [
+    { type: 9, components: [
+      { type: 10, content: '## 📥 › Entnommen' },
+      { type: 10, content: '**50x Fischsuppe** wurde aus dem **Kühlschrank** genommen.' },
+    ] },
+    { type: 14 },
+    { type: 10, content: [
+      '👤 › **Spieler** — <@102938475610293847> · **Jonny Kaito** · `[ID 9]`',
+      '📦 › **Item** — Fischsuppe',
+      '🔢 › **Menge** — 50x',
+      '🗄️ › **Lager** — Kühlschrank',
+      '🏢 › **Fraktion** — fib',
+    ].join('\n') },
+  ] }] })
+  assert.equal(parsed?.index, 'c0')
+  assert.equal(parsed?.entry.direction, 'OUT')
+  assert.equal(parsed?.entry.actorName, 'Jonny Kaito')
+  assert.equal(parsed?.entry.actorDiscordId, '102938475610293847')
+  assert.equal(parsed?.entry.quantity, 50)
+  assert.equal(parsed?.entry.item, 'Fischsuppe')
+  assert.equal(parsed?.entry.storage, 'Kühlschrank')
+})
+
+test('liest eine separate Discord-ID in Embed-Feldern und eine Erwähnung im Nachrichtentext', () => {
+  const embed = { title: 'Eingelagert', fields: [
+    { name: 'Spieler', value: 'Jonny Kaito' },
+    { name: 'Discord-ID', value: '`102938475610293847`' },
+    { name: 'Item', value: 'Fischsuppe' },
+    { name: 'Menge', value: '2 ×' },
+    { name: 'Lager', value: 'Kühlschrank' },
+  ] }
+  const [entry] = parseStorageMessage({ embeds: [embed] })
+  assert.equal(entry?.entry.direction, 'IN')
+  assert.equal(entry?.entry.actorDiscordId, '102938475610293847')
+  const [text] = parseStorageMessage({
+    content: 'Eingelagert\nSpieler: <@!102938475610293847>\nItem: Fischsuppe\nMenge: 2 ×\nLager: Kühlschrank',
+  })
+  assert.equal(text?.entry.actorDiscordId, '102938475610293847')
+})
+
+test('ordnet neue Lagerlogs ausschließlich über die mitgelieferte Discord-ID zu', () => {
+  const match = buildStorageAgentMatcher([
+    { id: 'named', firstName: 'Jonny', lastName: 'Kaito', status: 'ACTIVE', discordId: '102938475610293847' },
+    { id: 'retired', firstName: 'Jonny', lastName: 'Kaito', status: 'TERMINATED', discordId: '102938475610293847' },
+    { id: 'linked', firstName: 'Maja', lastName: 'Reiter', status: 'ACTIVE', user: { discordId: '102938475610293848' } },
+  ])
+  assert.equal(match('Jonny Kaito', '102938475610293848'), 'linked')
+  assert.equal(match('Maja Reiter', '102938475610293847'), 'named')
+  assert.equal(match('Jonny Kaito', '102938475610293849'), null)
+  assert.equal(match('Jonny Kaito'), 'named')
+})
 
 test('liest die echten Fraklager-Embeds', () => {
   assert.deepEqual(parseStorageEmbed({ title: 'Eingelagert', description: 'Niklas Dior hat 1x WEAPON_PISTOL50 in Lager eingelagert.' }), {

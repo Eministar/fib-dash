@@ -217,7 +217,7 @@ export function ContractTemplateEditor({
                         <div className="space-y-2.5">
                           {form.clauses.length === 0 && (
                             <p className="rounded-[10px] border border-dashed border-[#48484a]/60 px-3 py-6 text-center text-[12.5px] text-[#8e8e93]">
-                              Noch keine Regelungen — füge die erste hinzu.
+                              Fügen Sie eine erste Regelung hinzu.
                             </p>
                           )}
                           {form.clauses.map((clause, index) => (

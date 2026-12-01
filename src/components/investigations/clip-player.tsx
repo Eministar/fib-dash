@@ -2,7 +2,7 @@
 
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { Clock3, MapPin, Trash2, User } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
@@ -56,7 +56,7 @@ export function ClipPlayer({ clip, onClose, onDelete, showCaseLink = false }: Cl
             className="max-h-[60vh] w-full"
             src={`${clipStreamUrl(clip.id)}?v=${encodeURIComponent(clip.filename)}`}
           >
-            Dein Browser kann dieses Video nicht abspielen.
+            Ihr Browser kann dieses Video nicht abspielen.
           </video>
         </div>
 

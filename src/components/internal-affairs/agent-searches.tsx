@@ -353,7 +353,7 @@ export function AgentSearches({ canManage }: { canManage: boolean }) {
           ) : (
             <div className="flex min-h-[600px] flex-col items-center justify-center px-6 text-center">
               <FileSearch size={30} className="mb-3 text-[#8e8e93]" strokeWidth={1.5} />
-              <p className="text-[13px] text-[#8e8e93]">Wähle einen Agent aus, um die Durchsuchungsakte zu öffnen.</p>
+              <p className="text-[13px] text-[#8e8e93]">Wählen Sie einen Agent aus, um die Durchsuchungsakte zu öffnen.</p>
             </div>
           )}
         </section>

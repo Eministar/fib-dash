@@ -43,7 +43,7 @@ export default function ErrorPage({
       description={
         process.env.NODE_ENV === 'development' && error?.message
           ? error.message
-          : 'Die Anwendung konnte diesen Inhalt nicht laden. Bitte versuche es erneut.'
+          : 'Die Anwendung konnte diesen Inhalt nicht laden. Bitte versuchen Sie es erneut.'
       }
     >
       <div className="mt-6 flex flex-col gap-2.5">

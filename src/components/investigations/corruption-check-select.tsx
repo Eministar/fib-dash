@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { ShieldAlert } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -86,7 +86,7 @@ export function CorruptionCheckSelect({
     <div className="space-y-2">
       <div>
         <p className="text-[12.5px] font-medium text-[#98989d]">Anlass: Korruptionskontrolle</p>
-        <p className="text-[11.5px] text-[#8e8e93]">Optional. Wähle die Kontrolle, aus der diese Ermittlung hervorgeht.</p>
+        <p className="text-[11.5px] text-[#8e8e93]">Wählen Sie bei Bedarf die Kontrolle, aus der diese Ermittlung hervorgeht.</p>
       </div>
 
       {value && (

@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { FileSearch, FileText, ScrollText, UserX } from 'lucide-react'
 
 import { cn } from '@/lib/utils'

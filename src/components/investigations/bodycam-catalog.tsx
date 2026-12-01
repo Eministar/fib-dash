@@ -92,7 +92,7 @@ export function BodycamCatalog() {
       <PageHeader
         eyebrow="Ermittlungen"
         title="Bodycam-Katalog"
-        description="Alle Aufnahmen aus den für dich sichtbaren Ermittlungsakten."
+        description="Alle Aufnahmen aus den für Sie sichtbaren Ermittlungsakten."
       />
 
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

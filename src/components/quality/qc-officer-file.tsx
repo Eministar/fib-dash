@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { ChevronRight, Link2, Plus, ShieldAlert, ShieldCheck } from 'lucide-react'
 
 import { Breadcrumbs } from '@/components/layout/breadcrumbs'

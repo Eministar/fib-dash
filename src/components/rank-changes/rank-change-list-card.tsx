@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, ChevronRight, Lock, LockOpen, MessageSquare, Play, Undo2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AgentAvatar } from '@/components/agents/agent-avatar'

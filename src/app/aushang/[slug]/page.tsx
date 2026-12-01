@@ -29,18 +29,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function Gate({ slug, state }: { slug: string; state: 'login' | 'denied' }) {
   return (
-    <div className="glass-panel-elevated mx-auto max-w-md rounded-[14px] p-7 text-center">
-      <div className="icon-tile mx-auto mb-4 grid h-12 w-12 place-items-center rounded-[12px]"><Lock size={20} /></div>
-      <h1 className="text-[18px] font-semibold text-white">{state === 'login' ? 'Geschlossener Aushang' : 'Kein Zugriff'}</h1>
-      <p className="mt-2 text-[13px] leading-6 text-[#98989d]">
+    <div className="public-retro-box">
+      <div className="mb-3"><Lock size={20} /></div>
+      <h1 className="text-lg font-bold">{state === 'login' ? 'Geschlossener Aushang' : 'Kein Zugriff'}</h1>
+      <p className="mt-2 text-[13px] leading-6 text-[#42586d]">
         {state === 'login'
-          ? 'Dieser Aushang ist nur für bestimmte Discord-Rollen freigegeben. Melde dich mit Discord an – danach landest du wieder hier.'
-          : 'Deinem Discord-Konto fehlt eine der freigegebenen Rollen. Wende dich an die Person, die dir den Link geschickt hat.'}
+          ? 'Dieser Aushang ist nur für bestimmte Discord-Rollen freigegeben. Melden Sie sich mit Discord an. Danach gelangen Sie zurück zu diesem Aushang.'
+          : 'Ihrem Discord-Konto fehlt eine freigegebene Rolle. Wenden Sie sich an die Person, von der Sie den Link erhalten haben.'}
       </p>
       {state === 'login' && (
         <a
           href={`/api/auth/discord/login?mode=contract&remember=1&redirect=${encodeURIComponent(`/aushang/${slug}`)}`}
-          className="mt-5 inline-flex h-[36px] items-center rounded-[8px] bg-[#d4d4d4] px-4 text-[13px] font-medium text-[#1c1c1e] hover:bg-white"
+          className="public-retro-button mt-4"
         >
           Mit Discord anmelden
         </a>
@@ -59,23 +59,23 @@ export default async function PublicNoticePage({ params }: Props) {
 
   return (
     <PublicShell active="aushang">
-      <Link href="/aushang" className="mb-5 inline-flex items-center gap-1.5 text-[12.5px] text-[#98989d] hover:text-white">
+      <Link href="/aushang" className="mb-3 inline-flex items-center gap-1.5">
         <ArrowLeft size={14} /> Schwarzes Brett
       </Link>
-      <header className="mb-6">
-        <h1 className="flex items-center gap-2 text-[24px] font-semibold tracking-tight text-white">
-          {publication.access === 'ROLES' && <Lock size={18} className="shrink-0 text-[#98989d]" aria-label="Geschlossener Aushang" />}
+      <header className="public-retro-title">
+        <h1 className="flex items-center gap-2">
+          {publication.access === 'ROLES' && <Lock size={18} className="shrink-0 text-[#42586d]" aria-label="Geschlossener Aushang" />}
           {publication.title}
         </h1>
-        {publication.summary && <p className="mt-2 text-[14px] leading-6 text-[#98989d]">{publication.summary}</p>}
-        <p className="mt-2 text-[12px] text-[#8e8e93]">
+        {publication.summary && <p className="mt-2 text-[14px] leading-6 text-[#42586d]">{publication.summary}</p>}
+        <p className="public-retro-meta mt-2">
           Veröffentlicht am {formatDate(publication.publishedAt ?? publication.createdAt)}
           {publication.updatedAt > (publication.publishedAt ?? publication.createdAt) && ` · aktualisiert am ${formatDate(publication.updatedAt)}`}
         </p>
       </header>
       {html && (
         <article
-          className={`markdown-document glass-panel-elevated rounded-[14px] p-5 sm:p-7 ${table ? 'mb-6' : ''}`}
+          className={`markdown-document public-retro-content ${table ? 'mb-6' : ''}`}
           dangerouslySetInnerHTML={{ __html: html }}
         />
       )}

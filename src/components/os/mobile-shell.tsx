@@ -15,7 +15,7 @@ import { NotificationBanners, NotificationCenter } from './notification-center'
 import { Spotlight } from './spotlight'
 import { useResolvedTheme } from './core/theme'
 
-import { NATIVE_APPS } from './apps/native-registry'
+import { ModuleApp, NATIVE_APPS } from './apps/native-registry'
 import { WindowChromeProvider, type WindowChrome } from './kit/window-chrome'
 
 /** Am Telefon bleiben höchstens so viele Apps im Speicher – ältere schließen sich selbst. */
@@ -103,7 +103,7 @@ function MobileAppView({ id, visible }: { id: string; visible: boolean }) {
   if (!window) return null
   const app = appById(window.appId)
   if (!app) return null
-  const NativeApp = app.kind === 'native' ? NATIVE_APPS[app.id] : null
+  const NativeApp = app.kind === 'native' ? NATIVE_APPS[app.id] ?? ModuleApp : null
   const noop = () => undefined
   const chrome: WindowChrome = {
     windowId: id,

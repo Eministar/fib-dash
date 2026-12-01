@@ -19,6 +19,8 @@ import { formatDateTime, cn } from '@/lib/utils'
 import { hasPermission } from '@/lib/permissions'
 import { useUrlState } from '@/hooks/use-url-state'
 import { Tooltip } from '@/components/ui/tooltip'
+import { useAppNavigation } from '@/components/os/kit/app-navigation'
+import { matchesSearch } from '@/lib/core/search-match'
 
 interface Note {
   id: string
@@ -34,6 +36,7 @@ interface Note {
 
 export default function NotesPage() {
   const { user } = useAuth()
+  const inWindow = Boolean(useAppNavigation())
   const canViewNotes = hasPermission(user, 'notes:view')
   const canManageNotes = hasPermission(user, 'notes:manage')
   const { data: notes, loading, refetch, setData: setNotes } = useFetch<Note[]>(canViewNotes ? '/api/notes' : null)
@@ -46,13 +49,17 @@ export default function NotesPage() {
   const [editNote, setEditNote] = useState<Note | null>(null)
   const [form, setForm] = useState({ title: '', content: '', pinned: false })
   const [filter, setFilter] = useUrlState<'all' | 'global' | 'agent'>('filter', 'all')
+  const [search, setSearch] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const filteredNotes = notes?.filter(n => {
     if (hidden.has(n.id)) return false
+    if (!matchesSearch(search, [n.title, n.content, n.agent?.firstName, n.agent?.lastName])) return false
     if (filter === 'global') return !n.agentId
     if (filter === 'agent') return !!n.agentId
     return true
   }) || []
+  const selectedNote = filteredNotes.find((note) => note.id === selectedId) ?? filteredNotes[0]
 
   const handleCreate = async () => {
     try {
@@ -155,7 +162,29 @@ export default function NotesPage() {
         ))}
       </div>
 
-      {filteredNotes.length > 0 ? (
+      {inWindow && (
+        <div className="os-notebook">
+          <aside aria-label="Notizliste">
+            <Input placeholder="In Notizen suchen" aria-label="In Notizen suchen" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <ul>{filteredNotes.map((note) => <li key={note.id}><button type="button" aria-pressed={note.id === selectedNote?.id} onClick={() => setSelectedId(note.id)}>
+              {note.pinned ? <Pin size={15} aria-hidden /> : <StickyNote size={15} aria-hidden />}
+              <span><strong>{note.title || 'Ohne Titel'}</strong><small>{note.agent ? `${note.agent.firstName} ${note.agent.lastName}` : 'Global'}</small></span>
+            </button></li>)}</ul>
+          </aside>
+          {selectedNote ? <article aria-label="Notiz">
+            <header><h2>{selectedNote.title || 'Ohne Titel'}</h2>
+              {canManageNotes && <div>
+                <Button size="sm" variant="ghost" aria-label={selectedNote.pinned ? 'Notiz lösen' : 'Notiz anpinnen'} aria-pressed={selectedNote.pinned} onClick={() => handleTogglePin(selectedNote)}><Pin size={15} /></Button>
+                <Button size="sm" variant="ghost" onClick={() => startEdit(selectedNote)}><Edit size={15} /> Bearbeiten</Button>
+                <Button size="sm" variant="ghost" aria-label="Notiz löschen" onClick={() => handleDelete(selectedNote)}><Trash2 size={15} /></Button>
+              </div>}
+            </header>
+            <p>{selectedNote.content}</p>
+            <footer>{selectedNote.author?.displayName ?? 'Unbekannter Autor'} · {formatDateTime(selectedNote.updatedAt)}</footer>
+          </article> : <p className="p-5">Keine passenden Notizen.</p>}
+        </div>
+      )}
+      {!inWindow && (filteredNotes.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filteredNotes.map((note, i) => (
             <motion.div
@@ -212,7 +241,7 @@ export default function NotesPage() {
           <StickyNote size={28} className="mx-auto mb-3 text-[#f5f5f7]" strokeWidth={1.5} />
           <p className="text-[13px] text-[#8e8e93]">Keine Notizen vorhanden</p>
         </div>
-      )}
+      ))}
 
       <Modal open={createModal} onClose={() => setCreateModal(false)} title="Neue Notiz">
         <div className="space-y-4">

@@ -68,7 +68,7 @@ export const linkActionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('sign'),
     name: z.string().trim().min(3, 'Bitte den vollständigen Namen eintragen').max(200),
-    confirmed: z.literal(true, { error: 'Bitte bestätigen, dass du den Vertrag gelesen hast' }),
+    confirmed: z.literal(true, { error: 'Bitte bestätigen Sie, dass Sie den Vertrag gelesen haben' }),
   }),
   z.object({
     action: z.literal('decline'),

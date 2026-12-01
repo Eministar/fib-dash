@@ -174,7 +174,7 @@ export function AgentRecordsPanel({ agentId, canManage = false, title = 'Einträ
         {playing && (
           <div className="overflow-hidden rounded-[10px] border border-[#3a3a3c] bg-black">
             <video key={playing.id} controls autoPlay preload="metadata" className="max-h-[60vh] w-full" src={clipStreamUrl(playing.id)}>
-              Dein Browser kann dieses Video nicht abspielen.
+              Ihr Browser kann dieses Video nicht abspielen.
             </video>
           </div>
         )}

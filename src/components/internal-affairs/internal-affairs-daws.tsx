@@ -266,7 +266,7 @@ export function InternalAffairsDawsWorkspace({ canManage }: { canManage: boolean
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.title.trim()) {
-      addToast({ type: 'error', title: 'Fehler', message: 'Bitte gib einen Betreff / Titel ein.' })
+      addToast({ type: 'error', title: 'Fehler', message: 'Geben Sie einen Betreff oder Titel ein.' })
       return
     }
 
@@ -397,7 +397,7 @@ export function InternalAffairsDawsWorkspace({ canManage }: { canManage: boolean
           <p className="mt-3 text-base font-semibold text-white">Keine Akten gefunden</p>
           <p className="mt-1 text-xs text-[#98989d]">
             {search || statusFilter !== 'ALL' || categoryFilter !== 'ALL'
-              ? 'Passe deine Filterkriterien an, um Ergebnisse anzuzeigen.'
+              ? 'Passen Sie die Filter an, um Ergebnisse anzuzeigen.'
               : 'Es wurden bisher keine Dienstaufsichtswarnungen oder Disziplinarakten angelegt.'}
           </p>
           {canManage && (
@@ -911,7 +911,7 @@ export function InternalAffairsDawsWorkspace({ canManage }: { canManage: boolean
       >
         <div className="space-y-3">
           <p className="text-sm text-[#d4d4d4]">
-            Möchtest du diesen Internal-Affairs-Eintrag wirklich unwiderruflich löschen?
+            Möchten Sie diesen Internal-Affairs-Eintrag endgültig löschen?
           </p>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" size="sm" onClick={() => setDeleteConfirmOpen(false)}>

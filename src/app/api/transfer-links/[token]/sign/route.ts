@@ -44,7 +44,7 @@ async function authorizeSignature(request: TransferRequestRecord, role: Signatur
       error: error(
         role === 'HR'
           ? 'Für die FIB-Unterschrift ist eine Anmeldung im Dashboard nötig.'
-          : 'Bitte melde dich mit deinem Discord-Account an, um als Beamter zu unterschreiben.',
+          : 'Bitte melden Sie sich mit Ihrem Discord-Konto an, um als Beamter zu unterschreiben.',
         401,
       ),
     }
@@ -118,7 +118,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
 
     const signedName = cleanContractText(body.name, 120)
     if (signedName.length < 3) {
-      return error('Bitte unterschreibe mit deinem vollständigen Namen.')
+      return error('Bitte unterschreiben Sie mit Ihrem vollständigen Namen.')
     }
 
     // Der Beamte unterschreibt den ausgefüllten Antrag — deshalb werden hier die

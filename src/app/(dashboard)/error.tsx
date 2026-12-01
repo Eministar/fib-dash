@@ -50,7 +50,7 @@ export default function DashboardError({
         <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[#98989d]">
           {process.env.NODE_ENV === 'development' && error?.message
             ? error.message
-            : 'Der Fehler wurde automatisch gemeldet. Versuch es erneut – der Rest des Dashboards funktioniert weiter.'}
+            : 'Der Fehler wurde automatisch gemeldet. Versuchen Sie es erneut. Die anderen Apps bleiben verfügbar.'}
         </p>
         {error?.digest && <p className="mt-2 font-mono text-[11px] text-[#8e8e93]">Fehler-ID: {error.digest}</p>}
         <div className="mt-6 flex flex-col-reverse justify-center gap-2 sm:flex-row">

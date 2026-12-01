@@ -164,7 +164,7 @@ export default function FormTestLinkPage() {
 
     const writeAttemptClipboard = () => {
       if ('clipboard' in navigator) {
-        void navigator.clipboard.writeText('netter versuch').catch(() => undefined)
+        void navigator.clipboard.writeText('Kopieren ist während des Tests gesperrt.').catch(() => undefined)
       }
     }
 
@@ -187,10 +187,10 @@ export default function FormTestLinkPage() {
       event.preventDefault()
       event.stopPropagation()
       if (event.type === 'copy' || event.type === 'cut') {
-        event.clipboardData?.setData('text/plain', 'netter versuch')
+        event.clipboardData?.setData('text/plain', 'Diese Aktion ist während des Tests gesperrt.')
         writeAttemptClipboard()
       }
-      notifyBlockedAction(event.type, event.type === 'paste' ? 'Einfügen ist während des Tests gesperrt' : 'netter versuch')
+      notifyBlockedAction(event.type, event.type === 'paste' ? 'Einfügen ist während des Tests gesperrt' : 'Kopieren und Ausschneiden sind während des Tests gesperrt')
     }
     const handleContextMenu = (event: MouseEvent) => blockEvent(event, 'contextmenu')
     const handleDragStart = (event: DragEvent) => blockEvent(event, 'dragstart')
@@ -329,7 +329,7 @@ export default function FormTestLinkPage() {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[14px] bg-[#123026] text-[#86efac]">
             <CheckCircle2 size={28} />
           </div>
-          <h2 className="text-[17px] font-semibold text-white">Deine Abgabe wurde gespeichert</h2>
+          <h2 className="text-[17px] font-semibold text-white">Ihre Abgabe wurde gespeichert</h2>
           <p className="mt-2 text-[13px] text-[#98989d]">
             Abgegeben am {formatDateTime(data.existingResponse.submittedAt)}
           </p>
@@ -376,11 +376,11 @@ export default function FormTestLinkPage() {
                 <ul className="mt-1.5 space-y-1 text-[12.5px] leading-5 text-[#c6c6c6]">
                   <li>
                     {data.timeLimitMinutes
-                      ? `Die Zeit läuft ab dem Klick auf „Test starten“ — ${data.timeLimitMinutes} Minuten, auch wenn du die Seite schließt.`
+                      ? `Die Zeit läuft ab dem Klick auf „Test starten“ — ${data.timeLimitMinutes} Minuten, auch wenn Sie die Seite schließen.`
                       : 'Der Test beginnt erst mit dem Klick auf „Test starten“.'}
                   </li>
                   <li>Kopieren, Einfügen, Drucken, Rechtsklick und Tabwechsel werden blockiert oder protokolliert.</li>
-                  <li>Jeder Screenshot trägt sichtbar deinen Namen und deine Discord-ID.</li>
+                  <li>Jeder Screenshot trägt sichtbar Ihren Namen und Ihre Discord-ID.</li>
                   <li>Andere Dashboard-Seiten bleiben bis zur Abgabe gesperrt. Es gibt nur einen Versuch.</li>
                 </ul>
               </div>
@@ -446,7 +446,7 @@ export default function FormTestLinkPage() {
             <div>
               <p className="text-[13px] font-semibold text-white">Testmodus aktiv</p>
               <p className="mt-1 text-[12.5px] leading-5 text-[#c6c6c6]">
-                Kopieren, Einfügen, Drucken, Rechtsklick und Tabwechsel werden blockiert oder protokolliert. Jeder Screenshot trägt sichtbar deinen Namen und deine Discord-ID – geleakte Aufnahmen sind dir eindeutig zuordenbar. Andere Dashboard-Seiten bleiben bis zur Abgabe gesperrt.
+                Kopieren, Einfügen, Drucken, Rechtsklick und Tabwechsel werden blockiert oder protokolliert. Jeder Screenshot trägt sichtbar Ihren Namen und Ihre Discord-ID – geleakte Aufnahmen lassen sich Ihnen eindeutig zuordnen. Andere Dashboard-Seiten bleiben bis zur Abgabe gesperrt.
               </p>
             </div>
           </div>
@@ -469,7 +469,7 @@ export default function FormTestLinkPage() {
 
       {data.kind === 'SURVEY' && data.anonymousResponses && (
         <div className="mb-4 rounded-[14px] border border-[#38383a]/45 bg-[#1c1c1e]/55 p-4 text-[12.5px] leading-5 text-[#98989d]">
-          Diese Umfrage wird anonym ausgewertet. Deine Abgabe wird intern nur zur Vermeidung mehrfacher Abgaben erkannt.
+          Diese Umfrage wird anonym ausgewertet. Ihre Abgabe wird intern nur zur Vermeidung mehrfacher Abgaben erkannt.
         </div>
       )}
 

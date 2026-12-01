@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     const isAdmin = hasAnyPermission(user, ['users:manage'])
 
     if (permissionMode === 'custom' && tokenScopes.length === 0) {
-      return error('Wähle mindestens einen Scope oder verwende Auto Perm.')
+      return error('Wählen Sie mindestens einen Scope oder verwenden Sie Auto Perm.')
     }
 
     // Wenn ein userId übergeben wird: nur Admins dürfen das, und der Ziel-User

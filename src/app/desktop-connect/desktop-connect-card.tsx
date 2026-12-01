@@ -46,7 +46,7 @@ export function DesktopConnectCard({ valid, port, state, challenge, displayName 
   if (status === 'done') {
     return (
       <Panel icon={<CheckCircle2 size={18} />} title="Verbunden">
-        Die Desktop-App ist jetzt angemeldet. Du kannst dieses Fenster schließen.
+        Die Desktop-App ist angemeldet. Sie können dieses Fenster schließen.
       </Panel>
     )
   }
@@ -54,7 +54,7 @@ export function DesktopConnectCard({ valid, port, state, challenge, displayName 
   return (
     <Panel icon={<MonitorDown size={18} />} title="FIB Desktop verbinden">
       <p>
-        Die Desktop-App möchte sich mit deinem Konto <span className="font-medium text-white">{displayName}</span> anmelden,
+        Die Desktop-App möchte sich mit Ihrem Konto <span className="font-medium text-white">{displayName}</span> anmelden,
         um Bodycam-Clips hochzuladen.
       </p>
       {status === 'error' && <p className="mt-3 text-[#ff6961]">{message}</p>}

@@ -451,7 +451,7 @@ export async function completeSetup(rawInput: CompleteSetupInput) {
 
   if (!SNOWFLAKE.test(input.applicationId)) throw new Error('Die Discord Application-ID ist ungültig.')
   if (!SNOWFLAKE.test(input.guildId)) throw new Error('Die Discord Server-ID ist ungültig.')
-  if (input.adminRoleIds.length === 0) throw new Error('Wähle mindestens eine Administrator-Rolle aus.')
+  if (input.adminRoleIds.length === 0) throw new Error('Wählen Sie mindestens eine Administrator-Rolle aus.')
   if (input.clientSecret.length < 16) throw new Error('Der Discord Client Secret ist unvollständig.')
   try {
     const site = new URL(input.siteUrl)

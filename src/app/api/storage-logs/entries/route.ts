@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
     const entries = await storageEntries({
       agentId: params.get('agentId')?.slice(0, 191) || null,
       actorName: params.get('actor')?.slice(0, 120) || null,
+      actorDiscordId: /^\d{17,22}$/.test(params.get('discord') ?? '') ? params.get('discord') : null,
       since: rangeStart(params.get('range')),
       direction: direction === 'IN' || direction === 'OUT' ? direction : null,
     })

@@ -30,12 +30,12 @@ export async function GET() {
     const auth = await getCurrentAuth()
     if (!auth) return unauthorized()
     const agent = await ownAgent(auth.user)
-    if (!agent) return success({ channel: null, limitBytes: 0, reason: 'Dein Konto ist mit keinem Agent verknüpft.' })
+    if (!agent) return success({ channel: null, limitBytes: 0, reason: 'Ihr Konto ist mit keinem Agent verknüpft.' })
     const [channel, limitBytes] = await Promise.all([findAgentClipChannel(agent.id), guildUploadLimitBytes()])
     return success({
       channel: channel ? { name: channel.name } : null,
       limitBytes,
-      reason: channel ? null : 'Für dich gibt es noch keinen Clips-Channel. Ein Admin kann ihn im Dashboard unter Discord anlegen.',
+      reason: channel ? null : 'Für Sie wurde noch kein Clips-Kanal eingerichtet. Ein Admin kann ihn im Dashboard unter Discord anlegen.',
     })
   } catch (cause) {
     return routeError(cause)
@@ -65,9 +65,9 @@ export async function POST(request: Request) {
     const meta = parsed.data
 
     const agent = await ownAgent(auth.user)
-    if (!agent) return badRequest('Dein Konto ist mit keinem Agent verknüpft.')
+    if (!agent) return badRequest('Ihr Konto ist mit keinem Agent verknüpft.')
     const channel = await findAgentClipChannel(agent.id)
-    if (!channel) return badRequest('Für dich gibt es noch keinen Clips-Channel.')
+    if (!channel) return badRequest('Für Sie wurde noch kein Clips-Kanal eingerichtet.')
 
     const content = killClipMessage({
       agentName: `${agent.firstName} ${agent.lastName}`,
@@ -96,7 +96,7 @@ export async function POST(request: Request) {
   } catch (cause) {
     if (cause instanceof UploadSessionError) return badRequest(cause.message)
     if (cause instanceof DiscordApiError && cause.status === 413) return badRequest('Discord hat die Datei als zu groß abgelehnt.')
-    if (cause instanceof DiscordApiError && cause.status === 403) return badRequest('Der Bot darf in deinem Clips-Channel keine Dateien posten.')
+    if (cause instanceof DiscordApiError && cause.status === 403) return badRequest('Der Bot darf in Ihrem Clips-Kanal keine Dateien posten.')
     return routeError(cause)
   }
 }

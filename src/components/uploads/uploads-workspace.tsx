@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
-import { FileText, FileJson, Film, Image as ImageIcon, KeyRound, Upload as UploadIcon, File } from 'lucide-react'
+import Link, { useAppNavigation } from '@/components/os/kit/app-navigation'
+import { ArrowUpRight, FileText, FileJson, Film, Image as ImageIcon, KeyRound, Upload as UploadIcon, File } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -128,11 +128,13 @@ function UploadDialog({ onClose, onUploaded }: { onClose: () => void; onUploaded
 }
 
 export function UploadsWorkspace({ canManage }: { canManage: boolean }) {
+  const inWindow = Boolean(useAppNavigation())
   const [search, setSearch] = useUrlState('q', '')
   const debouncedSearch = useDebouncedValue(search)
   const [category, setCategory] = useState('')
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Upload | null>(null)
+  const [previewId, setPreviewId] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
 
   const query = useMemo(() => {
@@ -144,6 +146,7 @@ export function UploadsWorkspace({ canManage }: { canManage: boolean }) {
 
   const list = useFetch<UploadList>(`/api/files?${query}`)
   const items = list.data?.items ?? []
+  const preview = items.find((file) => file.id === previewId) ?? items[0]
   const total = list.data?.total ?? 0
   const pageSize = list.data?.pageSize ?? 24
   const pages = Math.max(1, Math.ceil(total / pageSize))
@@ -157,11 +160,11 @@ export function UploadsWorkspace({ canManage }: { canManage: boolean }) {
   return (
     <div className="mx-auto max-w-6xl pb-6">
       <PageHeader
-        title="Uploads"
+        title={inWindow ? 'Dateiablage' : 'Uploads'}
         description="Dateien aus dem Ticketboard und anderen Systemen — Transkripte, Bilder, Dokumente."
         action={
           <div className="flex gap-2">
-            {canManage && (
+            {canManage && !inWindow && (
               <Link href="/uploads/keys">
                 <Button variant="secondary">
                   <KeyRound size={15} />
@@ -206,7 +209,31 @@ export function UploadsWorkspace({ canManage }: { canManage: boolean }) {
       ) : !items.length ? (
         <div className="rounded-xl border border-dashed border-[#38383a] p-8 text-center text-sm text-[#8e8e93]">
           <UploadIcon className="mx-auto mb-3" size={25} />
-          Noch keine Uploads. Lade eine Datei hoch oder richte einen Upload-Schlüssel für das Ticketboard ein.
+          Laden Sie eine Datei hoch oder richten Sie einen Upload-Schlüssel für das Ticketboard ein.
+        </div>
+      ) : inWindow ? (
+        <div className="os-file-explorer">
+          <div className="os-file-explorer-list" aria-label="Dateien">
+            <header><span>Dateiname</span><span>Größe</span></header>
+            <ul>{items.map((upload) => <li key={upload.id}>
+              <button type="button" aria-pressed={upload.id === preview?.id} onClick={() => setPreviewId(upload.id)} onDoubleClick={() => setSelected(upload)}>
+                <KindIcon mimeType={upload.mimeType} /><span><strong>{upload.title}</strong><small>{upload.originalName}</small></span><small>{formatBytes(upload.sizeBytes)}</small>
+              </button>
+            </li>)}</ul>
+          </div>
+          {preview && <aside className="os-file-explorer-preview" aria-label="Dateidetails">
+            <KindIcon mimeType={preview.mimeType} />
+            <h2>{preview.title}</h2>
+            {preview.description && <p>{preview.description}</p>}
+            <dl>
+              <div><dt>Kategorie</dt><dd>{preview.category || 'Ohne Kategorie'}</dd></div>
+              <div><dt>Hinzugefügt</dt><dd>{formatDateTime(preview.createdAt)}</dd></div>
+              <div><dt>Quelle</dt><dd>{preview.uploadKey?.name || preview.uploadedBy?.displayName || 'Unbekannt'}</dd></div>
+              {preview.externalRef && <div><dt>Referenz</dt><dd>{preview.externalRef}</dd></div>}
+              {!!preview.tags.length && <div><dt>Tags</dt><dd>{preview.tags.join(', ')}</dd></div>}
+            </dl>
+            <button type="button" className="os-case-open" onClick={() => setSelected(preview)}>Datei öffnen <ArrowUpRight size={16} aria-hidden /></button>
+          </aside>}
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -60,7 +60,7 @@ function render() {
   const dutyBody = duty
     ? `<div class="overview-figure"><span class="type-subtitle">${formatHours(duty.weekMs)}</span><span class="type-caption muted">diese Woche · ${duty.sessionCount} ${duty.sessionCount === 1 ? 'Schicht' : 'Schichten'}</span></div>
        <p class="type-caption ${duty.onDuty ? 'overview-on' : 'muted'}">${duty.onDuty && duty.since ? `Im Dienst seit ${formatDateTime(new Date(duty.since))}` : 'Gerade nicht im Dienst'}</p>`
-    : emptyLine('Kein Agent mit deinem Konto verknüpft.')
+    : emptyLine('Ihr Konto ist mit keinem Agent verknüpft.')
 
   const taskBody = tasks.length
     ? `<ul class="overview-list">${tasks

@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
-import Link from 'next/link'
+import { useAppSearchParams as useSearchParams } from '@/components/os/kit/app-navigation'
+import Link from '@/components/os/kit/app-navigation'
 import Image from 'next/image'
 import { Car, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 

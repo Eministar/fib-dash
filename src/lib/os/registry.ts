@@ -84,7 +84,7 @@ export interface OsAppDefinition {
   category: OsAppCategory
   /** `frame`: bestehende Seite im Fenster. `native`: eigene OS-Komponente. */
   kind: 'frame' | 'native'
-  /** Startseite der App (nur `frame`). */
+  /** Startpfad der App. */
   path?: string
   /** Pfadpräfixe, die zu dieser App gehören. Standard: `[path]`. */
   matchPaths?: string[]
@@ -106,10 +106,6 @@ const STANDARD: OsWindowSpec = { width: 1180, height: 760, minWidth: 420, minHei
 const WIDE: OsWindowSpec = { ...STANDARD, width: 1320, height: 820, minWidth: 560 }
 const COMPACT: OsWindowSpec = { ...STANDARD, width: 920, height: 680 }
 
-function frame(def: Omit<OsAppDefinition, 'kind' | 'window' | 'multiInstance'> & Partial<Pick<OsAppDefinition, 'window' | 'multiInstance'>>): OsAppDefinition {
-  return { kind: 'frame', window: STANDARD, multiInstance: true, ...def }
-}
-
 /** Eigenständig in FIB OS gebaute App – arbeitet direkt mit den API-Endpunkten. */
 function native(def: Omit<OsAppDefinition, 'kind' | 'window' | 'multiInstance'> & Partial<Pick<OsAppDefinition, 'window' | 'multiInstance'>>): OsAppDefinition {
   return { kind: 'native', window: { ...WIDE, minWidth: 520 }, multiInstance: true, ...def }
@@ -124,9 +120,9 @@ export const STATIC_APPS: OsAppDefinition[] = [
     id: 'overview', name: 'Lagezentrum', description: 'Übersicht über Dienstbetrieb, offene Vorgänge und Kennzahlen.',
     icon: 'overview', tint: 'navy', category: 'workspace', path: '/dashboard', permissions: ['dashboard:view'],
     keywords: ['dashboard', 'übersicht', 'start', 'lagebericht'],
-    matchPaths: ['/dashboard'],
+    matchPaths: ['/dashboard', '/statistics'],
   }),
-  frame({
+  native({
     id: 'calendar', name: 'Dienstkalender', description: 'Termine, Einsätze und Abwesenheiten.',
     icon: 'calendar', tint: 'oxblood', category: 'workspace', path: '/calendar', permissions: ['calendar:view'],
     keywords: ['termine', 'kalender'],
@@ -136,7 +132,7 @@ export const STATIC_APPS: OsAppDefinition[] = [
     icon: 'duty', tint: 'teal', category: 'workspace', path: '/duty-times', permissions: ['duty-times:view'],
     keywords: ['stempeln', 'dienst', 'zeiten', 'leaderboard'],
   }),
-  frame({
+  native({
     id: 'notes', name: 'Notizen', description: 'Gemeinsame und persönliche Notizen.',
     icon: 'notes', tint: 'bronze', category: 'workspace', path: '/notes', permissions: ['notes:view'], window: COMPACT,
   }),
@@ -162,20 +158,20 @@ export const STATIC_APPS: OsAppDefinition[] = [
     icon: 'rank', tint: 'steel', category: 'personnel', path: '/promotions', permissions: ['rank-changes:view'],
     matchPaths: ['/promotions', '/demotions'], keywords: ['beförderung', 'degradierung', 'uprank'],
   }),
-  frame({
+  native({
     id: 'terminations', name: 'Kündigungen', description: 'Kündigungen und Austritte.',
     icon: 'termination', tint: 'oxblood', category: 'personnel', path: '/terminations', permissions: ['terminations:view'],
   }),
-  frame({
+  native({
     id: 'probations', name: 'Probezeiten', description: 'Laufende Probezeiten und Bewertungen.',
     icon: 'probation', tint: 'olive', category: 'personnel', path: '/probations', permissions: ['probations:view'],
   }),
-  frame({
+  native({
     id: 'agreements', name: 'Vereinbarungen', description: 'Freie Verträge, Vorlagen und Unterschriften.',
     icon: 'agreement', tint: 'slate', category: 'personnel', path: '/vertraege', permissions: ['agreements:view'],
     keywords: ['verträge', 'unterschrift'],
   }),
-  frame({
+  native({
     id: 'investigations', name: 'Ermittlungsakten', description: 'Einsatzakten, Personen, Fahrzeuge, Beweismittel und Verknüpfungen.',
     icon: 'investigation', tint: 'navy', category: 'investigations', path: '/investigations', permissions: ['investigations:view'],
     window: WIDE, keywords: ['akten', 'ermittlungen', 'fall', 'asservat'],
@@ -187,7 +183,7 @@ export const STATIC_APPS: OsAppDefinition[] = [
       { label: 'Fotos', path: '/investigations/photos' },
       { label: 'Bodycams', path: '/investigations/clips', keywords: ['clips', 'video'] },
       { label: 'Verknüpfungen', path: '/investigations/graph', keywords: ['graph', 'netzwerk'] },
-      { label: 'Freigaben', path: '/investigations/shares', keywords: ['teilen', 'links'] },
+      { label: 'Freigaben', path: '/investigations/shares', permission: 'investigations:manage', keywords: ['teilen', 'links'] },
     ],
     menus: [{
       label: 'Akte',
@@ -198,88 +194,88 @@ export const STATIC_APPS: OsAppDefinition[] = [
       ],
     }],
   }),
-  frame({
+  native({
     id: 'bodycam', name: 'Bodycams', description: 'Bodycam-Katalog.',
     icon: 'bodycam', tint: 'graphite', category: 'investigations', path: '/investigations/clips',
     requires: 'bodycam', hiddenWith: 'investigations:view', keywords: ['clips', 'video'],
   }),
   native({
     id: 'sanctions', name: 'Sanktionen', description: 'Sanktionen, Vier-Augen-Bestätigung und Sanktionskatalog.',
-    icon: 'sanction', tint: 'oxblood', category: 'investigations', path: '/sanktionen',
+    icon: 'sanction', tint: 'oxblood', category: 'investigations', path: '/sanktionen', matchPaths: ['/sanktionen', '/hr/sanktionskatalog'],
     routes: [{ label: 'Sanktionskatalog', path: '/sanktionen/katalog', keywords: ['katalog', 'strafmaß'] }],
     keywords: ['disziplin', 'strafe'],
   }),
-  frame({
+  native({
     id: 'corruption', name: 'Korruptionskontrollen', description: 'Kontrollen, Beamte und Beweise.',
     icon: 'corruption', tint: 'plum', category: 'investigations', path: '/corruption-checks',
   }),
-  frame({
+  native({
     id: 'quality', name: 'Qualitätskontrollen', description: 'Qualitätskontrollen und Beamtenakten.',
     icon: 'quality', tint: 'teal', category: 'investigations', path: '/quality-checks', permissions: ['quality-checks:view'],
   }),
-  frame({
+  native({
     id: 'kummerkasten', name: 'Kummerkasten', description: 'Anonyme Hinweise und Beschwerden.',
     icon: 'kummerkasten', tint: 'slate', category: 'investigations', path: '/kummerkasten', permissions: ['kummerkasten:view'],
   }),
-  frame({
+  native({
     id: 'map', name: 'Lagekarte', description: 'Stadtkarte mit Orten, Beobachtungen und Akten.',
     icon: 'map', tint: 'olive', category: 'investigations', path: '/map', permissions: ['map:view'], window: WIDE,
     keywords: ['karte', 'orte', 'spots'],
   }),
-  frame({
+  native({
     id: 'ordnungen', name: 'Dienstvorschriften', description: 'Ordnungen und Dienstvorschriften des FIB.',
     icon: 'ordnung', tint: 'steel', category: 'documents', path: '/ordnungen', matchPaths: ['/ordnungen', '/dienstordnung'],
     window: COMPACT, keywords: ['ordnungen', 'dienstordnung', 'regeln', 'vorschrift'],
   }),
-  frame({
+  native({
     id: 'publications', name: 'Aushänge', description: 'Öffentliche Aushänge verwalten.',
     icon: 'publication', tint: 'bronze', category: 'documents', path: '/publications', permissions: ['publications:manage'],
   }),
-  frame({
-    id: 'uploads', name: 'Dokumente', description: 'Hochgeladene Dateien und Upload-Schlüssel.',
-    icon: 'upload', tint: 'graphite', category: 'documents', path: '/uploads', permissions: ['uploads:view'],
-    keywords: ['uploads', 'dateien', 'dokumentenverwaltung'],
-    routes: [{ label: 'Upload-Schlüssel', path: '/uploads/keys', permission: 'uploads:manage' }],
+  native({
+    id: 'uploads', name: 'Dokumente', description: 'Texte schreiben, Entwürfe bearbeiten und Dateien ablegen.',
+    icon: 'upload', tint: 'graphite', category: 'documents', path: '/uploads/schreiben', matchPaths: ['/uploads'], permissions: ['uploads:view', 'uploads:manage'],
+    keywords: ['uploads', 'dateien', 'schreibplatz', 'textverarbeitung'],
+    routes: [{ label: 'Schreibplatz', path: '/uploads/schreiben' }, { label: 'Dateiablage', path: '/uploads' }, { label: 'Upload-Schlüssel', path: '/uploads/keys', permission: 'uploads:manage' }],
   }),
-  frame({
+  native({
     id: 'leadership-groups', name: 'Ermittlungsgruppen', description: 'Vertrauliche Ermittlungsgruppen der Leitung.',
     icon: 'leadership', tint: 'navy', category: 'leadership', path: '/leadership/groups', requires: 'leadership',
   }),
-  frame({
+  native({
     id: 'storage-logs', name: 'Lagerlogs', description: 'Lagerbewegungen und Protokolle.',
     icon: 'storage', tint: 'olive', category: 'leadership', path: '/leadership/storage', permissions: ['storage-logs:view'],
   }),
-  frame({
+  native({
     id: 'logs', name: 'Protokoll', description: 'Audit-Log aller Änderungen.',
     icon: 'logs', tint: 'graphite', category: 'admin', path: '/logs', permissions: ['logs:view'], window: WIDE,
     keywords: ['audit', 'log', 'verlauf'],
   }),
-  frame({ id: 'admin-ranks', name: 'Ränge', description: 'Ränge und Dienstnummernbereiche.', icon: 'ranks', tint: 'steel', category: 'admin', path: '/admin/ranks', permissions: ['ranks:manage'] }),
-  frame({ id: 'admin-trainings', name: 'Ausbildungen', description: 'Ausbildungen verwalten.', icon: 'trainings', tint: 'teal', category: 'admin', path: '/admin/trainings', permissions: ['trainings:manage'] }),
-  frame({ id: 'admin-units', name: 'Units verwalten', description: 'Units, Gruppen und Module.', icon: 'units-admin', tint: 'slate', category: 'admin', path: '/admin/units', permissions: ['units:manage'] }),
-  frame({ id: 'admin-users', name: 'Benutzer', description: 'Benutzerkonten und Rechte.', icon: 'users', tint: 'navy', category: 'admin', path: '/admin/users', permissions: ['users:manage'] }),
-  frame({ id: 'admin-groups', name: 'Benutzergruppen', description: 'Gruppen und Berechtigungen.', icon: 'groups', tint: 'plum', category: 'admin', path: '/admin/user-groups', permissions: ['groups:manage'], keywords: ['rollen', 'berechtigungen'] }),
-  frame({ id: 'admin-api-tokens', name: 'API-Tokens', description: 'Zugangstoken für Integrationen.', icon: 'api-tokens', tint: 'graphite', category: 'admin', path: '/admin/api-tokens', permissions: ['groups:manage'] }),
-  frame({ id: 'exports', name: 'Exporte', description: 'Datenexporte.', icon: 'exports', tint: 'olive', category: 'admin', path: '/exports', permissions: ['exports:view'] }),
-  frame({
+  native({ id: 'admin-ranks', name: 'Ränge', description: 'Ränge und Dienstnummernbereiche.', icon: 'ranks', tint: 'steel', category: 'admin', path: '/admin/ranks', permissions: ['ranks:manage'] }),
+  native({ id: 'admin-trainings', name: 'Ausbildungen', description: 'Ausbildungen verwalten.', icon: 'trainings', tint: 'teal', category: 'admin', path: '/admin/trainings', permissions: ['trainings:manage'] }),
+  native({ id: 'admin-units', name: 'Units verwalten', description: 'Units, Gruppen und Module.', icon: 'units-admin', tint: 'slate', category: 'admin', path: '/admin/units', permissions: ['units:manage'] }),
+  native({ id: 'admin-users', name: 'Benutzer', description: 'Benutzerkonten und Rechte.', icon: 'users', tint: 'navy', category: 'admin', path: '/admin/users', permissions: ['users:manage'] }),
+  native({ id: 'admin-groups', name: 'Benutzergruppen', description: 'Gruppen und Berechtigungen.', icon: 'groups', tint: 'plum', category: 'admin', path: '/admin/user-groups', permissions: ['groups:manage'], keywords: ['rollen', 'berechtigungen'] }),
+  native({ id: 'admin-api-tokens', name: 'API-Tokens', description: 'Zugangstoken für Integrationen.', icon: 'api-tokens', tint: 'graphite', category: 'admin', path: '/admin/api-tokens', permissions: ['groups:manage'] }),
+  native({ id: 'exports', name: 'Exporte', description: 'Datenexporte.', icon: 'exports', tint: 'olive', category: 'admin', path: '/exports', permissions: ['exports:view'] }),
+  native({
     id: 'admin-settings', name: 'Systemverwaltung', description: 'Administrative Systemeinstellungen (Discord, Automatisierung, Module).',
     icon: 'admin-settings', tint: 'oxblood', category: 'admin', path: '/admin/settings', permissions: ['settings:manage'],
     keywords: ['admin', 'einstellungen', 'discord', 'konfiguration'],
   }),
-  frame({
+  native({
     id: 'admin-templates', name: 'Aktenvorlagen', description: 'Vorlagen für Ermittlungsakten.',
     icon: 'templates', tint: 'steel', category: 'admin', path: '/admin/investigation-templates', permissions: ['investigations:templates'],
   }),
-  frame({ id: 'account', name: 'Mein Konto', description: 'Eigenes Konto, Akte und Passwort.', icon: 'account', tint: 'graphite', category: 'account', path: '/account', window: COMPACT, multiInstance: false }),
-  frame({ id: 'releases', name: 'Build-Historie', description: 'Ausgelieferte Versionen und Änderungen.', icon: 'releases', tint: 'slate', category: 'account', path: '/releases', window: COMPACT, multiInstance: false }),
-  frame({ id: 'desktop-app', name: 'Desktop-App', description: 'FIB-Desktop-Client herunterladen und verbinden.', icon: 'desktop-app', tint: 'steel', category: 'account', path: '/desktop', window: COMPACT, multiInstance: false }),
+  native({ id: 'account', name: 'Mein Konto', description: 'Eigenes Konto, Akte und Passwort.', icon: 'account', tint: 'graphite', category: 'account', path: '/account', window: COMPACT, multiInstance: false }),
+  native({ id: 'releases', name: 'Build-Historie', description: 'Ausgelieferte Versionen und Änderungen.', icon: 'releases', tint: 'slate', category: 'account', path: '/releases', window: COMPACT, multiInstance: false }),
+  native({ id: 'desktop-app', name: 'Desktop-App', description: 'FIB-Desktop-Client herunterladen und verbinden.', icon: 'desktop-app', tint: 'steel', category: 'account', path: '/desktop', window: COMPACT, multiInstance: false }),
   {
     id: SETTINGS_APP_ID, name: 'Systemeinstellungen', description: 'Persönliche Einstellungen von FIB OS.',
     icon: 'settings', tint: 'graphite', category: 'system', kind: 'native', multiInstance: false,
     window: { width: 860, height: 600, minWidth: 640, minHeight: 440, resizable: true, maximizable: true },
     keywords: ['einstellungen', 'präferenzen', 'erscheinungsbild', 'dunkel', 'hell', 'hintergrund', 'dock', 'tastatur'],
   },
-  frame({
+  native({
     id: VIEWER_APP_ID, name: 'Dokument', description: 'Zeigt Seiten, die keiner Anwendung zugeordnet sind.',
     icon: 'document', tint: 'graphite', category: 'system', path: '/dashboard', hidden: true, matchPaths: [],
   }),
@@ -306,7 +302,7 @@ export function unitApps(units: readonly UnitNavigationLike[]): OsAppDefinition[
     tint: 'graphite' as const,
     color: /^#[0-9a-f]{6}$/i.test(unit.color) ? unit.color : undefined,
     category: 'units' as const,
-    kind: 'frame' as const,
+    kind: 'native' as const,
     path: unit.href,
     matchPaths: [unit.href, ...unit.modules.map((module) => module.href)],
     window: WIDE,
@@ -385,5 +381,5 @@ export function visibleMenus(app: OsAppDefinition, permissions: readonly string[
     .filter((menu) => menu.items.length > 0)
 }
 
-export const DEFAULT_DOCK_APPS = ['overview', 'investigations', 'personnel', 'duty', 'calendar', 'ordnungen', 'notes']
-export const DEFAULT_DESKTOP_APPS = ['overview', 'investigations', 'personnel', 'ordnungen', 'account']
+export const DEFAULT_DOCK_APPS = ['overview', 'personnel', 'ordnungen', 'investigations', 'uploads', 'duty', 'calendar', 'notes']
+export const DEFAULT_DESKTOP_APPS = ['personnel', 'ordnungen', 'investigations', 'uploads', 'overview', 'account']

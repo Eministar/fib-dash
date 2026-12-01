@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import Image from 'next/image'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { useAppSearchParams as useSearchParams, useAppRouter as useRouter } from '@/components/os/kit/app-navigation'
 import { Car, Crown, Folders, Image as ImageIcon, MapPin, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { DOSSIER_LABEL, DOSSIER_LABEL_PLURAL, DOSSIER_REGISTER_LABEL, DOSSIER_SORTS, OPEN_INVESTIGATION_STATUSES, type DossierSort } from '@/lib/investigations/dossiers'
 import { useAuth } from '@/context/auth-context'

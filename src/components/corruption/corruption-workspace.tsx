@@ -3,8 +3,8 @@
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 
 import { useState } from 'react'
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import Link from '@/components/os/kit/app-navigation'
+import { useAppSearchParams as useSearchParams } from '@/components/os/kit/app-navigation'
 import { ArrowLeft, Check as CheckIcon, ChevronRight, Plus, ShieldAlert, ShieldCheck, ShieldUser, SlidersHorizontal, UserPlus, X } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
@@ -364,7 +364,7 @@ function CheckForm({ initialOfficial, agents, agentsError, onClose, onSaved }: {
           <p>Agents: {chosenAgents.map(agent => `${agent.firstName} ${agent.lastName}`).join(', ') || '—'}</p>
           <p>Ergebnis: {result === 'FINDINGS' ? 'Mit Befund' : 'Ohne Befund'}</p>
         </div>
-        <p className="text-xs text-[#8e8e93]">Beweise (Fotos, PDFs, Bodycams) hängst du nach dem Speichern im Bericht an.</p>
+        <p className="text-xs text-[#8e8e93]">Nach dem Speichern können Sie Fotos, PDFs und Bodycam-Aufnahmen an den Bericht anhängen.</p>
       </div>,
     },
   ]

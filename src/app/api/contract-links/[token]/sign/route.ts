@@ -53,11 +53,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     // keine Unterschrift für den Agenten wird.
     const access = await resolveSignatureAccess(signature, contract.agent?.discordId ?? null, user)
     if (access !== 'signer') {
-      return error('Du siehst diesen Vertrag nur zur Einsicht — unterschreiben kann ihn die benannte Partei über ihren Link.', 403)
+      return error('Sie haben Lesezugriff auf diesen Vertrag. Die benannte Partei unterschreibt über ihren persönlichen Link.', 403)
     }
 
     if (contract.status === 'CANCELLED') {
-      return error('Dieser Vertrag wurde zurückgezogen. Bitte melde dich bei der Personalabteilung.', 409)
+      return error('Dieser Vertrag wurde zurückgezogen. Bitte melden Sie sich bei der Personalabteilung.', 409)
     }
     if (signature.signedAt) {
       return error('Diese Seite hat den Vertrag bereits unterschrieben.', 409)
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     const signatureField = primarySignatureField(fields)
     const typedName = signatureField ? String(values[signatureField.id] ?? '').trim() : ''
     if (signatureField && !typedName) {
-      return error('Bitte unterschreibe mit deinem vollständigen Namen.')
+      return error('Bitte unterschreiben Sie mit Ihrem vollständigen Namen.')
     }
 
     // Fällt das Unterschriftsfeld weg, trägt der Agent-Name bzw. der Name der

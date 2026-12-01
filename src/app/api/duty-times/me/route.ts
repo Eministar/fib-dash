@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     const user = await requireAuth()
     const input = body.parse(await req.json())
     const agent = await findAgentForUser(user)
-    if (!agent) return error('Dein Konto ist mit keinem aktiven Agent verknüpft.', 403)
+    if (!agent) return error('Ihr Konto ist mit keinem aktiven Agent verknüpft.', 403)
 
     if (input.action === 'clock-in') await clockIn(agent.id, 'dashboard', user.discordId)
     else if (input.action === 'clock-out') await clockOut(agent.id, 'dashboard')

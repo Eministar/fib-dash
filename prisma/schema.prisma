@@ -272,6 +272,7 @@ model User {
 
   /// Agent-Personalakte, die zu diesem Dashboard-Account gehört.
   agentProfile Agent? @relation("AgentAccount")
+  osDocuments  OsDocument[]
 
   mapSpotsCreated   MapSpot[]            @relation("MapSpotCreator")
   observationsMade  MapSpotObservation[] @relation("ObservationCreator")
@@ -2899,6 +2900,7 @@ model StorageLogEntry {
   /// IN = eingelagert, OUT = ausgelagert/entnommen
   direction  String   @db.VarChar(4)
   actorName  String   @db.VarChar(120)
+  actorDiscordId String? @db.VarChar(22)
   agentId    String?
   agent      Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
   item       String   @db.VarChar(120)
@@ -2911,6 +2913,7 @@ model StorageLogEntry {
 
   @@index([agentId, occurredAt])
   @@index([actorName, occurredAt])
+  @@index([actorDiscordId, occurredAt])
   @@index([direction, occurredAt])
   @@index([occurredAt])
 }
@@ -2922,6 +2925,7 @@ model StorageAlert {
   agentId     String?
   agent       Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
   actorName   String   @db.VarChar(120)
+  actorDiscordId String? @db.VarChar(22)
   windowStart DateTime
   windowEnd   DateTime
   weaponCount Int
@@ -3392,4 +3396,16 @@ model OsPreference {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   data      Json
   updatedAt DateTime @updatedAt
+}
+
+model OsDocument {
+  id        String   @id @db.VarChar(36)
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title     String   @db.VarChar(160)
+  content   Json
+  revision  Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId, updatedAt])
 }

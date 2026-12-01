@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link, { useAppNavigation } from '@/components/os/kit/app-navigation'
 import { Car, FolderOpen, Library, Network, Share2, UserSearch, Video, Images, ChevronDown } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import { hasPermission } from '@/lib/permissions'
@@ -20,7 +20,9 @@ const sections = [
 
 export function InvestigationsNavigation({ active }: { active: InvestigationsSection }) {
   const { user } = useAuth()
+  const inWindow = Boolean(useAppNavigation())
   const [guideOpen, setGuideOpen] = usePersistentBoolean(`fib:investigations:guide:${user?.id ?? 'guest'}`, true)
+  if (inWindow) return null
   return <div className="mb-5">
     <nav className="flex flex-wrap gap-x-6 gap-y-2 border-b border-[#38383a] pb-3" aria-label="Ermittlungsbereiche">
       {['Akten', 'Material'].map(group => <div key={group} className="flex flex-wrap items-center gap-1">

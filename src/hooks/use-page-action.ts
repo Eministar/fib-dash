@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useAppNavigation } from '@/components/os/kit/app-navigation'
 
 const PAGE_ACTION_EVENT = 'fib:page-action'
 const PARAM = 'action'
@@ -38,6 +39,7 @@ export function startPageAction(path: string, action: string, navigate: (href: s
  * Reload den Dialog nicht erneut öffnet.
  */
 export function usePageAction(action: string, handler: () => void, ready = true) {
+  const navigation = useAppNavigation()
   const [pending, setPending] = useState(false)
   const handlerRef = useRef(handler)
 
@@ -46,6 +48,7 @@ export function usePageAction(action: string, handler: () => void, ready = true)
   })
 
   useEffect(() => {
+    if (navigation) return
     // Erst nach dem Mounten lesen: `window` gibt es beim Server-Rendering nicht.
     if (readActionParam() === action) setPending(true)
     const onAction = (event: Event) => {
@@ -53,12 +56,22 @@ export function usePageAction(action: string, handler: () => void, ready = true)
     }
     window.addEventListener(PAGE_ACTION_EVENT, onAction)
     return () => window.removeEventListener(PAGE_ACTION_EVENT, onAction)
-  }, [action])
+  }, [action, navigation])
 
   useEffect(() => {
+    if (navigation) {
+      if (!ready) return
+      const url = new URL(navigation.getPath(), window.location.origin)
+      if (url.searchParams.get(PARAM) !== action) return
+      url.searchParams.delete(PARAM)
+      if (/^\/agents\/[^/]+$/.test(url.pathname)) url.searchParams.set('view', 'verwaltung')
+      navigation.navigate(`${url.pathname}${url.search}${url.hash}`)
+      handlerRef.current()
+      return
+    }
     if (!pending || !ready) return
     setPending(false)
     if (readActionParam() === action) clearActionParam()
     handlerRef.current()
-  }, [action, pending, ready])
+  }, [action, navigation, pending, ready])
 }

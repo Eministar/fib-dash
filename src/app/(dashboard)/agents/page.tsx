@@ -1076,7 +1076,7 @@ export default function AgentsPage() {
               </p>
             </div>
             <p className="text-[13px] leading-relaxed text-[#98989d]">
-              Möchtest du diese Ausbildung wirklich exakt diesem Agent geben?
+              Möchten Sie die Ausbildung dieser Person zuweisen?
             </p>
             <div className="flex justify-end gap-2 pt-1">
               <Button variant="secondary" size="sm" onClick={() => setPendingTrainingOverride(null)}>

@@ -185,7 +185,7 @@ export function LegalCases({ canManage }: { canManage: boolean }) {
           </div>
           <p className="text-[14px] font-semibold text-[#e5e5e5]">Noch keine Klagen</p>
           <p className="mt-1 max-w-sm text-[12.5px] text-[#98989d]">
-            Lege eine Sanktionsklage aus einer offenen Sanktion an oder verfasse eine individuelle Klageschrift.
+            Legen Sie eine Klage zu einer offenen Sanktion an oder verfassen Sie eine individuelle Klageschrift.
           </p>
         </div>
       ) : (

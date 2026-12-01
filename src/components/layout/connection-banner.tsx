@@ -40,7 +40,7 @@ export function ConnectionBanner() {
       <WifiOff size={15} className="shrink-0 text-amber-300" />
       <span className="min-w-0 flex-1">
         <strong className="font-semibold">{online ? 'Server nicht erreichbar.' : 'Keine Internetverbindung.'}</strong>{' '}
-        {since ? `Du siehst den Stand von ${since} Uhr.` : 'Angezeigte Daten sind eventuell veraltet.'} Es wird automatisch erneut versucht.
+        {since ? `Sie sehen den Stand von ${since} Uhr.` : 'Angezeigte Daten sind eventuell veraltet.'} Es wird automatisch erneut versucht.
       </span>
       <button
         type="button"

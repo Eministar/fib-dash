@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { Bell, Cloud, CloudOff, LayoutGrid, Search, SlidersHorizontal } from 'lucide-react'
+import { Bell, ChevronUp, Layers, LayoutGrid, Search, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { appPaths, type OsAppDefinition } from '@/lib/os/registry'
@@ -29,6 +29,8 @@ export function Taskbar() {
   const pinned = usePrefs((prefs) => prefs.dock.pinned)
   const autohide = usePrefs((prefs) => prefs.dock.autohide)
   const desktopIcons = usePrefs((prefs) => prefs.desktop.icons)
+  const workspaceCount = usePrefs((prefs) => prefs.windows.workspaces)
+  const workspace = useOsState((state) => state.activeWorkspace)
   const overlay = useOsState((state) => state.overlay)
   const panel = useOsState((state) => state.panel)
   const fullscreen = useOsState((state) => Boolean(state.focusedId && state.windows[state.focusedId]?.mode === 'fullscreen' && !state.windows[state.focusedId]?.minimized))
@@ -100,7 +102,6 @@ export function Taskbar() {
   }
 
   const hidden = fullscreen || (autohide && !revealed && overlay !== 'start' && !panel)
-  const ConnectionIcon = connection.status === 'online' ? Cloud : CloudOff
 
   return (
     <nav
@@ -109,9 +110,10 @@ export function Taskbar() {
       data-hidden={hidden ? 'true' : 'false'}
       onPointerLeave={() => { if (autohide) setRevealed(false) }}
     >
+      <div className="os-task-controls">
       <button
         type="button"
-        className="os-task"
+        className="os-task os-task-start"
         data-active={overlay === 'start' ? 'true' : 'false'}
         aria-label="Start"
         aria-expanded={overlay === 'start'}
@@ -119,8 +121,10 @@ export function Taskbar() {
         onPointerEnter={() => setHovered('start')}
         onPointerLeave={() => setHovered(null)}
       >
-        <Image src="/home/fib-seal.png" alt="" width={28} height={28} />
-        {hovered === 'start' && <span className="os-tooltip" role="tooltip">Start</span>}
+        <Image src="/home/fib-seal.png" alt="" width={29} height={29} />
+        <span className="os-start-wordmark" aria-hidden>FIB <b>OS</b></span>
+        <ChevronUp className="os-start-chevron" size={13} aria-hidden />
+        {hovered === 'start' && overlay !== 'start' && <span className="os-tooltip" role="tooltip">Start</span>}
       </button>
       <button type="button" className="os-task" aria-label={`Suchen (${shortcutLabel('search', mac)})`} onClick={() => wm.toggleOverlay('spotlight')} onPointerEnter={() => setHovered('search')} onPointerLeave={() => setHovered(null)}>
         <Search size={19} />
@@ -130,7 +134,18 @@ export function Taskbar() {
         <LayoutGrid size={19} />
         {hovered === 'apps' && <span className="os-tooltip" role="tooltip">Alle Apps</span>}
       </button>
-      <span className="mx-1 h-6 w-px bg-[color:var(--os-hairline-strong)]" aria-hidden />
+      <button type="button" className="os-task os-task-workspaces" aria-label={`Arbeitsflächen, aktiv ${workspace + 1}`} title="Arbeitsflächen" onClick={(event) => {
+        const target = event.currentTarget
+        const bounds = target.getBoundingClientRect()
+        openMenu({ x: bounds.left, y: bounds.top - 8, returnFocus: target, entries: [
+          { type: 'label', label: 'Arbeitsflächen' },
+          ...Array.from({ length: workspaceCount }, (_, index): MenuEntry => ({ label: `Arbeitsfläche ${index + 1}`, checked: index === workspace, onSelect: () => wm.switchWorkspace(index) })),
+          { type: 'separator' },
+          { label: 'Fensterübersicht', onSelect: () => wm.toggleOverlay('mission') },
+        ] })
+      }}><Layers size={17} aria-hidden /><span aria-hidden>{workspace + 1}</span></button>
+      </div>
+      <div className="os-task-apps" role="group" aria-label="Angeheftete und geöffnete Apps">
       {items.map((app) => {
         const run = running[app.id]
         const badge = badgeFor(app, badges)
@@ -138,12 +153,12 @@ export function Taskbar() {
           <button
             key={app.id}
             type="button"
-            className="os-task"
+            className="os-task os-task-app"
             data-active={run?.focused ? 'true' : 'false'}
+            data-running={Boolean(run)}
+            title={app.name}
             aria-label={`${app.name}${run ? `, ${run.count} Fenster` : ''}${badge ? `, ${badge} offen` : ''}`}
             onClick={() => activate(app)}
-            onPointerEnter={() => setHovered(app.id)}
-            onPointerLeave={() => setHovered(null)}
             onContextMenu={(event) => {
               event.preventDefault()
               contextMenu(app, event.clientX, event.currentTarget.getBoundingClientRect().top, event.currentTarget)
@@ -156,25 +171,26 @@ export function Taskbar() {
               }
             }}
           >
-            <AppIcon app={app} size={26} />
+            <AppIcon app={app} size={29} />
+            {run?.focused && <span className="os-task-app-label" aria-hidden>{app.name}</span>}
             {run && <span className="os-task-indicator" aria-hidden />}
             {badge > 0 && <span className="os-task-badge">{badge > 99 ? '99+' : badge}</span>}
-            {hovered === app.id && <span className="os-tooltip" role="tooltip">{app.name}</span>}
           </button>
         )
       })}
+      </div>
 
       <div className="os-tray">
-        <span className="os-tray-item hidden text-[11px] font-semibold tracking-[0.08em] text-[color:var(--os-text-2)] lg:flex" title="Verschlusssache – nur für den Dienstgebrauch">VS-NfD</span>
-        <span className="os-tray-item" role="status" title={CONNECTION_LABELS[connection.status]} style={{ color: connection.status === 'online' ? undefined : connection.status === 'degraded' ? 'var(--os-warning)' : 'var(--os-danger)' }}>
-          <ConnectionIcon size={16} />
-          <span className="hidden xl:inline">{CONNECTION_LABELS[connection.status]}</span>
+        <span className="os-tray-connection" role="status" title={CONNECTION_LABELS[connection.status]} data-connection={connection.status}>
+          <span aria-hidden />
+          <small>{CONNECTION_LABELS[connection.status]}</small>
         </span>
         <button type="button" className="os-tray-item" aria-label="Schnelleinstellungen" aria-expanded={panel === 'control'} onClick={() => wm.togglePanel('control')}>
           <SlidersHorizontal size={15} />
         </button>
-        <button type="button" className="os-tray-item text-right leading-[1.3]" aria-label={`${now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr, Mitteilungen öffnen`} onClick={() => wm.togglePanel('notifications')}>
-          <span className="tabular-nums">{now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}<br />{now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+        <button type="button" className="os-tray-item os-tray-clock" aria-label={`${now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr, Mitteilungen öffnen`} onClick={() => wm.togglePanel('notifications')}>
+          <span>{now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span>
+          <small>{now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}</small>
         </button>
         <button type="button" className="os-tray-item relative" aria-label={`Mitteilungen${unread ? `, ${unread} ungelesen` : ''}`} aria-expanded={panel === 'notifications'} onClick={() => wm.togglePanel('notifications')}>
           <Bell size={16} />

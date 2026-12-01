@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json() as { databaseUrl?: unknown }
-    if (typeof body.databaseUrl !== 'string') throw new Error('Bitte gib eine Datenbank-URL ein.')
+    if (typeof body.databaseUrl !== 'string') throw new Error('Geben Sie eine Datenbank-URL ein.')
     const data = await testSetupDatabase(body.databaseUrl)
     return NextResponse.json({ success: true, data })
   } catch (error) {

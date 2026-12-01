@@ -169,10 +169,10 @@ export default function ApplicationPortalPage() {
               <div className="min-w-0">
                 <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#d4d4d4]/80">Bewerbung</p>
                 <h1 className="max-w-2xl text-[28px] font-semibold leading-tight tracking-[-0.02em] text-white sm:text-[34px]">
-                  Melde dich mit Discord an und reiche deine Bewerbung ein.
+                  Melden Sie sich mit Discord an und reichen Sie Ihre Bewerbung ein.
                 </h1>
                 <p className="mt-4 max-w-xl text-[13.5px] leading-6 text-[#98989d]">
-                  Dieses Portal zeigt nur deine eigene Bewerbung und den aktuellen Status. Interne HR-Inhalte bleiben außerhalb dieses Bereichs.
+                  Dieses Portal zeigt nur Ihre eigene Bewerbung und den aktuellen Status. Interne HR-Inhalte bleiben außerhalb dieses Bereichs.
                 </p>
               </div>
 
@@ -184,7 +184,7 @@ export default function ApplicationPortalPage() {
                   <div>
                     <h2 className="text-[14px] font-semibold text-white">Discord-Konto verbinden</h2>
                     <p className="mt-1 text-[12.5px] leading-5 text-[#98989d]">
-                      Zugriff erhältst du mit der konfigurierten Bewerberrolle.
+                      Sie erhalten Zugriff mit der konfigurierten Bewerberrolle.
                     </p>
                   </div>
                 </div>
@@ -246,7 +246,7 @@ function ApplicationOpenView({
           Bewerbung öffnen für {user.displayName}
         </h1>
         <p className="mt-4 max-w-xl text-[13.5px] leading-6 text-[#98989d]">
-          Du beantwortest die Fragen einmal. Danach siehst du hier live den Status deiner Bewerbung.
+          Beantworten Sie die Fragen einmalig. Danach können Sie hier den Status Ihrer Bewerbung verfolgen.
         </p>
         <Button type="button" size="lg" className="mt-6" onClick={onOpen}>
           <ClipboardList size={16} />
@@ -285,7 +285,7 @@ function AccountPanel({ user }: { user: PortalPayload['user'] }) {
         <div className="flex items-start gap-2">
           <UserRound size={15} className="mt-0.5 shrink-0 text-[#d4d4d4]" />
           <p className="text-[12.5px] leading-5 text-[#98989d]">
-            Dein Discord-Account wird nur zur Zuordnung deiner Bewerbung genutzt.
+            Ihr Discord-Konto dient zur Zuordnung Ihrer Bewerbung.
           </p>
         </div>
       </div>
@@ -309,18 +309,18 @@ function ApplicationStatusView({ application, user }: { application: PortalAppli
               <CheckCircle2 size={25} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-[22px] font-semibold leading-tight text-white">Deine Bewerbung ist eingereicht</h1>
+              <h1 className="text-[22px] font-semibold leading-tight text-white">Ihre Bewerbung wurde eingereicht</h1>
               <p className="mt-2 text-[14px] leading-6 text-[#e5e5e5]">{application.statusText}</p>
               {application.caseNumber && (
                 <div className="mt-4 rounded-[12px] border border-[#d4d4d4]/30 bg-[#d4d4d4]/10 px-4 py-3">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#d4d4d4]/80">
-                    Dein Aktenzeichen
+                    Ihr Aktenzeichen
                   </p>
                   <p className="mt-1 font-mono text-[20px] font-semibold tracking-wide text-[#d4d4d4]">
                     {application.caseNumber}
                   </p>
                   <p className="mt-1.5 text-[12px] leading-5 text-[#c6c6c6]">
-                    Nenne dieses Aktenzeichen bei jeder Rückfrage. Dein Name wurde dafür auf
+                    Geben Sie dieses Aktenzeichen bei Rückfragen an. Ihr Name wurde dafür auf
                     „{application.caseNumber} | Vorname Nachname“ umgestellt.
                   </p>
                 </div>
@@ -335,7 +335,7 @@ function ApplicationStatusView({ application, user }: { application: PortalAppli
       <section className="rounded-[16px] border border-[#38383a]/55 bg-[#1c1c1e]/75 p-5">
         <div className="mb-3 flex items-center gap-2">
           <BadgeCheck size={16} className="text-[#d4d4d4]" />
-          <h2 className="text-[14px] font-semibold text-white">Deine Antworten</h2>
+          <h2 className="text-[14px] font-semibold text-white">Ihre Antworten</h2>
         </div>
         <div className="space-y-3">
           {application.answers.map((answer, index) => (
@@ -380,7 +380,7 @@ function ApplicationForm({
         <div>
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#d4d4d4]/80">{formTitle}</p>
           <h1 className="text-[22px] font-semibold text-white">Fragen beantworten</h1>
-          <p className="mt-1 text-[13px] leading-5 text-[#98989d]">Fülle alle Pflichtfragen aus und sende deine Bewerbung ab.</p>
+          <p className="mt-1 text-[13px] leading-5 text-[#98989d]">Beantworten Sie alle Pflichtfragen und senden Sie Ihre Bewerbung ab.</p>
         </div>
         <Button type="button" variant="secondary" size="sm" onClick={onBack} disabled={submitting}>
           Zurück

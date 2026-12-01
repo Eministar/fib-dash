@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { ChevronRight } from 'lucide-react'
 
 import { cn } from '@/lib/utils'

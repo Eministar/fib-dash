@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/os/kit/app-navigation'
 import { BadgeCheck, CheckCircle2, Edit, Gavel, ShieldCheck, Trash2, Undo2, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
