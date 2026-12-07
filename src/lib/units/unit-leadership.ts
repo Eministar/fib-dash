@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import type { CurrentUser } from '@/lib/auth'
-import { hasPermission, PERMISSIONS } from '@/lib/permissions'
+import { hasPermission } from '@/lib/permissions'
 import { agentUnitKeys } from '@/lib/agents/agent-units'
 
 function normalizedSet(value: string[]) {
@@ -19,18 +19,7 @@ export function hasAgentWriteAccess(user: CurrentUser) {
   return user.groups.some((group) => ['admin', 'administration', 'hr'].includes(group.name.toLowerCase()))
 }
 
-/**
- * Globale Administratoren dürfen Unit-Zuweisungen über alle Gruppen hinweg
- * bearbeiten. Das ist absichtlich enger als `agents:write`: HR- oder andere
- * Fachberechtigungen sollen niemals die Gruppen-Grenze einer Unit-Leitung
- * aushebeln können.
- */
-export function hasGlobalAdministratorAccess(user: CurrentUser) {
-  const hasAdministratorGroup = user.groups.some((group) =>
-    ['admin', 'administration', 'administrator'].includes(group.name.toLowerCase()),
-  )
-  return hasAdministratorGroup || PERMISSIONS.every((permission) => user.permissions.includes(permission))
-}
+export { hasGlobalAdministratorAccess } from '@/lib/permissions'
 
 export async function getManagedUnitKeysForUser(user: CurrentUser): Promise<string[]> {
   if (!hasPermission(user, 'unit-leadership:manage')) return []

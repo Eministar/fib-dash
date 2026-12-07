@@ -3,8 +3,13 @@
 import { Archive, ArrowLeft, Check, Download, Flag, Lock, LockOpen, Plane, RefreshCw, Search, UserMinus, UserPlus, Users } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 
+import { UnitMultiSelect, type UnitOption } from '@/components/agents/unit-multi-select'
+import { Button } from '@/components/ui/button'
+import { Modal } from '@/components/ui/modal'
+import { useApi } from '@/hooks/use-api'
 import { useFetch } from '@/hooks/use-fetch'
-import { hasPermission } from '@/lib/permissions'
+import { agentUnitKeys, agentUnitsChanged } from '@/lib/agents/agent-units'
+import { canManageUnitAssignments, hasPermission } from '@/lib/permissions'
 import { matchesSearch } from '@/lib/core/search-match'
 
 import { useOs } from '../../core/os-context'
@@ -171,6 +176,7 @@ function AgentSheet({ agentId, onBack }: { agentId: string; onBack: () => void }
   const chrome = useWindowChrome()
   const { user, wm } = useOs()
   const canWrite = hasPermission(user, 'agents:write')
+  const canManageUnits = canManageUnitAssignments(user)
   const canLeave = hasPermission(user, 'agents:leave')
   const canBlock = hasPermission(user, 'agents:promotion-block')
   const canTrain = canWrite || hasPermission(user, 'agent-trainings:manage')
@@ -181,6 +187,13 @@ function AgentSheet({ agentId, onBack }: { agentId: string; onBack: () => void }
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [leaveReason, setLeaveReason] = useState<string | null>(null)
   const [historyAll, setHistoryAll] = useState(false)
+  const [selectedUnits, setSelectedUnits] = useState<string[] | null>(null)
+  const [unitSaveError, setUnitSaveError] = useState<string | null>(null)
+  const { data: assignableUnits, error: unitLoadError, refetch: refetchUnits } = useFetch<UnitOption[]>(
+    canManageUnits && selectedUnits !== null ? '/api/units?active=true&forAssignment=true' : null,
+    60_000,
+  )
+  const { execute: updateUnits, loading: savingUnits } = useApi<FullAgent>()
 
   useEffect(() => {
     if (agent && chrome.path) chrome.navigate(chrome.path, fullName(agent))
@@ -206,6 +219,8 @@ function AgentSheet({ agentId, onBack }: { agentId: string; onBack: () => void }
 
   const terminated = agent.status === 'TERMINATED'
   const editable = canWrite && !terminated
+  const currentUnits = agentUnitKeys(agent)
+  const unitsChanged = selectedUnits !== null && agentUnitsChanged(currentUnits, selectedUnits)
   const stamp = STAMP[agent.onLeave ? 'ON_LEAVE' : agent.status] ?? STAMP.ACTIVE
   const dn = `FIB-${displayBadge(agent.badgeNumber)}`
   const trainings = [...agent.trainings].sort((a, b) => a.training.sortOrder - b.training.sortOrder)
@@ -217,11 +232,31 @@ function AgentSheet({ agentId, onBack }: { agentId: string; onBack: () => void }
     body: { trainings: trainings.map((entry) => ({ trainingId: entry.training.id, completed: entry.id === id ? !entry.completed : entry.completed })), overrideTrainingIds: [] },
   }))
 
+  const saveUnits = async () => {
+    if (!canManageUnits || terminated || !assignableUnits?.length || !selectedUnits || !unitsChanged) return
+    setUnitSaveError(null)
+    try {
+      const updated = await updateUnits(`/api/agents/${encodeURIComponent(agentId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ units: selectedUnits }),
+      })
+      if (updated) setData((current) => current && { ...current, unit: updated.unit, units: updated.units })
+      setSelectedUnits(null)
+      setMessage({ tone: 'ok', text: 'Unit-Ränge gespeichert.' })
+      await refetch()
+    } catch (cause) {
+      setUnitSaveError(cause instanceof Error ? cause.message : 'Die Unit-Ränge konnten nicht gespeichert werden.')
+    }
+  }
+
   return (
     <div className="pd-desk">
       <div className="pd-actions">
         <button type="button" className="binder-tool pd-back" onClick={onBack}><ArrowLeft size={15} /> Verzeichnis</button>
         <span className="pd-actions-spacer" />
+        {!terminated && canManageUnits && (
+          <button type="button" className="binder-tool" onClick={() => { setUnitSaveError(null); setSelectedUnits(currentUnits) }}><Users size={15} /> Unit-Ränge bearbeiten</button>
+        )}
         {!terminated && canLeave && (agent.onLeave
           ? <button type="button" className="binder-tool" onClick={() => void run(() => api(`/api/agents/${agent.id}/leave`, { method: 'DELETE' }), 'Beurlaubung beendet.')}><Plane size={15} /> Beurlaubung beenden</button>
           : <button type="button" className="binder-tool" onClick={() => setLeaveReason('')}><Plane size={15} /> Beurlauben</button>)}
@@ -244,6 +279,25 @@ function AgentSheet({ agentId, onBack }: { agentId: string; onBack: () => void }
       )}
       {message && <p className="pd-message" data-tone={message.tone} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
 
+      <Modal open={canManageUnits && !terminated && selectedUnits !== null} onClose={() => { if (!savingUnits) setSelectedUnits(null) }} title="Unit-Ränge bearbeiten">
+        {unitLoadError ? (
+          <ErrorState message={unitLoadError} onRetry={() => void refetchUnits()} />
+        ) : !assignableUnits ? (
+          <Loading label="Unit-Ränge werden geladen …" />
+        ) : assignableUnits.length === 0 ? (
+          <p className="text-[13px] text-[#98989d]">Für dieses Konto sind keine aktiven Unit-Ränge zuweisbar.</p>
+        ) : (
+          <fieldset disabled={savingUnits}>
+            <UnitMultiSelect label="Verfügbare Ränge" value={selectedUnits ?? []} units={assignableUnits} onChange={setSelectedUnits} />
+          </fieldset>
+        )}
+        {unitSaveError && <p className="mt-3 text-[13px] text-red-500" role="alert">{unitSaveError}</p>}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button type="button" variant="secondary" disabled={savingUnits} onClick={() => setSelectedUnits(null)}>Abbrechen</Button>
+          <Button type="button" disabled={!assignableUnits?.length || !!unitLoadError || !unitsChanged} loading={savingUnits} onClick={saveUnits}>Speichern</Button>
+        </div>
+      </Modal>
+
       <article className="os-paper pd-sheet">
         <header className="a4-header">
           <div className="a4-mark">
@@ -265,7 +319,7 @@ function AgentSheet({ agentId, onBack }: { agentId: string; onBack: () => void }
             <p className="a4-cover-kind">Personalakte {dn}</p>
             <h2>{fullName(agent)}</h2>
             <p className="pd-rank"><i style={{ background: agent.rank.color }} aria-hidden />{agent.rank.name}</p>
-            <p className="pd-ident-meta">Eingestellt am {formatDate(agent.hireDate)}{agent.units?.length ? ` · ${agent.units.join(', ')}` : ''}</p>
+            <p className="pd-ident-meta">Eingestellt am {formatDate(agent.hireDate)}{currentUnits.length > 0 ? ` · ${currentUnits.join(', ')}` : ''}</p>
           </div>
           <div className="pd-stamp" data-tone={stamp.tone}>{stamp.text}</div>
           {agent.flag && <span className="pd-flag-tab" style={{ background: FLAG_COLOR[agent.flag] }} aria-label="Markierung" />}

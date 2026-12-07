@@ -29,8 +29,8 @@ import {
   getFlagLabel,
   getFlagColor,
 } from '@/lib/utils'
-import { hasPermission, PERMISSIONS } from '@/lib/permissions'
-import { agentUnitKeys } from '@/lib/agents/agent-units'
+import { canManageUnitAssignments, hasPermission } from '@/lib/permissions'
+import { agentUnitKeys, agentUnitsChanged } from '@/lib/agents/agent-units'
 import { notifyLiveUpdate } from '@/lib/core/live-updates'
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 import { AgentAvatar } from '@/components/agents/agent-avatar'
@@ -315,13 +315,7 @@ export function AgentAdministration({ id }: { id: string }) {
   const { execute } = useApi()
   const canViewAgent = hasPermission(user, 'agents:view')
   const canEditAgent = hasPermission(user, 'agents:write')
-  const globalAdministrator = Boolean(
-    user && (
-      user.groups.some((group) => ['admin', 'administration', 'administrator'].includes(group.name.toLowerCase())) ||
-      PERMISSIONS.every((permission) => user.permissions.includes(permission))
-    ),
-  )
-  const canManageAgentUnits = globalAdministrator || hasPermission(user, 'unit-leadership:manage')
+  const canManageAgentUnits = canManageUnitAssignments(user)
   const canEditTrainings = hasPermission(user, 'agent-trainings:manage')
   const canDeleteAgent = hasPermission(user, 'agents:delete')
   const canBlockPromotion = hasPermission(user, 'agents:promotion-block')
@@ -439,12 +433,20 @@ export function AgentAdministration({ id }: { id: string }) {
   }
 
   const handleSave = async () => {
+    if (!agent) return
+    const { units: selectedUnits, ...profile } = form
+    const updateUnits = canManageAgentUnits && agentUnitsChanged(agentUnitKeys(agent), selectedUnits)
+    if (unitOnlyEditing && !updateUnits) {
+      setEditingMode(null)
+      return
+    }
+
     try {
       const payload = unitOnlyEditing
-        ? { units: form.units }
+        ? { units: selectedUnits }
         : {
-            ...form,
-            units: form.units,
+            ...profile,
+            ...(updateUnits ? { units: selectedUnits } : {}),
             flag: form.flag ? form.flag : null,
             discordId: form.discordId.trim() === '' ? null : form.discordId.trim(),
             phoneNumber: form.phoneNumber.trim() === '' ? null : form.phoneNumber.trim(),

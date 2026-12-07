@@ -2,7 +2,7 @@
 
 import { Checkbox } from '@/components/ui/checkbox'
 
-interface UnitOption {
+export interface UnitOption {
   key: string
   name: string
   group?: { name: string } | null

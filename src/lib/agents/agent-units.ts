@@ -10,3 +10,7 @@ export function agentUnitKeys(agent: { units?: unknown; unit?: string | null }):
   if (units.length > 0) return units
   return agent.unit ? [agent.unit] : []
 }
+
+export function agentUnitsChanged(current: string[], selected: string[]) {
+  return current.length !== selected.length || current.some((key) => !selected.includes(key))
+}

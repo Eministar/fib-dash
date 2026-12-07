@@ -304,6 +304,18 @@ export function hasAnyPermission(
   return permissions.some((permission) => hasPermission(user, permission))
 }
 
+type UnitAssignmentUser = { groups: readonly { name: string }[]; permissions: readonly string[] }
+
+export function hasGlobalAdministratorAccess(user: UnitAssignmentUser | null | undefined) {
+  if (!user) return false
+  return user.groups.some((group) => ['admin', 'administration', 'administrator'].includes(group.name.toLowerCase()))
+    || PERMISSIONS.every((permission) => user.permissions.includes(permission))
+}
+
+export function canManageUnitAssignments(user: UnitAssignmentUser | null | undefined) {
+  return hasGlobalAdministratorAccess(user) || user?.permissions.includes('unit-leadership:manage') === true
+}
+
 /**
  * Liefert die Schnittmenge zweier Permission-Listen.
  *

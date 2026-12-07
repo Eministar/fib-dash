@@ -107,11 +107,12 @@ export function openForm(options: FormOptions): Promise<boolean> {
   dialog.querySelector('.form-dialog-title')!.textContent = options.title
   const content = dialog.querySelector('.form-dialog-content') as HTMLElement
   const description = options.description ? `<p class="type-body muted form-description">${escapeHtml(options.description)}</p>` : ''
+  const fieldId = (index: number) => `${prefix}-${index}`
   const grid = options.fields.length
-    ? `<form class="form-grid" novalidate>${options.fields.map((f) => fieldHtml(f, `${prefix}-${f.name}`)).join('')}<button type="submit" hidden></button></form>`
+    ? `<form class="form-grid" novalidate>${options.fields.map((field, index) => fieldHtml(field, fieldId(index))).join('')}<button type="submit" hidden></button></form>`
     : ''
   content.innerHTML = `${description}${options.html ?? ''}${grid}<fluent-message-bar intent="error" class="form-error" hidden></fluent-message-bar>`
-  const elements = new Map(options.fields.map((f) => [f.name, content.querySelector<HTMLElement>(`#${prefix}-${f.name}`)!]))
+  const elements = new Map(options.fields.map((field, index) => [field.name, content.querySelector<HTMLElement>(`#${fieldId(index)}`)!]))
   requestAnimationFrame(() => {
     for (const field of options.fields) setInitial(field, elements.get(field.name)!)
   })

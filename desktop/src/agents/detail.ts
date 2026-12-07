@@ -456,16 +456,18 @@ export async function openAgent(id: string) {
 
 // ── Dialoge ──────────────────────────────────────────────────────────
 
-async function ranksAndUnits(): Promise<{ ranks: Rank[]; units: Unit[] }> {
-  let ranks = listLookups.ranks()
-  let units = listLookups.units()
-  if (!ranks.length) ranks = await api.get<Rank[]>('/api/ranks')
-  if (!units.length) units = await api.get<Unit[]>('/api/units?active=true').catch(() => [])
-  return { ranks, units }
+async function loadRanks(): Promise<Rank[]> {
+  const ranks = listLookups.ranks()
+  return ranks.length ? ranks : api.get<Rank[]>('/api/ranks')
 }
 
 async function editAgent(a: AgentDetail) {
-  const { units } = await ranksAndUnits()
+  const units = can('units:view')
+    ? await api.get<Unit[]>('/api/units?active=true&forAssignment=true').catch((error) => {
+        toast(`Unit-Ränge konnten nicht geladen werden: ${errorText(error)}`, 'error')
+        return []
+      })
+    : []
   const current = new Set(a.units?.length ? a.units : a.unit ? [a.unit] : [])
   const unitFields: Field[] = units.map((unit) => ({ name: `unit:${unit.key}`, label: unit.name, type: 'checkbox', value: current.has(unit.key) }))
   const saved = await openForm({
@@ -483,6 +485,12 @@ async function editAgent(a: AgentDetail) {
       ...unitFields,
     ],
     onSubmit: async (values) => {
+      const nextUnits = new Set(current)
+      for (const unit of units) {
+        if (values[`unit:${unit.key}`] === true) nextUnits.add(unit.key)
+        else nextUnits.delete(unit.key)
+      }
+      const unitsChanged = nextUnits.size !== current.size || [...current].some((key) => !nextUnits.has(key))
       await api.patch(`/api/agents/${a.id}`, {
         firstName: values.firstName,
         lastName: values.lastName,
@@ -492,7 +500,7 @@ async function editAgent(a: AgentDetail) {
         phoneNumber: values.phoneNumber || null,
         hireDate: values.hireDate || undefined,
         notes: values.notes || null,
-        units: units.filter((unit) => values[`unit:${unit.key}`] === true).map((unit) => unit.key),
+        ...(unitsChanged ? { units: [...nextUnits] } : {}),
       })
       toast('Agent aktualisiert')
     },
@@ -527,7 +535,7 @@ async function changeFlag(a: AgentDetail) {
 }
 
 async function changeRank(a: AgentDetail) {
-  const { ranks } = await ranksAndUnits()
+  const ranks = await loadRanks()
   const saved = await openForm({
     title: 'Rang ändern',
     description: `Aktuell: ${a.rank.name}. Ohne Dienstnummer vergibt das Dashboard die nächste freie des neuen Rangs.`,
@@ -627,8 +635,8 @@ async function startLeave(a: AgentDetail) {
 
 /** Vorschlag für eine offene Up-/D-Rank-Liste (wird dort abgestimmt und gesammelt vollzogen). */
 async function addToRankList(a: AgentDetail, type: 'PROMOTION' | 'DEMOTION') {
-  const [{ ranks }, lists] = await Promise.all([
-    ranksAndUnits(),
+  const [ranks, lists] = await Promise.all([
+    loadRanks(),
     api.get<{ id: string; name: string; status: string; submissionsClosed: boolean }[]>('/api/rank-change-lists'),
   ])
   const open = lists.filter((list) => list.status === 'DRAFT' && !list.submissionsClosed)
