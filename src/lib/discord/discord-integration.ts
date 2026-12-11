@@ -98,6 +98,7 @@ type DiscordGuildMember = {
 export type DiscordConfig = {
   hirePingChannelId: string
   clipsCategoryId: string
+  clipsArchiveCategoryId: string
   clipsAnalystRoleId: string
   bodycamViewerRoleId: string
   photoCatalogChannelId: string
@@ -226,6 +227,7 @@ const API_BASE = 'https://discord.com/api/v10'
 export const DISCORD_SETTING_KEYS = {
   hirePingChannelId: 'discord.hirePingChannelId',
   clipsCategoryId: 'discord.clipsCategoryId',
+  clipsArchiveCategoryId: 'discord.clipsArchiveCategoryId',
   clipsAnalystRoleId: 'discord.clipsAnalystRoleId',
   bodycamViewerRoleId: 'discord.bodycamViewerRoleId',
   photoCatalogChannelId: 'discord.photoCatalogChannelId',
@@ -947,6 +949,7 @@ export async function getDiscordConfig(): Promise<DiscordConfig> {
     ),
     kummerkastenChannelId: map[DISCORD_SETTING_KEYS.kummerkastenChannelId] || '',
     clipsCategoryId: map[DISCORD_SETTING_KEYS.clipsCategoryId] || '',
+    clipsArchiveCategoryId: map[DISCORD_SETTING_KEYS.clipsArchiveCategoryId] || '',
     clipsAnalystRoleId: envFirst(process.env.DISCORD_CLIPS_ANALYST_ROLE_ID?.trim() || '', map[DISCORD_SETTING_KEYS.clipsAnalystRoleId]),
     bodycamViewerRoleId: envFirst(process.env.DISCORD_BODYCAM_VIEWER_ROLE_ID?.trim() || '', map[DISCORD_SETTING_KEYS.bodycamViewerRoleId]),
     hirePingChannelId: envFirst(process.env.DISCORD_HIRE_PING_CHANNEL_ID?.trim() || '', map[DISCORD_SETTING_KEYS.hirePingChannelId]),
@@ -984,6 +987,7 @@ export async function saveDiscordConfig(input: Partial<DiscordConfig>) {
 
   if (input.photoCatalogChannelId !== undefined) data[DISCORD_SETTING_KEYS.photoCatalogChannelId] = input.photoCatalogChannelId.trim()
   if (input.clipsCategoryId !== undefined) data[DISCORD_SETTING_KEYS.clipsCategoryId] = input.clipsCategoryId.trim()
+  if (input.clipsArchiveCategoryId !== undefined) data[DISCORD_SETTING_KEYS.clipsArchiveCategoryId] = input.clipsArchiveCategoryId.trim()
   if (input.clipsAnalystRoleId !== undefined) data[DISCORD_SETTING_KEYS.clipsAnalystRoleId] = input.clipsAnalystRoleId.trim()
   if (input.bodycamViewerRoleId !== undefined) data[DISCORD_SETTING_KEYS.bodycamViewerRoleId] = input.bodycamViewerRoleId.trim()
   if (input.hirePingChannelId !== undefined) data[DISCORD_SETTING_KEYS.hirePingChannelId] = input.hirePingChannelId.trim()
@@ -1487,7 +1491,7 @@ export async function syncAgentDiscordRoles(agentId: string, mode: 'sync' | 'rem
   if (mode === 'sync' && !member) return
 
   await syncAgentDiscordMember(agent, config, mode, mode === 'remove-all' ? undefined : member)
-  await syncAgentClipChannel(clipDiscordRequest, config.guildId, config.clipsAnalystRoleId, agent, mode === 'remove-all', config.clipsCategoryId, config.employeeRoleIds)
+  await syncAgentClipChannel(clipDiscordRequest, config.guildId, config.clipsAnalystRoleId, agent, mode === 'remove-all', config.clipsCategoryId, config.employeeRoleIds, config.clipsArchiveCategoryId)
   // Neue Agents und Rangwechsel verschieben den Channel an seinen Platz in der Mitarbeiterliste.
   queueClipChannelOrder()
 }
@@ -1499,7 +1503,7 @@ export async function syncFormerAgentDiscordMember(agent: AgentForDiscord) {
   if (!config.guildId || !botToken()) return
 
   await syncAgentDiscordMember(agent, config, 'remove-all')
-  await syncAgentClipChannel(clipDiscordRequest, config.guildId, config.clipsAnalystRoleId, agent, true, config.clipsCategoryId, config.employeeRoleIds)
+  await syncAgentClipChannel(clipDiscordRequest, config.guildId, config.clipsAnalystRoleId, agent, true, config.clipsCategoryId, config.employeeRoleIds, config.clipsArchiveCategoryId)
 }
 
 export async function syncAllAgentDiscordRoles(options?: {
@@ -1584,7 +1588,7 @@ export async function syncAllAgentDiscordRoles(options?: {
           mode === 'remove-all' ? undefined : member,
           options?.extraManagedRoleIds,
         )
-        await syncAgentClipChannel(clipDiscordRequest, config.guildId, config.clipsAnalystRoleId, agent, mode === 'remove-all', config.clipsCategoryId, config.employeeRoleIds)
+        await syncAgentClipChannel(clipDiscordRequest, config.guildId, config.clipsAnalystRoleId, agent, mode === 'remove-all', config.clipsCategoryId, config.employeeRoleIds, config.clipsArchiveCategoryId)
       }
       synced++
       await emitProgress('syncing', agentLabel, `Fertig: ${agentLabel}`)

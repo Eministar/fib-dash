@@ -105,6 +105,7 @@ export async function POST(req: NextRequest) {
     await saveDiscordConfig({
       hirePingChannelId: canManageSettings && typeof body.hirePingChannelId === 'string' ? body.hirePingChannelId : undefined,
       clipsCategoryId: canManageSettings && typeof body.clipsCategoryId === 'string' ? body.clipsCategoryId : undefined,
+      clipsArchiveCategoryId: canManageSettings && typeof body.clipsArchiveCategoryId === 'string' ? body.clipsArchiveCategoryId : undefined,
       clipsAnalystRoleId: canManageSettings && typeof body.clipsAnalystRoleId === 'string' ? body.clipsAnalystRoleId : undefined,
       bodycamViewerRoleId: canManageSettings && typeof body.bodycamViewerRoleId === 'string' ? body.bodycamViewerRoleId : undefined,
       photoCatalogChannelId: canManageSettings && typeof body.photoCatalogChannelId === 'string' ? body.photoCatalogChannelId : undefined,

@@ -70,6 +70,7 @@ interface DiscordConfigResponse {
     absenceStatusMessageId: string
     humanResourcesRoleId: string
     clipsCategoryId: string
+    clipsArchiveCategoryId: string
     clipsAnalystRoleId: string
     bodycamViewerRoleId: string
     hirePingChannelId: string
@@ -165,6 +166,7 @@ export default function SettingsPage() {
     absenceStatusMessageId: '',
     humanResourcesRoleId: '',
     clipsCategoryId: '',
+    clipsArchiveCategoryId: '',
     clipsAnalystRoleId: '',
     bodycamViewerRoleId: '',
     hirePingChannelId: '',
@@ -820,6 +822,18 @@ export default function SettingsPage() {
                 />
                 <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#8e8e93]">Jeder Agent mit Discord-Verknüpfung bekommt hier einen privaten Clips-Channel, sortiert wie die Mitarbeiterliste. Beim Speichern werden bestehende Channels dorthin verschoben. Discord erlaubt höchstens 50 Channels pro Kategorie.</p>
               </div>
+              <div>
+                <Select
+                    label="Clips-Channels: Archiv-Kategorie"
+                    value={discordForm.clipsArchiveCategoryId}
+                    onValueChange={(clipsArchiveCategoryId) => setDiscordForm({ ...discordForm, clipsArchiveCategoryId })}
+                    options={[
+                      { value: '', label: 'Keine (Channel bleibt an seinem Platz)' },
+                      ...(discordData?.categories?.map(category => ({ value: category.id, label: category.name || category.id })) || []),
+                    ]}
+                />
+                <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#8e8e93]">Bei Kündigung wird der Clips-Channel samt Videos hierher verschoben und ist nur noch für die Analysten-Rolle sichtbar. Bei Wiedereinstellung kommt er zurück.</p>
+              </div>
             </ChannelGroup>
 
             <ChannelGroup title="Lagerlogs" single>
@@ -833,7 +847,7 @@ export default function SettingsPage() {
               {roleField('Uprank-Sperre-Rolle', 'promotionBlockRoleId', 'Agents mit aktiver Uprank-Sperre erhalten diese Rolle automatisch und verlieren sie beim Aufheben.')}
               {roleField('Beurlaubungs-Rolle', 'leaveRoleId', 'Beurlaubte Agents erhalten diese Rolle automatisch und verlieren sie beim Aufheben der Beurlaubung.')}
               {roleField('Bodycam-Katalog: Lesezugriff', 'bodycamViewerRoleId', 'Gewährt Lesezugriff auf den gesamten Bodycam-Katalog. Akten bleiben gesperrt; bestehende Ermittlungsrechte gelten weiterhin.')}
-              {roleField('Clips-Channels: Analysten-Rolle', 'clipsAnalystRoleId', 'Darf in allen Clips-Channels Videos hochladen und lesen. Alle Mitarbeiter-Rollen können die Clips-Channels lesen, aber nicht schreiben. Ohne diese Rolle werden keine Clips-Channels angelegt; bei Kündigung wird der Channel samt Videos gelöscht. Der Bot braucht „Kanäle verwalten“ und „Rollen verwalten“.')}
+              {roleField('Clips-Channels: Analysten-Rolle', 'clipsAnalystRoleId', 'Darf in allen Clips-Channels Videos hochladen und lesen. Alle Mitarbeiter-Rollen können die Clips-Channels lesen, aber nicht schreiben. Ohne diese Rolle werden keine Clips-Channels angelegt; bei Kündigung wird der Channel archiviert und nur noch für Analysten sichtbar. Der Bot braucht „Kanäle verwalten“ und „Rollen verwalten“.')}
             </div>
 
             <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-5 border-t border-[#38383a]/50 pt-5">

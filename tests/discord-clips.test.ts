@@ -78,15 +78,37 @@ test('rejects invalid or full categories and unsafe analyst roles without creati
   assert.equal(f.writes.length, 0)
 })
 
-test('termination deletes only the agent channel even without role/category configuration, and is repeatable', async () => {
+test('termination archives the channel privately for analysts instead of deleting it, and rehire restores it', async () => {
   const f = fixture()
-  await f.sync()
+  await syncAgentClipChannel(f.request, 'guild', 'analysts', f.agent, false, 'category', ['employees'])
   f.channels.push({ id: 'unrelated', type: 0, name: '🔍│müller-clips', topic: 'fib-agent-clips:someone-else' })
   f.agent.status = 'TERMINATED'
+  await syncAgentClipChannel(f.request, 'guild', 'analysts', f.agent, true, 'category', ['employees'], 'other')
+  const writes = f.writes.length
+  await syncAgentClipChannel(f.request, 'guild', 'analysts', f.agent, true, 'category', ['employees'], 'other')
+  assert.equal(f.writes.length, writes)
+  assert.equal(f.writes.filter(write => write.method === 'DELETE').length, 0)
+  const archived = f.channels[2]
+  assert.equal(archived.parent_id, 'other')
+  assert.equal(archived.topic, 'fib-agent-clips-archived:agent-1')
+  assert.deepEqual((archived.permission_overwrites as { id: string }[]).map(p => p.id).sort(), ['analysts', 'bot', 'guild'])
+  // Archivierte Channels bekommen bei der Migration keine Mitarbeiter-Rechte zurück.
+  await grantEmployeeClipAccess(f.request, 'guild', 'analysts', ['employees'])
+  assert.ok(!(archived.permission_overwrites as { id: string }[]).some(p => p.id === 'employees'))
+  f.agent.status = 'ACTIVE'
+  await syncAgentClipChannel(f.request, 'guild', 'analysts', f.agent, false, 'category', ['employees'], 'other')
+  assert.equal(archived.parent_id, 'category')
+  assert.equal(archived.topic, 'fib-agent-clips:agent-1')
+})
+
+test('termination without archive category keeps the channel in place but private', async () => {
+  const f = fixture()
+  await f.sync()
+  f.agent.status = 'TERMINATED'
   await f.sync(true, '', '')
-  await f.sync(true, '', '')
-  assert.deepEqual(f.channels.map(channel => channel.id), ['category', 'other', 'unrelated'])
-  assert.equal(f.writes.filter(write => write.method === 'DELETE').length, 1)
+  assert.equal(f.channels.length, 3)
+  assert.equal(f.channels[2].parent_id, 'category')
+  assert.deepEqual((f.channels[2].permission_overwrites as { id: string }[]).map(p => p.id), ['guild', 'bot'])
 })
 
 test('orders clip channels like the roster and leaves other channels alone', () => {
