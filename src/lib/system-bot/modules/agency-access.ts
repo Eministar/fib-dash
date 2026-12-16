@@ -11,16 +11,16 @@ import {
 } from '@/lib/agency-access'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import type { Interaction } from '../discord/interaction'
-import { actionRow, Buttons, container, entitySelect, EntitySelectTarget, label, modal, selectOption, stringSelect, textInput, textDisplay } from '../discord/components'
+import { actionRow, Buttons, container, divider, entitySelect, EntitySelectTarget, label, modal, selectOption, stringSelect, textInput, textDisplay } from '../discord/components'
 import { Permission } from '../discord/permissions'
 import type { ApiComponent } from '../discord/types'
 import { BotModule, UserError } from '../module'
-import { error, success, systemContainer } from '../ui'
+import { container as brandedContainer, error, heading, success, systemContainer } from '../ui'
 
 const COMMAND = 'zugang'
 const PREFIX = 'agency-access:'
 const AUTHORITIES = Object.keys(AGENCY_ACCESS_AUTHORITIES) as AgencyAccessAuthority[]
-const DATA_UPDATE_NOTICE = 'Wenn sich dein Name, Rang, deine Dienstnummer oder Behörde ändert, musst du deine Daten über „Daten verwalten“ selbst aktualisieren.'
+const DATA_UPDATE_NOTICE = 'Wenn sich dein Name, Rang, deine Dienstnummer oder Behörde ändert, aktualisierst du deine Daten über „Zugang verwalten“ selbst.'
 
 type AccessProfile = {
   authority: AgencyAccessAuthority
@@ -132,17 +132,27 @@ export class AgencyAccessModule extends BotModule {
   }
 
   private panelContainer(): ApiComponent {
-    return container([
-      textDisplay('## Behördenzugang'),
-      textDisplay('Beantrage hier den Zugang für deine Behörde oder verwalte später deine hinterlegten Daten.'),
+    return brandedContainer([
+      textDisplay(heading(this.config(), 'document', 'Behördenzugang')),
+      divider(),
+      textDisplay('Beantrage hier den Zugang für deine Behörde. Bestehende Zugangsdaten kannst du später aktualisieren.'),
       textDisplay(`**Verfügbare Behörden**\n${AUTHORITIES.map((code) => `• **${code}** — ${AGENCY_ACCESS_AUTHORITIES[code].label}`).join('\n')}`),
-      textDisplay(`> ${DATA_UPDATE_NOTICE}`),
+      divider(),
+      textDisplay(`**Datenpflege**\n${DATA_UPDATE_NOTICE}`),
       actionRow(
         Buttons.primary(PREFIX + 'apply', 'Zugang beantragen'),
-        Buttons.secondary(PREFIX + 'self-edit', 'Daten verwalten'),
-        Buttons.secondary(PREFIX + 'manage', 'Verwalten'),
+        Buttons.secondary(PREFIX + 'manage', 'Zugang verwalten'),
       ),
-    ], this.accentColor())
+    ], 'STICKY', this.accentColor())
+  }
+
+  private async startSelfEdit(interaction: Interaction) {
+    const guildId = interaction.guildId
+    if (!guildId) throw new UserError('Diese Aktion funktioniert nur auf einem Server.')
+    const profile = await this.profileFor(guildId, interaction.user.id)
+    if (!profile?.active || !isAgencyAccessAuthority(profile.authority)) throw new UserError('Für dich ist aktuell kein aktiver Behördenzugang gespeichert.')
+    if (await this.pendingRequest(guildId, interaction.user.id)) throw new UserError('Dein Behördenwechsel wird bereits geprüft.')
+    await this.reply(interaction, this.authoritySelect(PREFIX + 'choose-self', profile.authority))
   }
 
   private accentColor() {
@@ -336,10 +346,10 @@ export class AgencyAccessModule extends BotModule {
     if (!acceptedTerms) throw new UserError('Du musst der selbstständigen Pflege deiner Zugangsdaten zustimmen.')
     const currentProfile = await this.profileFor(guildId, userId)
     if (requestType === 'NEW' && currentProfile?.active) {
-      throw new UserError('Für dich ist bereits ein Zugang gespeichert. Nutze „Daten verwalten“, um ihn zu aktualisieren.')
+      throw new UserError('Für dich ist bereits ein Zugang gespeichert. Nutze „Zugang verwalten“, um ihn zu aktualisieren.')
     }
     if (requestType === 'CHANGE' && (!currentProfile?.active || currentProfile.authority === profile.authority)) {
-      throw new UserError('Dieser Behördenwechsel ist nicht mehr aktuell. Öffne „Daten verwalten“ erneut.')
+      throw new UserError('Dieser Behördenwechsel ist nicht mehr aktuell. Öffne „Zugang verwalten“ erneut.')
     }
     if (await this.pendingRequest(guildId, userId)) throw new UserError('Für dich liegt bereits ein Antrag zur Prüfung vor.')
     await this.roleIdFor(guildId, profile.authority)
@@ -606,7 +616,7 @@ export class AgencyAccessModule extends BotModule {
       if (id === PREFIX + 'apply') {
         await this.reply(interaction, container([
           textDisplay('## Bitte bestätige die Datenpflege'),
-          textDisplay(`Mit dem Antrag bestätigst du, dass du Änderungen an deinem Namen, Rang, deiner Dienstnummer oder Behörde eigenständig über den Button „Daten verwalten“ aktualisierst. Ein Behördenwechsel muss erneut von Administratoren freigegeben werden.\n\n${DATA_UPDATE_NOTICE}`),
+          textDisplay(`Mit dem Antrag bestätigst du, dass du Änderungen an deinem Namen, Rang, deiner Dienstnummer oder Behörde eigenständig über „Zugang verwalten“ aktualisierst. Ein Behördenwechsel muss erneut von Administratoren freigegeben werden.\n\n${DATA_UPDATE_NOTICE}`),
           actionRow(Buttons.primary(PREFIX + 'accept-terms', 'Ich stimme zu & weiter'), Buttons.secondary(PREFIX + 'cancel', 'Abbrechen')),
         ], this.accentColor()))
         return
@@ -617,7 +627,7 @@ export class AgencyAccessModule extends BotModule {
       }
       if (id === PREFIX + 'accept-terms') {
         if ((await this.profileFor(interaction.guildId, interaction.user.id))?.active) {
-          throw new UserError('Für dich ist bereits ein Zugang gespeichert. Nutze „Daten verwalten“, um ihn zu aktualisieren.')
+          throw new UserError('Für dich ist bereits ein Zugang gespeichert. Nutze „Zugang verwalten“, um ihn zu aktualisieren.')
         }
         if (await this.pendingRequest(interaction.guildId, interaction.user.id)) {
           throw new UserError('Für dich liegt bereits ein Antrag zur Prüfung vor.')
@@ -630,19 +640,33 @@ export class AgencyAccessModule extends BotModule {
         return
       }
       if (id === PREFIX + 'self-edit') {
-        const profile = await this.profileFor(interaction.guildId, interaction.user.id)
-        if (!profile?.active || !isAgencyAccessAuthority(profile.authority)) throw new UserError('Für dich ist aktuell kein aktiver Behördenzugang gespeichert.')
-        if (await this.pendingRequest(interaction.guildId, interaction.user.id)) throw new UserError('Dein Behördenwechsel wird bereits geprüft.')
-        await this.reply(interaction, this.authoritySelect(PREFIX + 'choose-self', profile.authority))
+        await this.startSelfEdit(interaction)
         return
       }
       if (id === PREFIX + 'manage') {
+        if (!isAdmin(this.client, interaction)) {
+          await this.startSelfEdit(interaction)
+          return
+        }
+        await this.reply(interaction, brandedContainer([
+          textDisplay(heading(this.config(), 'settings', 'Zugang verwalten')),
+          divider(),
+          textDisplay('Wähle, welche Zugangsdaten du verwalten möchtest.'),
+          actionRow(
+            Buttons.secondary(PREFIX + 'self-edit', 'Eigene Daten'),
+            Buttons.secondary(PREFIX + 'manage-members', 'Mitglied verwalten'),
+          ),
+        ], 'STICKY', this.accentColor()))
+        return
+      }
+      if (id === PREFIX + 'manage-members') {
         if (!isAdmin(this.client, interaction)) throw new UserError('Nur Discord-Administratoren dürfen andere Mitglieder verwalten.')
-        await this.reply(interaction, container([
-          textDisplay('## Behördenzugang verwalten'),
+        await this.reply(interaction, brandedContainer([
+          textDisplay(heading(this.config(), 'settings', 'Behördenzugang verwalten')),
+          divider(),
           textDisplay('Wähle ein Mitglied aus. Du kannst aktive Zugangsdaten bearbeiten oder den Behördenzugang entziehen.'),
           actionRow(entitySelect(EntitySelectTarget.USER, PREFIX + 'manage-user', { placeholder: 'Mitglied auswählen', min: 1, max: 1 })),
-        ], this.accentColor()))
+        ], 'STICKY', this.accentColor()))
         return
       }
       if (id.startsWith(PREFIX + 'admin-edit:')) {
