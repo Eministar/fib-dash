@@ -103,7 +103,7 @@ export default function LoginPage() {
           Angemeldet bleiben (30 Tage)
         </label>
 
-        <Link href="/besucherportal" className="fib-session-link">
+        <Link href="/" className="fib-session-link">
           Besucherportal öffnen
         </Link>
         <Link href="/os?power=off" className="fib-session-link ml-4">

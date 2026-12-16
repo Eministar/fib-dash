@@ -1,11 +1,5 @@
-import type { Metadata } from 'next'
-import { VisitorPortal } from '@/components/portal/visitor-portal'
+import { redirect } from 'next/navigation'
 
-export const metadata: Metadata = {
-  title: 'Besucherportal',
-  description: 'Öffentlicher Bereich für Bewerbungen, Pressemitteilungen und Mitarbeiterliste.',
-}
-
-export default function VisitorPortalPage() {
-  return <VisitorPortal />
+export default function VisitorPortalRedirectPage() {
+  redirect('/')
 }

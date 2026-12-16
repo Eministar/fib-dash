@@ -29,15 +29,9 @@ interface PortalApplication {
   updatedAt: string
 }
 
-type Section = 'start' | 'bewerbung' | 'presse'
+type Section = 'bewerbung' | 'presse'
 
-const START_ITEMS = [
-  { href: '/besucherportal/bewerbung', title: 'Bewerbung und Bearbeitungsstand', description: 'Reichen Sie Ihre Bewerbung ein oder rufen Sie den aktuellen Stand ab.' },
-  { href: '/besucherportal/presse', title: 'Pressemitteilungen', description: 'Lesen Sie die offiziellen Mitteilungen des Bureaus.' },
-  { href: '/aushang', title: 'Schwarzes Brett', description: 'Öffentliche Schreiben, Bekanntmachungen und Listen.' },
-]
-
-export function VisitorPortal({ section = 'start', pressId }: { section?: Section; pressId?: string }) {
+export function VisitorPortal({ section, pressId }: { section: Section; pressId?: string }) {
   const { user, loading: authLoading, logout } = useAuth()
   const press = useFetch<PublicPressRelease[]>(section === 'presse' ? '/api/press-releases' : null, 120_000)
   const application = useFetch<{ application: PortalApplication | null }>(section === 'bewerbung' && !authLoading && user ? '/api/applications/me' : null)
@@ -53,24 +47,6 @@ export function VisitorPortal({ section = 'start', pressId }: { section?: Sectio
     : undefined
 
   return <PublicShell active={section} actions={actions}>
-    {section === 'start' && <section>
-      <PublicPageTitle title="Willkommen beim FIB" />
-      <div className="public-retro-intro">
-        <p>Hier können Sie sich beim Federal Investigation Bureau bewerben, Ihre Bewerbung verfolgen und öffentliche Bekanntmachungen des Bureaus in Nerowood lesen.</p>
-        <figure>
-          <Image src="/home/banner.png" alt="FIB-Ermittlungsteam im nächtlichen Nerowood" width={224} height={125} />
-          <figcaption>Einsatzbild des Federal Investigation Bureau</figcaption>
-        </figure>
-      </div>
-      <h2 className="public-retro-band">Öffentliche Dienste</h2>
-      <ul className="public-retro-list">
-        {START_ITEMS.map(item => <li key={item.href}>
-          <Link href={item.href}>{item.title}</Link>
-          <p>{item.description}</p>
-        </li>)}
-      </ul>
-    </section>}
-
     {section === 'bewerbung' && <section>
       <PublicPageTitle title="Ihre Bewerbung" description="Reichen Sie Ihre Bewerbung ein oder prüfen Sie den Bearbeitungsstand." />
       {authLoading ? <p role="status">Anmeldung wird geprüft …</p> : !user ? <>

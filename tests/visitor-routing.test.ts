@@ -23,8 +23,8 @@ test('Wer Dashboard-Rechte hat, wird nie umgeleitet', () => {
   assert.equal(visitorRedirectTarget({ ...base, visitorOnly: false, bodycam: 'pending' }), null)
 })
 
-test('Ohne Rechte und ohne Katalogzugriff geht es ins Besucherportal', () => {
-  assert.equal(visitorRedirectTarget(base), '/besucherportal')
+test('Ohne Rechte und ohne Katalogzugriff geht es auf die öffentliche Startseite', () => {
+  assert.equal(visitorRedirectTarget(base), '/')
 })
 
 test('Ein geteilter Testlink bleibt offen', () => {

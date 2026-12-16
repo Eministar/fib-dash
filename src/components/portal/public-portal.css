@@ -2,7 +2,7 @@
   position: relative;
   min-height: 100dvh;
   padding: 22px 14px 40px;
-  background: #d3dae0 repeating-linear-gradient(90deg, transparent 0 2px, #b8c5d02e 2px 3px);
+  background: #d3dae0;
   color: #233344;
   color-scheme: light;
   font: 13px/1.65 Verdana, Geneva, sans-serif;
@@ -12,7 +12,6 @@
   margin: 0 auto;
   border: 1px solid #71869a;
   background: #fff;
-  box-shadow: 3px 4px 0 #73879b46;
 }
 .public-retro a, .public-retro-utility button {
   color: #184676;
@@ -106,6 +105,25 @@
 }
 .public-retro a.public-retro-button { text-decoration: none; }
 .public-retro-button:hover { background: #fff9e7; }
+.public-retro-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.public-retro-actions .public-retro-button { min-height: 36px; }
+.public-retro-section { margin-top: 20px; }
+.public-retro-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 12px 0; border-top: 1px solid #b1c0cc; border-left: 1px solid #b1c0cc; }
+.public-retro-facts > div { padding: 8px 10px; border-right: 1px solid #b1c0cc; border-bottom: 1px solid #b1c0cc; background: #f3f6f8; }
+.public-retro-facts dt { color: #4a5c6e; font-size: 11px; font-weight: bold; }
+.public-retro-facts dd { margin: 3px 0 0; color: #183650; font-weight: bold; }
+.public-retro-history { border: 1px solid #b1c0cc; border-top: 0; }
+.public-retro-history li { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 2fr); gap: 8px 18px; padding: 11px 12px; }
+.public-retro-history li + li { border-top: 1px solid #cdd7de; }
+.public-retro-history li:nth-child(even) { background: #f3f6f8; }
+.public-retro-history time, .public-retro-history-date { color: #183650; font-weight: bold; }
+.public-retro-history h3 { margin: 0 0 4px; color: #183650; font: bold 14px/1.35 Georgia, 'Times New Roman', serif; }
+.public-retro-history p { margin: 0; }
+.public-retro-leadership { border: 1px solid #b1c0cc; border-top: 0; }
+.public-retro-leadership li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 11px; }
+.public-retro-leadership li + li { border-top: 1px solid #cdd7de; }
+.public-retro-leadership li:nth-child(even) { background: #f3f6f8; }
+.public-retro-leadership span { color: #183650; font-size: 11px; font-weight: bold; }
 .public-retro-article { margin: 14px 0; }
 .public-retro-article img { max-height: 345px; width: 100%; object-fit: cover; border: 1px solid #9faeba; }
 .public-retro-content { --foreground: #233344; color: #233344; }
@@ -126,4 +144,6 @@
   .public-retro-masthead img { width: 57px; height: 57px; }
   .public-retro-mobile-break { display: initial; }
   .public-retro figure { max-width: 300px; }
+  .public-retro-facts { grid-template-columns: minmax(0, 1fr); }
+  .public-retro-history li { grid-template-columns: minmax(0, 1fr); gap: 5px; }
 }

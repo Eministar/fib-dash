@@ -38,7 +38,7 @@ export function WorkstationPower({ pending, onStart }: { pending: boolean; onSta
           <span>Dienstrechner einschalten</span>
         </button>
       </section>
-      <Link href="/besucherportal" className="workstation-portal-link">Zum Besucherportal</Link>
+      <Link href="/" className="workstation-portal-link">Zum Besucherportal</Link>
     </main>
   )
 }

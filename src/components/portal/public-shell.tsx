@@ -6,7 +6,7 @@ import './public-portal.css'
 export type PublicSection = 'start' | 'bewerbung' | 'presse' | 'aushang'
 
 const PUBLIC_LINKS: { id: PublicSection; label: string; href: string }[] = [
-  { id: 'start', label: 'Startseite', href: '/besucherportal' },
+  { id: 'start', label: 'Startseite', href: '/' },
   { id: 'bewerbung', label: 'Bewerbung', href: '/besucherportal/bewerbung' },
   { id: 'presse', label: 'Pressemitteilungen', href: '/besucherportal/presse' },
   { id: 'aushang', label: 'Schwarzes Brett', href: '/aushang' },
@@ -23,13 +23,13 @@ export function PublicShell({ active, actions, children }: { active?: PublicSect
             <span>Federal Investigation Bureau · Nerowood</span>
             <div>{actions ?? <Link href="/os">Zum FIB-Dienstrechner</Link>}</div>
           </div>
-          <Link href="/besucherportal" className="public-retro-masthead">
+          <Link href="/" className="public-retro-masthead">
             <Image src="/home/fib-seal.png" alt="" width={86} height={86} />
-            <span>Federal<br className="public-retro-mobile-break" /> Investigation Bureau<small>Öffentliches Besucherportal</small></span>
+            <span>Federal<br className="public-retro-mobile-break" /> Investigation Bureau<small>Öffentliche Informationen · Nerowood</small></span>
           </Link>
         </header>
         <div className="public-retro-location">
-          <Link href="/besucherportal">Besucherportal</Link><span aria-hidden="true">›</span><span>{section?.label ?? 'Startseite'}</span>
+          <Link href="/">Nerowood</Link><span aria-hidden="true">›</span><span>{section?.label ?? 'Startseite'}</span>
         </div>
         <div className="public-retro-columns">
           <aside className="public-retro-sidebar">

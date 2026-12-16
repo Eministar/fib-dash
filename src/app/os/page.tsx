@@ -130,7 +130,7 @@ export default function OsPage() {
           bodycam = Boolean(json.success && json.data?.allowed)
         } catch { /* kein Zugriff */ }
         if (!bodycam) {
-          if (!cancelled) window.location.replace('/besucherportal')
+          if (!cancelled) window.location.replace('/')
           return
         }
       }

@@ -42,5 +42,5 @@ export function visitorRedirectTarget(input: VisitorRoutingInput): string | null
     return input.isBodycamCatalog ? null : '/investigations/clips'
   }
 
-  return '/besucherportal'
+  return '/'
 }
