@@ -145,7 +145,7 @@ export class AgencyAccessModule extends BotModule {
       textDisplay(`# ${title(this.config(), 'document', 'Behördenzugang')}`),
       divider(),
       textDisplay('Beantrage hier den Zugang für deine Behörde. Bestehende Zugangsdaten kannst du später aktualisieren.'),
-      textDisplay(`## Verfügbare Behörden\n${AUTHORITIES.map((code) => `- ${AUTHORITY_EMOJIS[code]} **${code}** — ${AGENCY_ACCESS_AUTHORITIES[code].label}`).join('\n')}`),
+      textDisplay(`## Verfügbare Behörden\n${AUTHORITIES.map((code) => `- \`${AUTHORITY_EMOJIS[code]}\` **${code}** — ${AGENCY_ACCESS_AUTHORITIES[code].label}`).join('\n')}`),
       divider(),
       textDisplay(`## Datenpflege\n${DATA_UPDATE_NOTICE}`),
       actionRow(

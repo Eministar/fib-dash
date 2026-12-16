@@ -3,7 +3,7 @@ import { formatDiscordChannelName } from './channel-names'
 type Overwrite = { id: string; type: number; allow: string; deny: string }
 type Channel = { id: string; type: number; name: string; topic?: string; parent_id?: string | null; position?: number; permission_overwrites?: Overwrite[] }
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>
-type Agent = { id: string; lastName: string; discordId: string | null; status: string }
+type Agent = { id: string; firstName: string; lastName: string; discordId: string | null; status: string }
 
 const VIEW = BigInt(1024)
 const ACCESS = (VIEW | BigInt(2048) | BigInt(16384) | BigInt(32768) | BigInt(65536)).toString()
@@ -23,6 +23,11 @@ export function syncAgentClipChannel(request: Request, guildId: string, analystR
 const CLIP_TOPIC_PREFIX = 'fib-agent-clips:'
 /** Archivierte Channels bekommen ein eigenes Topic, damit Sortierung und Mitarbeiter-Migration sie auslassen. */
 const ARCHIVE_TOPIC_PREFIX = 'fib-agent-clips-archived:'
+
+function agentClipChannelName(agent: Agent, icon: string) {
+  const lastName = agent.lastName.toLowerCase().trim().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'agent'
+  return formatDiscordChannelName(icon, `${lastName.slice(0, 85)}-clips`)
+}
 
 /**
  * Kündigung: Der Clips-Channel bleibt samt Videos erhalten, wandert in die
@@ -52,8 +57,34 @@ async function archive(request: Request, guildId: string, analystRoleId: string,
   const normalize = (items: Overwrite[]) => JSON.stringify(items.map(item => `${item.type}:${item.id}:${item.allow}:${item.deny}`).sort())
   for (const channel of existing) {
     const parentId = parent?.id ?? channel.parent_id ?? null
-    if (channel.topic === topic && channel.parent_id === parentId && normalize(channel.permission_overwrites ?? []) === normalize(overwrites)) continue
-    await request(`/channels/${channel.id}`, { method: 'PATCH', body: JSON.stringify({ topic, parent_id: parentId, permission_overwrites: overwrites }) })
+    const newlyArchived = channel.topic === `${CLIP_TOPIC_PREFIX}${agent.id}`
+    const payload = {
+      name: agentClipChannelName(agent, '❌'),
+      topic,
+      parent_id: parentId,
+      permission_overwrites: overwrites,
+    }
+    const needsUpdate = channel.name !== payload.name
+      || channel.topic !== payload.topic
+      || channel.parent_id !== payload.parent_id
+      || normalize(channel.permission_overwrites ?? []) !== normalize(payload.permission_overwrites)
+    if (needsUpdate) {
+      await request(`/channels/${channel.id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+    }
+    if (newlyArchived) {
+      const agentName = [agent.firstName, agent.lastName].filter(Boolean).join(' ') || 'Agent'
+      await request(`/channels/${channel.id}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({
+          embeds: [{
+            title: '❌ Agent gekündigt',
+            description: `${agentName} wurde gekündigt.`,
+            color: 0xE74C3C,
+          }],
+          allowed_mentions: { parse: [] },
+        }),
+      })
+    }
   }
 }
 
@@ -155,8 +186,7 @@ async function reconcile(request: Request, guildId: string, analystRoleId: strin
   if (channels.filter(channel => channel.parent_id === parent.id).length + incoming > 50) {
     throw new Error('Die Clips-Kategorie ist voll (maximal 50 Channels). Bitte eine andere Kategorie auswählen.')
   }
-  const lastName = agent.lastName.toLowerCase().trim().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'agent'
-  const payload = { name: formatDiscordChannelName('🔍', `${lastName.slice(0, 85)}-clips`), topic, parent_id: parent.id, permission_overwrites: overwrites }
+  const payload = { name: agentClipChannelName(agent, '🔍'), topic, parent_id: parent.id, permission_overwrites: overwrites }
   if (!existing.length) {
     await request(`/guilds/${guildId}/channels`, { method: 'POST', body: JSON.stringify({ ...payload, type: 0 }) })
   } else {

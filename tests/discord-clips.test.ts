@@ -5,8 +5,14 @@ import { clipChannelPositions, grantEmployeeClipAccess, syncAgentClipChannel } f
 function fixture() {
   const channels: Record<string, unknown>[] = [{ id: 'category', type: 4, name: 'Clips' }, { id: 'other', type: 4, name: 'Andere Kategorie' }]
   const writes: Record<string, unknown>[] = []
+  const messages: { channelId: string; payload: Record<string, unknown> }[] = []
   const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
     if (init) {
+      if (init.method === 'POST' && /^\/channels\/[^/]+\/messages$/.test(path)) {
+        const payload = JSON.parse(String(init.body))
+        messages.push({ channelId: path.split('/')[2], payload })
+        return { id: `message-${messages.length}` } as T
+      }
       if (init.method === 'DELETE') {
         const index = channels.findIndex(channel => path === `/channels/${channel.id}`)
         assert.notEqual(index, -1)
@@ -24,9 +30,9 @@ function fixture() {
     if (path === '/users/@me') return { id: 'bot' } as T
     return channels as T
   }
-  const agent = { id: 'agent-1', lastName: 'Müller', discordId: 'member', status: 'ACTIVE' }
+  const agent = { id: 'agent-1', firstName: 'Max', lastName: 'Müller', discordId: 'member', status: 'ACTIVE' }
   const sync = (remove = false, category = 'category', role = 'analysts') => syncAgentClipChannel(request, 'guild', role, agent, remove, category)
-  return { channels, writes, agent, sync, request }
+  return { channels, writes, messages, agent, sync, request }
 }
 
 test('creates a private upload channel in the selected category and avoids concurrent duplicates', async () => {
@@ -104,7 +110,20 @@ test('termination archives the channel privately for analysts instead of deletin
   const archived = f.channels[2]
   assert.equal(archived.parent_id, 'other')
   assert.equal(archived.topic, 'fib-agent-clips-archived:agent-1')
+  assert.equal(archived.name, 'ㅏ❌ㅓmüller-clips')
   assert.deepEqual((archived.permission_overwrites as { id: string }[]).map(p => p.id).sort(), ['analysts', 'bot', 'guild'])
+  assert.equal(f.messages.length, 1)
+  assert.deepEqual(f.messages[0], {
+    channelId: archived.id,
+    payload: {
+      embeds: [{
+        title: '❌ Agent gekündigt',
+        description: 'Max Müller wurde gekündigt.',
+        color: 0xE74C3C,
+      }],
+      allowed_mentions: { parse: [] },
+    },
+  })
   // Archivierte Channels bekommen bei der Migration keine Mitarbeiter-Rechte zurück.
   await grantEmployeeClipAccess(f.request, 'guild', 'analysts', ['employees'])
   assert.ok(!(archived.permission_overwrites as { id: string }[]).some(p => p.id === 'employees'))
