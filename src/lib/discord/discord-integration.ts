@@ -26,6 +26,7 @@ import {
   markdownRows,
   markdownTextDisplays,
 } from './discord-components'
+import { cleanAgencyAccessRoleMap, type AgencyAccessRoleMap } from '../agency-access'
 
 type DiscordRole = {
   id: string
@@ -141,6 +142,7 @@ export type DiscordConfig = {
   rankRoleMap: Record<string, string>
   trainingRoleMap: Record<string, string>
   unitRoleMap: Record<string, string>
+  agencyAccessRoleMap: AgencyAccessRoleMap
   unitGroups: DiscordUnitGroup[]
   /// Ebenen: eine Discord-Rolle, die Agent mit einem der zugewiesenen Ränge
   /// automatisch erhalten. Aus der DB (Tier/TierRank) geladen.
@@ -261,6 +263,7 @@ export const DISCORD_SETTING_KEYS = {
   rankRoleMap: 'discord.rankRoleMap',
   trainingRoleMap: 'discord.trainingRoleMap',
   unitRoleMap: 'discord.unitRoleMap',
+  agencyAccessRoleMap: 'discord.agencyAccessRoleMap',
 } as const
 
 const EVENT_META = {
@@ -976,6 +979,7 @@ export async function getDiscordConfig(): Promise<DiscordConfig> {
     rankRoleMap: cleanRoleMap(parseJson(map[DISCORD_SETTING_KEYS.rankRoleMap], {})),
     trainingRoleMap: cleanRoleMap(parseJson(map[DISCORD_SETTING_KEYS.trainingRoleMap], {})),
     unitRoleMap,
+    agencyAccessRoleMap: cleanAgencyAccessRoleMap(parseJson(map[DISCORD_SETTING_KEYS.agencyAccessRoleMap], {})),
     unitGroups,
     tiers,
   }
@@ -1020,6 +1024,7 @@ export async function saveDiscordConfig(input: Partial<DiscordConfig>) {
   if (input.rankRoleMap !== undefined) data[DISCORD_SETTING_KEYS.rankRoleMap] = JSON.stringify(cleanRoleMap(input.rankRoleMap))
   if (input.trainingRoleMap !== undefined) data[DISCORD_SETTING_KEYS.trainingRoleMap] = JSON.stringify(cleanRoleMap(input.trainingRoleMap))
   if (input.unitRoleMap !== undefined) data[DISCORD_SETTING_KEYS.unitRoleMap] = JSON.stringify(cleanRoleMap(input.unitRoleMap))
+  if (input.agencyAccessRoleMap !== undefined) data[DISCORD_SETTING_KEYS.agencyAccessRoleMap] = JSON.stringify(cleanAgencyAccessRoleMap(input.agencyAccessRoleMap))
 
   const entries = Object.entries(data)
   if (entries.length === 0) return

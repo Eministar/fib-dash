@@ -175,6 +175,59 @@ CREATE TABLE `bot_sticky_settings` (
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
+CREATE TABLE `bot_agency_access_settings` (
+    `guild_id` VARCHAR(32) NOT NULL,
+    `enabled` BOOLEAN NOT NULL DEFAULT false,
+    `panel_channel_id` VARCHAR(32) NULL,
+    `panel_message_id` VARCHAR(32) NULL,
+    `review_channel_id` VARCHAR(32) NULL,
+    `updated_at` DATETIME(3) NOT NULL,
+
+    PRIMARY KEY (`guild_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bot_agency_access_requests` (
+    `id` VARCHAR(36) NOT NULL,
+    `guild_id` VARCHAR(32) NOT NULL,
+    `user_id` VARCHAR(32) NOT NULL,
+    `pending_key` VARCHAR(64) NULL,
+    `request_type` VARCHAR(16) NOT NULL,
+    `status` VARCHAR(16) NOT NULL,
+    `authority` VARCHAR(8) NOT NULL,
+    `first_name` VARCHAR(64) NOT NULL,
+    `last_name` VARCHAR(64) NOT NULL,
+    `rank_name` VARCHAR(64) NOT NULL DEFAULT '',
+    `service_number` VARCHAR(32) NOT NULL DEFAULT '',
+    `reviewer_id` VARCHAR(32) NULL,
+    `accepted_terms` BOOLEAN NOT NULL DEFAULT false,
+    `review_channel_id` VARCHAR(32) NULL,
+    `review_message_id` VARCHAR(32) NULL,
+    `created_at` DATETIME(3) NOT NULL,
+    `updated_at` DATETIME(3) NOT NULL,
+
+    INDEX `bot_agency_access_requests_guild_id_user_id_status_idx`(`guild_id`, `user_id`, `status`),
+    UNIQUE INDEX `bot_agency_access_requests_pending_key_key`(`pending_key`),
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `bot_agency_access_members` (
+    `guild_id` VARCHAR(32) NOT NULL,
+    `user_id` VARCHAR(32) NOT NULL,
+    `authority` VARCHAR(8) NOT NULL,
+    `first_name` VARCHAR(64) NOT NULL,
+    `last_name` VARCHAR(64) NOT NULL,
+    `rank_name` VARCHAR(64) NOT NULL DEFAULT '',
+    `service_number` VARCHAR(32) NOT NULL DEFAULT '',
+    `active` BOOLEAN NOT NULL DEFAULT true,
+    `updated_at` DATETIME(3) NOT NULL,
+
+    INDEX `bot_agency_access_members_guild_id_authority_active_idx`(`guild_id`, `authority`, `active`),
+    PRIMARY KEY (`guild_id`, `user_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
 CREATE TABLE `bot_feedback_settings` (
     `guild_id` VARCHAR(32) NOT NULL,
     `enabled` BOOLEAN NOT NULL DEFAULT false,

@@ -33,7 +33,7 @@ test('creates a private upload channel in the selected category and avoids concu
   const f = fixture()
   await Promise.all([f.sync(), f.sync()])
   assert.equal(f.writes.length, 1)
-  assert.equal(f.writes[0].name, '🔍│müller-clips')
+  assert.equal(f.writes[0].name, 'ㅏ🔍ㅓmüller-clips')
   assert.equal(f.writes[0].parent_id, 'category')
   const permissions = f.writes[0].permission_overwrites as { id: string; allow: string; deny: string }[]
   assert.equal(permissions.find(p => p.id === 'guild')?.deny, '1024')
@@ -41,6 +41,19 @@ test('creates a private upload channel in the selected category and avoids concu
     const allow = BigInt(permissions.find(p => p.id === id)!.allow)
     assert.equal(allow & (BigInt(1024) | BigInt(2048) | BigInt(32768) | BigInt(65536)), BigInt(1024) | BigInt(2048) | BigInt(32768) | BigInt(65536))
   }
+})
+
+test('renames an existing clip channel from the legacy format on sync', async () => {
+  const f = fixture()
+  await f.sync()
+  const channel = f.channels[2]
+  channel.name = '🔍│müller-clips'
+  const writesBefore = f.writes.length
+
+  await f.sync()
+
+  assert.equal(channel.name, 'ㅏ🔍ㅓmüller-clips')
+  assert.equal(f.writes.length, writesBefore + 1)
 })
 
 test('employee roles can read every clip channel but not post', async () => {
@@ -61,7 +74,7 @@ test('moves existing channels, updates names and replaces outdated access withou
   f.agent.discordId = 'new-member'
   await f.sync(false, 'other', 'new-analysts')
   assert.equal(f.channels.length, 3)
-  assert.equal(f.channels[2].name, '🔍│schmidt-clips')
+  assert.equal(f.channels[2].name, 'ㅏ🔍ㅓschmidt-clips')
   assert.equal(f.channels[2].parent_id, 'other')
   assert.deepEqual((f.channels[2].permission_overwrites as { id: string }[]).map(p => p.id), ['guild', 'new-analysts', 'bot', 'new-member'])
   await f.sync(true, 'other', 'new-analysts')
@@ -81,7 +94,7 @@ test('rejects invalid or full categories and unsafe analyst roles without creati
 test('termination archives the channel privately for analysts instead of deleting it, and rehire restores it', async () => {
   const f = fixture()
   await syncAgentClipChannel(f.request, 'guild', 'analysts', f.agent, false, 'category', ['employees'])
-  f.channels.push({ id: 'unrelated', type: 0, name: '🔍│müller-clips', topic: 'fib-agent-clips:someone-else' })
+  f.channels.push({ id: 'unrelated', type: 0, name: 'ㅏ🔍ㅓmüller-clips', topic: 'fib-agent-clips:someone-else' })
   f.agent.status = 'TERMINATED'
   await syncAgentClipChannel(f.request, 'guild', 'analysts', f.agent, true, 'category', ['employees'], 'other')
   const writes = f.writes.length

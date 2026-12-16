@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth'
 import { success, error, unauthorized } from '@/lib/api-response'
 import { hasPermission } from '@/lib/permissions'
+import { cleanAgencyAccessRoleMap } from '@/lib/agency-access'
 import {
   getDiscordConfig,
   getDiscordGuildCategories,
@@ -100,6 +101,20 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const canManageSettings = hasPermission(user, 'settings:manage')
     const previousConfig = await getDiscordConfig()
+    if (hasPermission(user, 'settings:manage') && body.agencyAccessRoleMap !== undefined) {
+      if (!body.agencyAccessRoleMap || typeof body.agencyAccessRoleMap !== 'object' || Array.isArray(body.agencyAccessRoleMap)) {
+        return error('Behördenrollen-Konfiguration ist ungültig.', 400)
+      }
+      const submittedRoles = ['NWPD', 'NWMD', 'PARL'].map((key) => (body.agencyAccessRoleMap as Record<string, unknown>)[key])
+      if (submittedRoles.some((roleId) => roleId !== '' && (typeof roleId !== 'string' || !/^\d{17,22}$/.test(roleId.trim())))) {
+        return error('Bitte wählen Sie gültige Discord-Rollen aus.', 400)
+      }
+      const agencyAccessRoleMap = cleanAgencyAccessRoleMap(body.agencyAccessRoleMap)
+      const selectedRoleIds = Object.values(agencyAccessRoleMap).filter(Boolean)
+      if (new Set(selectedRoleIds).size !== selectedRoleIds.length) {
+        return error('Für jede Behörde muss eine eigene Discord-Rolle ausgewählt werden.', 400)
+      }
+    }
 
     invalidateDiscordCache()
     await saveDiscordConfig({
@@ -138,6 +153,7 @@ export async function POST(req: NextRequest) {
       // `settings:manage` aus dem Payload entfernt und jede Auswahl blieb
       // dadurch wirkungslos.
       unitRoleMap: (hasPermission(user, 'units:manage') || canManageSettings) && body.unitRoleMap && typeof body.unitRoleMap === 'object' ? body.unitRoleMap : undefined,
+      agencyAccessRoleMap: canManageSettings && body.agencyAccessRoleMap && typeof body.agencyAccessRoleMap === 'object' ? body.agencyAccessRoleMap : undefined,
     })
     const nextConfig = await getDiscordConfig()
     const nextManagedRoles = new Set(managedDiscordRoleIds(nextConfig))

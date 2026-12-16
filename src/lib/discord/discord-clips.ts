@@ -1,3 +1,5 @@
+import { formatDiscordChannelName } from './channel-names'
+
 type Overwrite = { id: string; type: number; allow: string; deny: string }
 type Channel = { id: string; type: number; name: string; topic?: string; parent_id?: string | null; position?: number; permission_overwrites?: Overwrite[] }
 type Request = <T>(path: string, init?: RequestInit) => Promise<T>
@@ -154,7 +156,7 @@ async function reconcile(request: Request, guildId: string, analystRoleId: strin
     throw new Error('Die Clips-Kategorie ist voll (maximal 50 Channels). Bitte eine andere Kategorie auswählen.')
   }
   const lastName = agent.lastName.toLowerCase().trim().replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'agent'
-  const payload = { name: `🔍│${lastName.slice(0, 85)}-clips`, topic, parent_id: parent.id, permission_overwrites: overwrites }
+  const payload = { name: formatDiscordChannelName('🔍', `${lastName.slice(0, 85)}-clips`), topic, parent_id: parent.id, permission_overwrites: overwrites }
   if (!existing.length) {
     await request(`/guilds/${guildId}/channels`, { method: 'POST', body: JSON.stringify({ ...payload, type: 0 }) })
   } else {

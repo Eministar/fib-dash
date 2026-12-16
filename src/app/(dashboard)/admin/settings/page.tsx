@@ -16,6 +16,7 @@ import { useApi } from '@/hooks/use-api'
 import { cn } from '@/lib/utils'
 import { PERMISSIONS, PERMISSION_LABELS, type Permission } from '@/lib/permissions'
 import { StorageLogSettings } from '@/components/settings/storage-log-settings'
+import { AGENCY_ACCESS_AUTHORITIES, EMPTY_AGENCY_ACCESS_ROLE_MAP, type AgencyAccessAuthority } from '@/lib/agency-access'
 
 interface DiscordRole {
   id: string
@@ -86,6 +87,7 @@ interface DiscordConfigResponse {
     rankRoleMap: Record<string, string>
     trainingRoleMap: Record<string, string>
     unitRoleMap: Record<string, string>
+    agencyAccessRoleMap: Record<AgencyAccessAuthority, string>
   }
   roles: DiscordRole[]
   channels: DiscordChannel[]
@@ -182,6 +184,7 @@ export default function SettingsPage() {
     rankRoleMap: {},
     trainingRoleMap: {},
     unitRoleMap: {},
+    agencyAccessRoleMap: { ...EMPTY_AGENCY_ACCESS_ROLE_MAP },
   })
 
   const settingsInitialized = useRef(false)
@@ -848,6 +851,28 @@ export default function SettingsPage() {
               {roleField('Beurlaubungs-Rolle', 'leaveRoleId', 'Beurlaubte Agents erhalten diese Rolle automatisch und verlieren sie beim Aufheben der Beurlaubung.')}
               {roleField('Bodycam-Katalog: Lesezugriff', 'bodycamViewerRoleId', 'Gewährt Lesezugriff auf den gesamten Bodycam-Katalog. Akten bleiben gesperrt; bestehende Ermittlungsrechte gelten weiterhin.')}
               {roleField('Clips-Channels: Analysten-Rolle', 'clipsAnalystRoleId', 'Darf in allen Clips-Channels Videos hochladen und lesen. Alle Mitarbeiter-Rollen können die Clips-Channels lesen, aber nicht schreiben. Ohne diese Rolle werden keine Clips-Channels angelegt; bei Kündigung wird der Channel archiviert und nur noch für Analysten sichtbar. Der Bot braucht „Kanäle verwalten“ und „Rollen verwalten“.')}
+            </div>
+
+            <div className="mt-6 border-t border-[#38383a]/50 pt-5">
+              <h3 className="text-[12.5px] font-medium text-[#d2d2d2]">Behördenzugang</h3>
+              <p className="mt-1 mb-4 text-[11.5px] leading-relaxed text-[#8e8e93]">
+                Wählen Sie je Behörde eine eigene Rolle. Diese wird nach Admin-Freigabe vergeben. Der Bot benötigt „Rollen verwalten“; seine höchste Rolle muss über den drei Behördenrollen stehen.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {(Object.entries(AGENCY_ACCESS_AUTHORITIES) as [AgencyAccessAuthority, typeof AGENCY_ACCESS_AUTHORITIES[AgencyAccessAuthority]][]).map(([authority, info]) => (
+                  <div key={authority}>
+                    <Select
+                      label={`${authority} · ${info.label}`}
+                      value={discordForm.agencyAccessRoleMap[authority]}
+                      onValueChange={(roleId) => setDiscordForm({
+                        ...discordForm,
+                        agencyAccessRoleMap: { ...discordForm.agencyAccessRoleMap, [authority]: roleId },
+                      })}
+                      options={roleOptions}
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-5 border-t border-[#38383a]/50 pt-5">

@@ -10,7 +10,7 @@ import { TicketModule } from './modules/ticket'
 import { PollModule } from './modules/poll'
 import { GiveawayModule } from './modules/giveaway'
 import { ActivityCheckModule } from './modules/activity-check'
-import { StickyModule } from './modules/sticky'
+import { AgencyAccessModule } from './modules/agency-access'
 import { StatusModule } from './modules/status'
 import { FaqModule } from './modules/faq'
 import { InfoModule } from './modules/info'
@@ -23,7 +23,7 @@ import { ModerationModule } from './modules/moderation'
 import { WelcomeModule } from './modules/welcome'
 import { SystemModule } from './modules/system'
 
-export const MODULES = [AdminLogModule, ApplicationModule, AutoBanModule, AutoModModule, BackupModule, TicketModule, PollModule, GiveawayModule, ActivityCheckModule, StickyModule, StatusModule, FaqModule, InfoModule, FeedbackModule, LawBookModule, GhostPingModule, JoinRoleModule, MemberListModule, ModerationModule, WelcomeModule, SystemModule] as const
+export const MODULES = [AdminLogModule, ApplicationModule, AutoBanModule, AutoModModule, BackupModule, TicketModule, PollModule, GiveawayModule, ActivityCheckModule, AgencyAccessModule, StatusModule, FaqModule, InfoModule, FeedbackModule, LawBookModule, GhostPingModule, JoinRoleModule, MemberListModule, ModerationModule, WelcomeModule, SystemModule] as const
 // Exported from CommandRegistrar.commands() of the original Java bot. This also
 // preserves descriptions, option ordering, limits and autocomplete behavior.
 export const systemCommands = (): SlashCommand[] => structuredClone(legacyCommands) as SlashCommand[]
@@ -37,7 +37,7 @@ export function registerModules(context: BotContext) {
       // Upsert individual commands: unrelated dashboard commands remain registered.
       for (const command of systemCommands()) await context.client.rest.post(base, { body: command })
       const existing = await context.client.rest.get<{ id: string; name: string }[]>(base)
-      for (const command of existing) if (command.name === 'warteliste') await context.client.rest.delete(base + '/' + command.id)
+      for (const command of existing) if (command.name === 'warteliste' || command.name === 'sticky') await context.client.rest.delete(base + '/' + command.id)
       console.log(`[SystemBot] ${systemCommands().length} Commands synchronisiert.`)
     },
   })

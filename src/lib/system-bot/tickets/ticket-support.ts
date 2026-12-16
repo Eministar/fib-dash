@@ -3,6 +3,7 @@ import { actionRow, Buttons, disabled, divider, entitySelect, EntitySelectTarget
 import type { ApiComponent } from '../discord/types'
 import { ComponentType } from '../discord/types'
 import type { TicketCategorySettings, TicketRecord } from '../storage/tickets'
+import { formatDiscordCategoryName } from '../../discord/channel-names'
 import { container, heading } from '../ui'
 import { userMention } from '../util/text'
 import { formatZoned } from '../util/time-formats'
@@ -33,7 +34,7 @@ export function categoryFromKey(key: string | null | undefined) {
   return TICKET_CATEGORIES.find((category) => category.key === normalized) ?? null
 }
 
-export const parentCategoryName = (category: TicketCategory) => 'Tickets - ' + category.label.replaceAll(' / ', ' ')
+export const parentCategoryName = (category: TicketCategory) => formatDiscordCategoryName('Tickets - ' + category.label.replaceAll(' / ', ' '))
 
 // ---------------------------------------------------------------- Status-Anzeige im Channel-Namen
 
@@ -57,7 +58,7 @@ export const statusFromKey = (key: string | null | undefined) => STATUS_INDICATO
 
 export function statusFromChannelName(channelName: string | null | undefined) {
   if (!channelName || !channelName.trim()) return null
-  return STATUS_INDICATORS.find((status) => channelName.startsWith(status.emoji + '│') || channelName.startsWith(status.emoji + '-')) ?? null
+  return STATUS_INDICATORS.find((status) => channelName.startsWith('ㅏ' + status.emoji + 'ㅓ') || channelName.startsWith(status.emoji + '│') || channelName.startsWith(status.emoji + '-')) ?? null
 }
 
 // ---------------------------------------------------------------- Wartezeit

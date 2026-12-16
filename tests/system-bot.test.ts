@@ -4,11 +4,13 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { convertValue, parseProperties } from '../scripts/system-bot-import-utils.mjs'
 import { composeTicketName, ticketNameParts, claimName } from '../src/lib/system-bot/tickets/names'
-import { STATUS_IN_PROGRESS, STATUS_WAITING, ticketControlRows, updateClaimButtons, upgradeTicketControls } from '../src/lib/system-bot/tickets/ticket-support'
+import { parentCategoryName, statusFromChannelName, STATUS_IN_PROGRESS, STATUS_REJECTED, STATUS_WAITING, TICKET_CATEGORIES, ticketControlRows, updateClaimButtons, upgradeTicketControls } from '../src/lib/system-bot/tickets/ticket-support'
 import { walkComponents, container, actionRow, Buttons, textDisplay } from '../src/lib/system-bot/discord/components'
 import { parseDeadline } from '../src/lib/system-bot/util/deadline-parser'
 import { DiscordClient } from '../src/lib/system-bot/discord/client'
 import { Interaction } from '../src/lib/system-bot/discord/interaction'
+import { agencyAccessNickname } from '../src/lib/agency-access'
+import { formatDiscordCategoryName } from '../src/lib/discord/channel-names'
 
 // Offline only: constructing Prisma is lazy, all DB-dependent methods below are mocked.
 import { buildConfig, ConfigService } from '../src/lib/system-bot/config'
@@ -54,20 +56,50 @@ test('all original commands except waitlist have a registered module', () => {
 test('generated installation SQL only creates the bot tables', () => {
   const sql = readFileSync(new URL('../scripts/system-bot-schema.sql', import.meta.url), 'utf8')
   const statements = sql.replace(/^--.*$/gm, '').split(';').map((s) => s.trim()).filter(Boolean)
-  assert.equal(statements.length, 28)
+  assert.equal(statements.length, 31)
   assert.ok(statements.every((statement) => /^CREATE TABLE `bot_[a-z_]+` \(/.test(statement)))
   assert.ok(!sql.includes('waitlist'))
 })
 
 test('ticket channel names preserve legacy status, claims and the 95-character limit', () => {
   assert.deepEqual(ticketNameParts('closed-🔵-fib-bewerbung-max-agent'), { closed: true, status: STATUS_IN_PROGRESS, body: 'fib-bewerbung-max-agent' })
-  assert.equal(composeTicketName(false, STATUS_IN_PROGRESS, 'termin-max-agent'), '🔵│termin-max-agent')
-  assert.equal(composeTicketName(false, STATUS_WAITING, 'Müller Test'), '⚪│muller-test')
+  assert.deepEqual(ticketNameParts('ㅏ🔵ㅓclosed-fib-bewerbung-max-agent'), { closed: true, status: STATUS_IN_PROGRESS, body: 'fib-bewerbung-max-agent' })
+  assert.equal(composeTicketName(false, STATUS_IN_PROGRESS, 'termin-max-agent'), 'ㅏ🔵ㅓtermin-max-agent')
+  assert.equal(composeTicketName(false, STATUS_WAITING, 'Müller Test'), 'ㅏ⚪ㅓmuller-test')
+  assert.equal(composeTicketName(true, STATUS_REJECTED, 'termin-max-agent'), 'ㅏ🔴ㅓclosed-termin-max-agent')
+  assert.equal(statusFromChannelName('ㅏ🔵ㅓclosed-termin-max-agent'), STATUS_IN_PROGRESS)
   assert.ok(composeTicketName(true, STATUS_WAITING, 'a'.repeat(200)).length <= 95)
+  assert.equal(ticketNameParts(composeTicketName(true, STATUS_REJECTED, 'termin-max-agent')).closed, true)
+  assert.equal(
+    parentCategoryName(TICKET_CATEGORIES[0]),
+    '⎯'.repeat(3) + ' TICKETS - ALLGEMEINE BEWERBUNG ' + '⎯'.repeat(3),
+  )
+  assert.equal(formatDiscordCategoryName('Events'), '⎯'.repeat(8) + ' EVENTS ' + '⎯'.repeat(8))
   assert.equal(claimName('[FIB-123] Dr. Max Mustermann'), 'max')
   assert.equal(claimName('FIB-123 Max Mustermann'), 'max')
   assert.equal(claimName('FIB-01 | Max Mustermann'), 'max')
   assert.equal(claimName('[X] FIB-01 | Dr. Max Mustermann'), 'max')
+})
+
+test('agency access nicknames use authority-specific formats and fit Discord limits', () => {
+  assert.equal(agencyAccessNickname({
+    authority: 'NWPD',
+    firstName: 'Max',
+    lastName: 'Mustermann',
+    serviceNumber: '123',
+  }), '[NWPD-123] Max Mustermann')
+  assert.equal(agencyAccessNickname({
+    authority: 'PARL',
+    firstName: 'Max',
+    lastName: 'Mustermann',
+    serviceNumber: '',
+  }), '[PARL] Max Mustermann')
+  assert.equal(agencyAccessNickname({
+    authority: 'NWMD',
+    firstName: 'A'.repeat(24),
+    lastName: 'B'.repeat(24),
+    serviceNumber: '12345',
+  }), null)
 })
 
 test('claim/unclaim preserves old custom IDs and does not mutate the original components', () => {

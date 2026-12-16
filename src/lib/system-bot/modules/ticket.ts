@@ -104,8 +104,8 @@ export class TicketModule extends BotModule {
           try {
             const name = channel.name ?? ''
             const parts = ticketNameParts(name)
-            const currentPrefix = ui.STATUS_INDICATORS.some((status) => (parts.closed ? name.slice(7) : name).startsWith(status.emoji + '│'))
-            const normalized = ticket.status === 'CLOSED' ? composeTicketName(true, ui.STATUS_REJECTED, parts.body) : currentPrefix ? name : composeTicketName(parts.closed, ui.STATUS_WAITING, parts.body)
+            const closed = ticket.status === 'CLOSED'
+            const normalized = composeTicketName(closed, closed ? ui.STATUS_REJECTED : parts.status, parts.body)
             if (normalized !== name && this.client.hasPermission(this.client.selfMember(guild.id), Permission.MANAGE_CHANNEL)) await this.client.modifyChannel(channel.id, { name: normalized })
             if (ticket.status !== 'OPEN') continue
             const claimed = !!await db.findTicketClaim(channel.id)
