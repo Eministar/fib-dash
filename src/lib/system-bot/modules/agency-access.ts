@@ -53,7 +53,10 @@ function formatProfile(profile: AccessProfile) {
   const details = authority.requiresRankAndServiceNumber
     ? `\n**Rang:** ${profile.rankName}\n**Dienstnummer:** ${profile.serviceNumber}`
     : ''
-  return `**Behörde:** ${profile.authority} · ${authority.label}\n**Name:** ${profile.firstName} ${profile.lastName}${details}`
+  const name = profile.authority === 'ANALYST'
+    ? `**Teamname:** ${profile.firstName}`
+    : `**Name:** ${profile.firstName} ${profile.lastName}`
+  return `**Behörde:** ${profile.authority} · ${authority.label}\n${name}${details}`
 }
 
 function normalizeField(value: string, field: string, maxLength: number, required = true) {
@@ -269,13 +272,20 @@ export class AgencyAccessModule extends BotModule {
   private formModal(
     authority: AgencyAccessAuthority,
     kind: 'new' | 'self' | 'admin',
-    initial?: Pick<AccessProfile, 'firstName' | 'lastName' | 'rankName' | 'serviceNumber'>,
+    initial?: { authority: string } & Pick<AccessProfile, 'firstName' | 'lastName' | 'rankName' | 'serviceNumber'>,
     targetUserId?: string,
   ) {
-    const fields = [
-      label('Vorname', textInput('first_name', 1, { required: true, min: 1, max: 32, value: initial?.firstName })),
-      label('Nachname', textInput('last_name', 1, { required: true, min: 1, max: 32, value: initial?.lastName })),
-    ]
+    const fields = authority === 'ANALYST'
+      ? [label('Teamname', textInput('team_name', 1, {
+        required: true,
+        min: 1,
+        max: 27,
+        value: initial?.authority === 'ANALYST' ? initial.firstName : undefined,
+      }))]
+      : [
+        label('Vorname', textInput('first_name', 1, { required: true, min: 1, max: 32, value: initial?.authority === 'ANALYST' ? undefined : initial?.firstName })),
+        label('Nachname', textInput('last_name', 1, { required: true, min: 1, max: 32, value: initial?.authority === 'ANALYST' ? undefined : initial?.lastName })),
+      ]
     if (AGENCY_ACCESS_AUTHORITIES[authority].requiresRankAndServiceNumber) {
       fields.push(
         label('Rangname', textInput('rank_name', 1, { required: true, min: 1, max: 64, value: initial?.rankName })),
@@ -290,16 +300,19 @@ export class AgencyAccessModule extends BotModule {
 
   private profileFromModal(interaction: Interaction, authority: AgencyAccessAuthority): AccessProfile {
     const get = (field: string) => interaction.getValue(field)?.getAsString() ?? ''
+    const isAnalyst = authority === 'ANALYST'
     const requiresDetails = AGENCY_ACCESS_AUTHORITIES[authority].requiresRankAndServiceNumber
     const profile: AccessProfile = {
       authority,
-      firstName: normalizeField(get('first_name'), 'Vorname', 32),
-      lastName: normalizeField(get('last_name'), 'Nachname', 32),
+      firstName: normalizeField(get(isAnalyst ? 'team_name' : 'first_name'), isAnalyst ? 'Teamname' : 'Vorname', isAnalyst ? 27 : 32),
+      lastName: isAnalyst ? '' : normalizeField(get('last_name'), 'Nachname', 32),
       rankName: requiresDetails ? normalizeField(get('rank_name'), 'Rangname', 64) : '',
       serviceNumber: requiresDetails ? normalizeField(get('service_number'), 'Dienstnummer', 32) : '',
     }
     if (!agencyAccessNickname(profile)) {
-      throw new UserError('Der Name im Discord-Spitznamen wäre länger als 32 Zeichen. Bitte kürze Vor- oder Nachnamen.')
+      throw new UserError(isAnalyst
+        ? 'Der Teamname darf höchstens 27 Zeichen lang sein.'
+        : 'Der Name im Discord-Spitznamen wäre länger als 32 Zeichen. Bitte kürze Vor- oder Nachnamen.')
     }
     return profile
   }

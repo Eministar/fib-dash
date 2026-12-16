@@ -11,6 +11,7 @@ import { DiscordClient } from '../src/lib/system-bot/discord/client'
 import { Interaction } from '../src/lib/system-bot/discord/interaction'
 import { AGENCY_ACCESS_AUTHORITIES, agencyAccessNickname, cleanAgencyAccessRoleMap, isAgencyAccessAuthority } from '../src/lib/agency-access'
 import { formatDiscordCategoryName } from '../src/lib/discord/channel-names'
+import { AgencyAccessModule } from '../src/lib/system-bot/modules/agency-access'
 
 // Offline only: constructing Prisma is lazy, all DB-dependent methods below are mocked.
 import { buildConfig, ConfigService } from '../src/lib/system-bot/config'
@@ -102,10 +103,10 @@ test('agency access nicknames use authority-specific formats and fit Discord lim
   }), null)
   assert.equal(agencyAccessNickname({
     authority: 'ANALYST',
-    firstName: 'Max',
-    lastName: 'Mustermann',
-    serviceNumber: '456',
-  }), 'NV | Max Mustermann')
+    firstName: 'Team Name',
+    lastName: '',
+    serviceNumber: '',
+  }), 'NV | Team Name')
 })
 
 test('agency access accepts and preserves the analysts authority role', () => {
@@ -117,6 +118,40 @@ test('agency access accepts and preserves the analysts authority role', () => {
     PARL: '',
     ANALYST: '123456789012345678',
   })
+})
+
+test('analyst agency access asks only for a team name', () => {
+  const client = new DiscordClient(() => 'offline')
+  const agencyAccessModule = new AgencyAccessModule({ client, configService: new ConfigService() })
+  const helpers = agencyAccessModule as unknown as {
+    formModal(authority: 'ANALYST', kind: 'new'): { components: { label?: string; component?: { custom_id?: string } }[] }
+    profileFromModal(interaction: Interaction, authority: 'ANALYST'): { authority: 'ANALYST'; firstName: string; lastName: string; rankName: string; serviceNumber: string }
+  }
+  const form = helpers.formModal('ANALYST', 'new')
+  assert.deepEqual(form.components.map((field) => field.label), ['Teamname'])
+  assert.equal(form.components[0]?.component?.custom_id, 'team_name')
+
+  const interaction = new Interaction(client, {
+    version: 1,
+    id: '1',
+    application_id: '2',
+    token: 'offline',
+    type: 5,
+    guild_id: '3',
+    channel_id: '4',
+    channel: { id: '4', type: 0 },
+    member: { user: { id: '5', username: 'analyst' }, roles: [], permissions: '0' },
+    data: { components: [{ type: 18, label: 'Teamname', component: { type: 4, custom_id: 'team_name', value: '  Team   Name  ' } }] },
+  })
+  const profile = helpers.profileFromModal(interaction, 'ANALYST')
+  assert.deepEqual(profile, {
+    authority: 'ANALYST',
+    firstName: 'Team Name',
+    lastName: '',
+    rankName: '',
+    serviceNumber: '',
+  })
+  assert.equal(agencyAccessNickname(profile), 'NV | Team Name')
 })
 
 test('claim/unclaim preserves old custom IDs and does not mutate the original components', () => {
