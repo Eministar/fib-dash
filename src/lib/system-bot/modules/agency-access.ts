@@ -15,7 +15,7 @@ import { actionRow, Buttons, container, divider, entitySelect, EntitySelectTarge
 import { Permission } from '../discord/permissions'
 import type { ApiComponent } from '../discord/types'
 import { BotModule, UserError } from '../module'
-import { container as brandedContainer, error, heading, success, systemContainer } from '../ui'
+import { container as brandedContainer, error, heading, success, systemContainer, title } from '../ui'
 
 const COMMAND = 'zugang'
 const PREFIX = 'agency-access:'
@@ -133,17 +133,17 @@ export class AgencyAccessModule extends BotModule {
 
   private panelContainer(): ApiComponent {
     return brandedContainer([
-      textDisplay(heading(this.config(), 'document', 'Behördenzugang')),
+      textDisplay(`# ${title(this.config(), 'document', 'Behördenzugang')}`),
       divider(),
       textDisplay('Beantrage hier den Zugang für deine Behörde. Bestehende Zugangsdaten kannst du später aktualisieren.'),
-      textDisplay(`**Verfügbare Behörden**\n${AUTHORITIES.map((code) => `• **${code}** — ${AGENCY_ACCESS_AUTHORITIES[code].label}`).join('\n')}`),
+      textDisplay(`## Verfügbare Behörden\n${AUTHORITIES.map((code) => `**${code}** — ${AGENCY_ACCESS_AUTHORITIES[code].label}`).join('\n')}`),
       divider(),
-      textDisplay(`**Datenpflege**\n${DATA_UPDATE_NOTICE}`),
+      textDisplay(`## Datenpflege\n${DATA_UPDATE_NOTICE}`),
       actionRow(
         Buttons.primary(PREFIX + 'apply', 'Zugang beantragen'),
         Buttons.secondary(PREFIX + 'manage', 'Zugang verwalten'),
       ),
-    ], 'STICKY', this.accentColor())
+    ], 'STICKY')
   }
 
   private async startSelfEdit(interaction: Interaction) {
