@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth'
 import { success, error, unauthorized } from '@/lib/api-response'
 import { hasPermission } from '@/lib/permissions'
-import { cleanAgencyAccessRoleMap } from '@/lib/agency-access'
+import { AGENCY_ACCESS_AUTHORITIES, cleanAgencyAccessRoleMap } from '@/lib/agency-access'
 import {
   getDiscordConfig,
   getDiscordGuildCategories,
@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
       if (!body.agencyAccessRoleMap || typeof body.agencyAccessRoleMap !== 'object' || Array.isArray(body.agencyAccessRoleMap)) {
         return error('Behördenrollen-Konfiguration ist ungültig.', 400)
       }
-      const submittedRoles = ['NWPD', 'NWMD', 'PARL'].map((key) => (body.agencyAccessRoleMap as Record<string, unknown>)[key])
+      const submittedRoles = Object.keys(AGENCY_ACCESS_AUTHORITIES).map((key) => (body.agencyAccessRoleMap as Record<string, unknown>)[key])
       if (submittedRoles.some((roleId) => roleId !== '' && (typeof roleId !== 'string' || !/^\d{17,22}$/.test(roleId.trim())))) {
         return error('Bitte wählen Sie gültige Discord-Rollen aus.', 400)
       }

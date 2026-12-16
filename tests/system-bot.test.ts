@@ -9,7 +9,7 @@ import { walkComponents, container, actionRow, Buttons, textDisplay } from '../s
 import { parseDeadline } from '../src/lib/system-bot/util/deadline-parser'
 import { DiscordClient } from '../src/lib/system-bot/discord/client'
 import { Interaction } from '../src/lib/system-bot/discord/interaction'
-import { agencyAccessNickname } from '../src/lib/agency-access'
+import { AGENCY_ACCESS_AUTHORITIES, agencyAccessNickname, cleanAgencyAccessRoleMap, isAgencyAccessAuthority } from '../src/lib/agency-access'
 import { formatDiscordCategoryName } from '../src/lib/discord/channel-names'
 
 // Offline only: constructing Prisma is lazy, all DB-dependent methods below are mocked.
@@ -100,6 +100,23 @@ test('agency access nicknames use authority-specific formats and fit Discord lim
     lastName: 'B'.repeat(24),
     serviceNumber: '12345',
   }), null)
+  assert.equal(agencyAccessNickname({
+    authority: 'ANALYST',
+    firstName: 'Max',
+    lastName: 'Mustermann',
+    serviceNumber: '456',
+  }), 'NV | Max Mustermann')
+})
+
+test('agency access accepts and preserves the analysts authority role', () => {
+  assert.equal(isAgencyAccessAuthority('ANALYST'), true)
+  assert.equal(AGENCY_ACCESS_AUTHORITIES.ANALYST.requiresRankAndServiceNumber, false)
+  assert.deepEqual(cleanAgencyAccessRoleMap({ ANALYST: '123456789012345678' }), {
+    NWPD: '',
+    NWMD: '',
+    PARL: '',
+    ANALYST: '123456789012345678',
+  })
 })
 
 test('claim/unclaim preserves old custom IDs and does not mutate the original components', () => {

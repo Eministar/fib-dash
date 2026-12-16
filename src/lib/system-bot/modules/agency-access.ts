@@ -20,6 +20,12 @@ import { container as brandedContainer, error, heading, success, systemContainer
 const COMMAND = 'zugang'
 const PREFIX = 'agency-access:'
 const AUTHORITIES = Object.keys(AGENCY_ACCESS_AUTHORITIES) as AgencyAccessAuthority[]
+const AUTHORITY_EMOJIS: Record<AgencyAccessAuthority, string> = {
+  NWPD: '🚓',
+  NWMD: '⛑️',
+  PARL: '🏛️',
+  ANALYST: '🔎',
+}
 const DATA_UPDATE_NOTICE = 'Wenn sich dein Name, Rang, deine Dienstnummer oder Behörde ändert, aktualisierst du deine Daten über „Zugang verwalten“ selbst.'
 
 type AccessProfile = {
@@ -136,7 +142,7 @@ export class AgencyAccessModule extends BotModule {
       textDisplay(`# ${title(this.config(), 'document', 'Behördenzugang')}`),
       divider(),
       textDisplay('Beantrage hier den Zugang für deine Behörde. Bestehende Zugangsdaten kannst du später aktualisieren.'),
-      textDisplay(`## Verfügbare Behörden\n${AUTHORITIES.map((code) => `**${code}** — ${AGENCY_ACCESS_AUTHORITIES[code].label}`).join('\n')}`),
+      textDisplay(`## Verfügbare Behörden\n${AUTHORITIES.map((code) => `- ${AUTHORITY_EMOJIS[code]} **${code}** — ${AGENCY_ACCESS_AUTHORITIES[code].label}`).join('\n')}`),
       divider(),
       textDisplay(`## Datenpflege\n${DATA_UPDATE_NOTICE}`),
       actionRow(
@@ -785,10 +791,11 @@ export class AgencyAccessModule extends BotModule {
     if (!customId.startsWith(PREFIX) || !customId.includes('-submit:')) return
     await this.run(interaction, async () => {
       if (!interaction.guildId) throw new UserError('Dieses Formular funktioniert nur auf einem Server.')
-      const adminMatch = customId.match(/^agency-access:admin-submit:(\d{17,22}):(NWPD|NWMD|PARL)$/)
-      const submitMatch = customId.match(/^agency-access:(new|self)-submit:(NWPD|NWMD|PARL)$/)
-      const authority = (adminMatch?.[2] ?? submitMatch?.[2] ?? '') as AgencyAccessAuthority
-      if (!isAgencyAccessAuthority(authority)) throw new UserError('Das Formular enthält eine unbekannte Behörde.')
+      const adminMatch = customId.match(/^agency-access:admin-submit:(\d{17,22}):([^:]+)$/)
+      const submitMatch = customId.match(/^agency-access:(new|self)-submit:([^:]+)$/)
+      const authorityId = adminMatch?.[2] ?? submitMatch?.[2] ?? ''
+      if (!isAgencyAccessAuthority(authorityId)) throw new UserError('Das Formular enthält eine unbekannte Behörde.')
+      const authority = authorityId
       const profile = this.profileFromModal(interaction, authority)
       await interaction.deferReply(true)
 
