@@ -53,7 +53,8 @@ test('import dry-run validates every table, writes nothing and closes both conne
   await importSystemBot([], environment, db.connect)
   assert.equal(db.committed.size, 0)
   assert.ok(!db.events.includes('commit'))
-  assert.equal(db.events.filter((event) => event.startsWith('source:SHOW COLUMNS')).length, 27)
+  const botTableCount = Prisma.dmmf.datamodel.models.filter((model) => model.dbName?.startsWith('bot_') && model.dbName !== 'bot_config').length
+  assert.equal(db.events.filter((event) => event.startsWith('source:SHOW COLUMNS')).length, botTableCount)
   assert.ok(db.events.includes('source:SET TRANSACTION READ ONLY'))
   assert.ok(db.events.includes('sourceEnd'))
   assert.ok(db.events.includes('targetEnd'))
