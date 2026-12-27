@@ -10,10 +10,10 @@ export interface PlayableClip {
 }
 
 /**
- * Spielt einen Bodycam-Clip im gemeinsamen Dialog ab. Das Fenster hat keinen Token,
+ * Spielt einen Clip im gemeinsamen Dialog ab. Das Fenster hat keinen Token,
  * darum lädt Rust die Datei in den Cache und das Video spielt sie lokal.
  */
-export async function playClip(clip: PlayableClip) {
+export async function playClip(clip: PlayableClip, streamPath = `/api/investigations/clips/${clip.id}/stream`) {
   const dialog = $('player-dialog') as HTMLElement & { show(): void; hide(): void }
   const video = $('player-dialog-video') as HTMLVideoElement
   $('player-dialog-title').textContent = clip.title
@@ -23,7 +23,7 @@ export async function playClip(clip: PlayableClip) {
   dialog.show()
   try {
     const ext = clip.mimeType.includes('webm') ? 'webm' : 'mp4'
-    const local = await api.download(`/api/investigations/clips/${clip.id}/stream`, `${clip.id}.${ext}`)
+    const local = await api.download(streamPath, `${clip.id}.${ext}`)
     video.src = convertFileSrc(local)
     video.hidden = false
     $('player-dialog-status').hidden = true

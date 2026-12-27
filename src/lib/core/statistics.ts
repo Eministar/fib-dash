@@ -121,7 +121,7 @@ function addMonths(date: Date, months: number) {
   return result
 }
 
-function startOfWeek(date: Date) {
+export function startOfWeek(date: Date) {
   const start = startOfDay(date)
   const day = start.getDay()
   start.setDate(start.getDate() + (day === 0 ? -6 : 1 - day))

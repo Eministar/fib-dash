@@ -325,8 +325,30 @@
       <section class="page" data-page="killclips" hidden>
         <header class="page-header">
           <h1 class="type-title">Kill-Clips</h1>
-          <p class="type-body muted">Erkennt Ihre Kills im Spiel, schneidet die Aufnahmen und veröffentlicht sie automatisch in Ihrem Clips-Kanal.</p>
+          <p class="type-body muted">Erkennt Ihre Kills im Spiel, schneidet die Aufnahmen und veröffentlicht sie in Discord.</p>
         </header>
+
+        <div class="toolbar">
+          <fluent-tablist id="kc-tabs" size="small" activeid="kc-tab-detect">
+            <fluent-tab id="kc-tab-detect">Erkennung</fluent-tab>
+            <fluent-tab id="kc-tab-catalog">Katalog</fluent-tab>
+          </fluent-tablist>
+        </div>
+
+        <div id="kc-panel-catalog" hidden>
+          <div class="toolbar">
+            <fluent-dropdown id="kc-catalog-filter" aria-label="Clips von">
+              <fluent-listbox id="kc-catalog-options"></fluent-listbox>
+            </fluent-dropdown>
+            <span class="type-caption muted" id="kc-catalog-importing" hidden>Ältere Clips werden noch geladen …</span>
+            <span class="spacer"></span>
+            <fluent-button id="kc-catalog-refresh" appearance="subtle"><i data-icon="arrowSync" slot="start"></i>Aktualisieren</fluent-button>
+          </div>
+          <div class="card list" id="kc-catalog-list"><div class="empty small">Clips werden geladen …</div></div>
+          <div class="kc-more"><fluent-button id="kc-catalog-more" hidden>Mehr laden</fluent-button></div>
+        </div>
+
+        <div id="kc-panel-detect">
 
         <div class="card kc-hero">
           <span class="kc-state-icon" id="kc-state-icon"><i data-icon="target"></i></span>
@@ -340,11 +362,41 @@
         <fluent-message-bar id="kc-error" intent="error" hidden></fluent-message-bar>
         <fluent-message-bar id="kc-info" intent="warning" hidden></fluent-message-bar>
 
+        <div id="kc-review" hidden>
+          <h2 class="type-body-strong section-title">Wartet auf Ihre Freigabe</h2>
+          <div class="setting-group" id="kc-review-list"></div>
+        </div>
+
+        <h2 class="type-body-strong section-title">PC-Check</h2>
+        <div class="setting-group">
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="pulse"></i></span>
+            <div class="setting-text"><span id="kc-check-state">Klappt alles auf diesem PC?</span><span class="type-caption muted">Testet Aufnahme, Ton, Schnitt, Erkennung und Upload. Am besten, während FiveM läuft. Veröffentlicht wird nichts.</span></div>
+            <fluent-button id="kc-check" class="setting-control">Jetzt prüfen</fluent-button>
+          </div>
+          <div id="kc-check-list" class="card" aria-live="polite" hidden></div>
+        </div>
+        <fluent-message-bar id="kc-check-error" intent="error" hidden></fluent-message-bar>
+
         <h2 class="type-body-strong section-title">Ziel</h2>
         <div class="setting-group">
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="cloudUpload"></i></span>
-            <div class="setting-text"><span id="kc-channel">Ihr Clips-Kanal</span><span class="type-caption muted" id="kc-limit">Wird beim Start abgefragt</span></div>
+            <div class="setting-text"><span id="kc-channel">Ihr Clips-Kanal</span><span class="type-caption muted" id="kc-limit">Wird abgefragt …</span></div>
+            <fluent-button id="kc-webhook-reset" class="setting-control" hidden>Clips-Kanal verwenden</fluent-button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="link"></i></span>
+            <div class="setting-text"><span>Eigener Webhook</span><span class="type-caption muted">Statt in den Clips-Kanal. Im Katalog erscheinen die Clips trotzdem.</span></div>
+            <div class="setting-control kc-webhook">
+              <fluent-text-input id="kc-webhook" type="password" autocomplete="off" placeholder="Discord-Webhook-Adresse" aria-label="Discord-Webhook-Adresse"></fluent-text-input>
+              <fluent-button id="kc-webhook-save">Speichern</fluent-button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="videoClip"></i></span>
+            <div class="setting-text"><span>Vor dem Hochladen ansehen</span><span class="type-caption muted">Clips warten hier, bis Sie sie hochladen, kürzen oder verwerfen</span></div>
+            <fluent-switch id="kc-preview" class="setting-control" aria-label="Clips vor dem Hochladen ansehen"></fluent-switch>
           </div>
         </div>
 
@@ -359,6 +411,23 @@
             <span class="setting-icon"><i data-icon="target"></i></span>
             <div class="setting-text"><span>Kill-Marker am Fadenkreuz · Türkis oder Rot</span><span class="type-caption muted">Nur ohne Kill-Feed-Bereich aktiv. Mit Kill-Feed zählen ausschließlich bestätigte Kill-Meldungen.</span></div>
             <fluent-switch id="kc-marker" class="setting-control" aria-label="Kill-Marker nutzen"></fluent-switch>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="shieldError"></i></span>
+            <div class="setting-text"><span>Eigene Tode aufnehmen</span><span class="type-caption muted">Auch „Du wurdest von … getötet“ wird ein Clip. Braucht den Kill-Feed.</span></div>
+            <fluent-switch id="kc-deaths" class="setting-control" aria-label="Eigene Tode aufnehmen"></fluent-switch>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="megaphone"></i></span>
+            <div class="setting-text"><span>Hinweis im Spiel</span><span class="type-caption muted">Bei Kill, gespeichertem Clip und wenn FIB Self-Clip stehen bleibt. Die Einblendung braucht „Randloses Fenster“.</span></div>
+            <fluent-dropdown id="kc-notice" class="setting-control kc-dropdown">
+              <fluent-listbox>
+                <fluent-option value="off">Aus</fluent-option>
+                <fluent-option value="sound">Ton</fluent-option>
+                <fluent-option value="overlay">Einblendung</fluent-option>
+                <fluent-option value="both">Ton und Einblendung</fluent-option>
+              </fluent-listbox>
+            </fluent-dropdown>
           </div>
         </div>
 
@@ -406,6 +475,7 @@
         </div>
         <div class="card list" id="kc-history"></div>
         <p class="type-caption muted kc-feed" id="kc-feed" hidden></p>
+        </div>
       </section>
 
       <!-- Weitere Sachen → Tweaks -->
@@ -537,6 +607,29 @@
     </fluent-dialog-body>
   </fluent-dialog>
 
+  <!-- ── Kill-Clip vor dem Hochladen ansehen ───────────────────── -->
+  <fluent-dialog id="kc-review-dialog" type="modal">
+    <fluent-dialog-body>
+      <span slot="title" id="kc-review-title"></span>
+      <fluent-button slot="close" appearance="transparent" icon-only aria-label="Schließen"><i data-icon="dismiss"></i></fluent-button>
+      <video id="kc-review-video" class="dialog-video" controls></video>
+      <div class="trim">
+        <div class="trim-track" id="kc-review-track">
+          <div class="trim-shade left" id="kc-review-shade-left"></div>
+          <div class="trim-shade right" id="kc-review-shade-right"></div>
+          <div class="trim-range" id="kc-review-range"></div>
+          <div class="trim-playhead" id="kc-review-playhead"></div>
+          <div class="trim-handle" id="kc-review-start" role="slider" tabindex="0" aria-label="Anfang" aria-valuemin="0"></div>
+          <div class="trim-handle" id="kc-review-end" role="slider" tabindex="0" aria-label="Ende" aria-valuemin="0"></div>
+        </div>
+        <div class="trim-bar"><span class="type-caption muted">Zum Kürzen die Ränder ziehen</span><span class="spacer"></span><span class="type-body time" id="kc-review-time"></span></div>
+      </div>
+      <fluent-message-bar id="kc-review-error" intent="error" hidden></fluent-message-bar>
+      <fluent-button slot="action" id="kc-review-discard">Verwerfen</fluent-button>
+      <fluent-button slot="action" id="kc-review-upload" appearance="primary">Hochladen</fluent-button>
+    </fluent-dialog-body>
+  </fluent-dialog>
+
   <!-- ── Kill-Clips einrichten ─────────────────────────────────── -->
   <fluent-dialog id="kc-setup-dialog" type="modal">
     <fluent-dialog-body>
@@ -642,6 +735,7 @@
             <div class="setting-text"><span>FIB Self-Clip</span><span class="type-caption muted" id="s-selfclip-status">Wird geprüft …</span></div>
             <div class="setting-control">
               <fluent-progress-bar id="s-selfclip-progress" class="selfclip-progress" hidden></fluent-progress-bar>
+              <fluent-button id="s-selfclip-full" appearance="subtle" hidden>Volle Qualität</fluent-button>
               <fluent-button id="s-selfclip-restart" appearance="subtle" hidden>Neu starten</fluent-button>
               <fluent-button id="s-selfclip-install" appearance="primary" hidden>Einrichten</fluent-button>
             </div>
@@ -669,6 +763,11 @@
                 <fluent-option value="10:30">Sparsam · 30 fps</fluent-option>
               </fluent-listbox>
             </fluent-dropdown>
+          </div>
+          <div class="setting-row selfclip-only" hidden>
+            <span class="setting-icon"><i data-icon="gauge"></i></span>
+            <div class="setting-text"><span>Qualität automatisch senken</span><span class="type-caption muted">Wenn der PC beim Aufnehmen nicht mitkommt</span></div>
+            <fluent-checkbox id="s-selfclip-auto" class="setting-control"></fluent-checkbox>
           </div>
           <div class="setting-row selfclip-only" hidden>
             <span class="setting-icon"><i data-icon="play"></i></span>

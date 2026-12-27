@@ -162,3 +162,15 @@ kbd {
 }
 /* Marker-Ausschnitt ist quadratisch und klein – vergrößert zeigen. */
 .kc-crop:nth-child(2) .kc-crop-img { width: 120px; image-rendering: pixelated; }
+
+/* PC-Check, Webhook, Katalog */
+.kc-check { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 16px; }
+.kc-check + .kc-check { border-top: 1px solid var(--card-stroke); }
+#kc-panel-detect #kc-review .section-title { margin-top: 16px; }
+.kc-check .kc-event-icon { color: var(--ok); }
+.kc-check.warn .kc-event-icon { color: var(--colorPaletteYellowForeground2); }
+.kc-check.error .kc-event-icon { color: var(--colorPaletteRedForeground1); }
+.kc-webhook { display: flex; align-items: center; gap: 8px; }
+.kc-webhook fluent-text-input { width: 230px; }
+#kc-catalog-filter { width: 260px; }
+.kc-more { display: flex; justify-content: center; padding: 12px 0; }

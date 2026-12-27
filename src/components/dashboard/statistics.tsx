@@ -12,6 +12,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { KillClipStatistics } from '@/components/dashboard/kill-clip-statistics'
 import { PageHeader } from '@/components/layout/page-header'
 import { UnauthorizedContent } from '@/components/layout/unauthorized-content'
 import { PageLoader } from '@/components/ui/loading'
@@ -400,6 +401,8 @@ export default function StatisticsPage() {
           </div>
           <p className="mt-3 text-[11.5px] leading-relaxed text-[#8e8e93]">Ausbildungen zählen nur, wenn sie neu als abgeschlossen markiert wurden.</p>
         </Panel>
+
+        <KillClipStatistics />
 
         <Panel title="Neueste Personalbewegungen" description="Die letzten Ereignisse im gewählten Zeitraum.">
           {data.latestActivity.length > 0 ? (

@@ -1,8 +1,10 @@
 mod api;
 mod auth;
 mod autostart;
+mod check;
 mod clipper;
 mod media;
+mod notice;
 mod settings;
 mod convert;
 mod crash;
@@ -469,10 +471,13 @@ async fn selfclip_install(app: AppHandle, state: State<'_, AppState>) -> Result<
     Ok(state.recorder.status(&app))
 }
 
+/// `reset_quality` hebt eine automatisch gesenkte Qualität wieder auf.
 #[tauri::command]
-fn selfclip_save_config(app: AppHandle, state: State<AppState>, config: recorder::Config) -> Result<SettingsView, String> {
+fn selfclip_save_config(app: AppHandle, state: State<AppState>, mut config: recorder::Config, reset_quality: bool) -> Result<SettingsView, String> {
     let view = {
         let mut settings = state.settings.lock().unwrap();
+        // Die Stufe ändert der Wächter im Hintergrund; das Fenster kennt vielleicht noch die alte.
+        config.level = if reset_quality { 0 } else { settings.self_clip.level };
         settings.self_clip = config;
         settings::save(&app, &settings)?;
         settings_view(&app, &settings)
@@ -552,6 +557,33 @@ async fn killclip_start(app: AppHandle, state: State<'_, AppState>) -> Result<ki
 #[tauri::command]
 fn killclip_stop(app: AppHandle, state: State<AppState>) {
     state.kill_clips.stop(&app);
+}
+
+/// Testet Aufnahme, Ton, Schnitt, Erkennung und Upload; Zwischenstände als Ereignis `pc-check`.
+#[tauri::command]
+async fn pc_check(app: AppHandle) -> Result<Vec<check::Step>, String> {
+    tauri::async_runtime::spawn_blocking(move || check::run(&app)).await.map_err(|e| e.to_string())?
+}
+
+/// Hinweis zur Probe zeigen bzw. abspielen.
+#[tauri::command]
+fn killclip_test_notice(mode: notice::Mode) {
+    notice::show(mode, notice::Kind::Kill);
+}
+
+#[tauri::command]
+fn killclip_review_list(app: AppHandle, state: State<AppState>) -> Vec<killclip::review::Clip> {
+    state.kill_clips.review.list(&app)
+}
+
+#[tauri::command]
+async fn killclip_review_release(app: AppHandle, state: State<'_, AppState>, path: PathBuf, start: Option<f64>, end: Option<f64>) -> Result<(), String> {
+    state.kill_clips.review.release(&app, &path, start.zip(end)).await
+}
+
+#[tauri::command]
+fn killclip_review_discard(app: AppHandle, state: State<AppState>, path: PathBuf) -> Result<(), String> {
+    state.kill_clips.review.discard(&app, &path)
 }
 
 #[tauri::command]
@@ -829,6 +861,11 @@ pub fn run() {
             killclip_start,
             killclip_stop,
             killclip_save_config,
+            pc_check,
+            killclip_test_notice,
+            killclip_review_list,
+            killclip_review_release,
+            killclip_review_discard,
             killclip_calibration,
             killclip_analyze,
             killclip_saved_reference,

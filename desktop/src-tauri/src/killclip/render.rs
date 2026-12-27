@@ -34,14 +34,22 @@ fn select_game_audio(clip: &MediaClip) {
     }
 }
 
-/// Codec der Videospur, wie er in der Datei steht („H.264“, „HEVC“, „AV1“).
-pub fn video_codec(source: &Path) -> Option<String> {
+fn source_profile(source: &Path) -> Option<MediaEncodingProfile> {
     unsafe {
         let _ = RoInitialize(RO_INIT_MULTITHREADED);
     }
     let file = StorageFile::GetFileFromPathAsync(&winrt_path(source)).and_then(|op| op.join()).ok()?;
-    let profile = MediaEncodingProfile::CreateFromFileAsync(&file).and_then(|op| op.join()).ok()?;
-    let subtype = profile.Video().and_then(|video| video.Subtype()).ok()?.to_string();
+    MediaEncodingProfile::CreateFromFileAsync(&file).and_then(|op| op.join()).ok()
+}
+
+pub fn has_audio(source: &Path) -> bool {
+    source_profile(source).is_some_and(|profile| profile.Audio().is_ok())
+}
+
+/// Codec der Videospur, wie er in der Datei steht („H.264“, „HEVC“, „AV1“).
+pub fn video_codec(source: &Path) -> Option<String> {
+    let subtype = source_profile(source)?
+        .Video().and_then(|video| video.Subtype()).ok()?.to_string();
     Some(match subtype.to_ascii_uppercase().as_str() {
         "H264" => "H.264".into(),
         "HEVC" | "H265" => "HEVC".into(),

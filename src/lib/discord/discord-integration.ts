@@ -2645,13 +2645,29 @@ export async function getDiscordGuildCategories() {
 
 // ── Kill-Clips aus der Desktop-App ──────────────────────────────────
 
-/** Der Clips-Channel eines Agents (vom Bot mit Topic `fib-agent-clips:<agentId>` angelegt). */
-export async function findAgentClipChannel(agentId: string) {
+const CLIP_TOPIC = 'fib-agent-clips:'
+
+/** Alle aktiven Clips-Channels (vom Bot mit Topic `fib-agent-clips:<agentId>` angelegt). */
+export async function listAgentClipChannels() {
   const config = await getDiscordConfig()
-  if (!config.guildId || !botToken()) return null
-  const channels = await getAllDiscordGuildChannels(config.guildId) as (DiscordChannel & { topic?: string | null })[]
-  const channel = channels.find(item => item.type === 0 && item.topic === `fib-agent-clips:${agentId}`)
-  return channel ? { id: channel.id, name: channel.name ?? '', guildId: config.guildId } : null
+  const guildId = config.guildId
+  if (!guildId || !botToken()) return []
+  const channels = await getAllDiscordGuildChannels(guildId) as (DiscordChannel & { topic?: string | null })[]
+  return channels.flatMap((channel) => channel.type === 0 && channel.topic?.startsWith(CLIP_TOPIC)
+    ? [{ id: channel.id, name: channel.name ?? '', guildId, agentId: channel.topic.slice(CLIP_TOPIC.length) }]
+    : [])
+}
+
+export async function findAgentClipChannel(agentId: string) {
+  return (await listAgentClipChannels()).find((channel) => channel.agentId === agentId) ?? null
+}
+
+export async function getDiscordBotUserId() {
+  return (await clipDiscordRequest<{ id: string }>('/users/@me')).id
+}
+
+export async function getMainGuildId() {
+  return (await getDiscordConfig()).guildId || null
 }
 
 const MIB = 1024 * 1024
@@ -2670,19 +2686,23 @@ export async function guildUploadLimitBytes() {
   return guild.premium_tier === 3 ? 100 * MIB : guild.premium_tier === 2 ? 50 * MIB : 10 * MIB
 }
 
-/** Postet eine Datei als Bot in einen Channel und liefert den Link zur Nachricht. */
+/**
+ * Postet eine Nachricht mit einer Datei, als Bot in einen Channel oder über einen Webhook.
+ * Läuft an der gemeinsamen Warteschlange vorbei, damit ein großes Video sie nicht aufhält.
+ */
 export async function postDiscordFile(
-  channel: { id: string; guildId: string },
-  content: string,
+  target: { channelId: string } | { webhookUrl: string },
+  payload: Record<string, unknown>,
   file: { data: Uint8Array; name: string; type: string },
   attempt = 0,
-): Promise<string> {
+): Promise<{ id: string; channel_id: string }> {
   const form = new FormData()
-  form.append('payload_json', JSON.stringify({ content, allowed_mentions: { parse: [] } }))
+  form.append('payload_json', JSON.stringify({ ...payload, attachments: [{ id: 0, filename: file.name }] }))
   form.append('files[0]', new Blob([file.data as BlobPart], { type: file.type }), file.name)
-  const res = await fetch(`${API_BASE}/channels/${channel.id}/messages`, {
+  const viaWebhook = 'webhookUrl' in target
+  const res = await fetch(viaWebhook ? `${target.webhookUrl}?wait=true&with_components=true` : `${API_BASE}/channels/${target.channelId}/messages`, {
     method: 'POST',
-    headers: { authorization: `Bot ${botToken()}` },
+    headers: viaWebhook ? {} : { authorization: `Bot ${botToken()}` },
     body: form,
     // Große Videos brauchen länger als normale API-Aufrufe.
     signal: AbortSignal.timeout(180_000),
@@ -2690,7 +2710,7 @@ export async function postDiscordFile(
   if (res.status === 429 && attempt < MAX_RETRIES) {
     const body = await res.json().catch(() => ({ retry_after: 2 })) as { retry_after?: number }
     await wait(Math.min((body.retry_after ?? 2) * 1000, 30000) + 250)
-    return postDiscordFile(channel, content, file, attempt + 1)
+    return postDiscordFile(target, payload, file, attempt + 1)
   }
   if (!res.ok) {
     const text = await res.text().catch(() => '')
@@ -2702,6 +2722,5 @@ export async function postDiscordFile(
     }
     throw new DiscordApiError(res.status, code, text || res.statusText)
   }
-  const message = await res.json() as { id: string }
-  return `https://discord.com/channels/${channel.guildId}/${channel.id}/${message.id}`
+  return res.json() as Promise<{ id: string; channel_id: string }>
 }

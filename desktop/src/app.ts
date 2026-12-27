@@ -8,7 +8,7 @@ import { bodycamQueueLength, initBodycam, refreshBodycamContext } from './pages/
 import { initDuty, showDuty } from './pages/duty'
 import { initSelfClip, renderSelfClip } from './pages/selfclip'
 import { initTweaks, showTweaks } from './pages/tweaks'
-import { initKillClips, showKillClips } from './pages/killclips'
+import { hideKillClips, initKillClips, showKillClips } from './pages/killclips'
 import { initHome } from './pages/home'
 import { loadOverview } from './pages/overview'
 import { hideNews, initNews, refreshNewsBadge, showNews } from './pages/news'
@@ -50,6 +50,7 @@ function go(next: Route) {
   if (next === 'agents') showAgents()
   if (next === 'families') showFamilies()
   if (next === 'killclips') showKillClips()
+  else hideKillClips()
   if (next === 'tweaks') showTweaks()
 }
 

@@ -8,7 +8,7 @@
 #   Secret    DESKTOP_RELEASE_TOKEN         Beliebiger langer Zufallswert; derselbe Wert steht
 #                                           auf dem Server in der .env (DESKTOP_RELEASE_TOKEN=…)
 #
-# Die Version ist 1.0.<Laufnummer>, steigt also bei jedem Lauf automatisch.
+# Die Version ist 2.0.<Laufnummer>, steigt also bei jedem Lauf automatisch.
 
 name: Desktop-App
 
@@ -33,7 +33,7 @@ jobs:
         working-directory: desktop
     env:
       DASHBOARD_URL: ${{ vars.DASHBOARD_URL || secrets.DASHBOARD_URL }}
-      VERSION: 1.0.${{ github.run_number }}
+      VERSION: 2.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v7
         with:

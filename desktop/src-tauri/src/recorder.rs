@@ -40,6 +40,12 @@ const WATCH_INTERVAL: Duration = Duration::from_secs(2);
 const SAVE_WAIT: Duration = Duration::from_secs(8);
 /// ffmpeg trägt hier jedes fertige Stück mit Anfang und Ende ein.
 const PIECE_LIST: &str = "stuecke.csv";
+/// Hier schreibt ffmpeg alle zwei Sekunden, wie viele Bilder es geschafft hat.
+const PROGRESS: &str = "fortschritt.txt";
+const MAX_LEVEL: u32 = 2;
+/// So viele Prüfungen in Folge (je 2 s) muss der PC überlastet sein, bevor die Qualität sinkt.
+/// Ladebildschirme dauern kürzer.
+const OVERLOAD_CHECKS: u32 = 10;
 const MAX_RESTART_DELAY: Duration = Duration::from_secs(60);
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const NORMAL_PRIORITY_CLASS: u32 = 0x0000_0020;
@@ -54,11 +60,15 @@ pub struct Config {
     pub fps: u32,
     /// Spielton (Lautsprecher) mit aufnehmen.
     pub audio: bool,
+    /// Qualität selbst senken, wenn der PC nicht mitkommt.
+    pub auto_quality: bool,
+    /// So oft wurde sie schon gesenkt (0 = wie eingestellt).
+    pub level: u32,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { buffer_seconds: 120, bitrate_mbps: 15, fps: 60, audio: true }
+        Self { buffer_seconds: 120, bitrate_mbps: 15, fps: 60, audio: true, auto_quality: true, level: 0 }
     }
 }
 
@@ -73,6 +83,8 @@ pub struct Status {
     /// Woher der Ton gerade kommt (FiveM direkt oder Standardgerät).
     pub audio_source: Option<String>,
     pub error: Option<String>,
+    /// Automatisch gesenkte Qualität, z. B. „30 fps · 10 Mbit/s“.
+    pub reduced: Option<String>,
     pub download_bytes: u64,
 }
 
@@ -123,6 +135,8 @@ struct Running {
     ring: usize,
     started: Instant,
     encoder: &'static Encoder,
+    video: Video,
+    level: u32,
     buffer_seconds: u32,
 }
 
@@ -151,7 +165,7 @@ static ENCODERS: [Encoder; 4] = [
     Encoder { codec: "h264_nvenc", label: "NVIDIA (NVENC)", filter: "", args: &["-preset", "p1", "-tune", "ll", "-rc", "cbr", "-bf", "0"], hardware: true },
     Encoder { codec: "h264_amf", label: "AMD (AMF)", filter: "", args: &["-usage", "lowlatency", "-rc", "cbr"], hardware: true },
     Encoder { codec: "h264_qsv", label: "Intel (Quick Sync)", filter: ",hwmap=derive_device=qsv,format=qsv", args: &["-preset", "veryfast"], hardware: true },
-    Encoder { codec: "libx264", label: "Prozessor (langsam)", filter: ",hwdownload,format=bgra,scale=-2:720:flags=fast_bilinear,format=yuv420p", args: &["-preset", "ultrafast", "-tune", "zerolatency"], hardware: false },
+    Encoder { codec: "libx264", label: "Prozessor (langsam)", filter: ",hwdownload,format=bgra,scale=-2:{height}:flags=fast_bilinear,format=yuv420p", args: &["-preset", "ultrafast", "-tune", "zerolatency"], hardware: false },
 ];
 
 pub fn ffmpeg_path(app: &AppHandle) -> Option<PathBuf> {
@@ -173,7 +187,7 @@ fn detect_encoder(ffmpeg: &Path) -> Option<&'static Encoder> {
     ENCODERS.iter().find(|encoder| {
         let child = command(ffmpeg)
             .args(["-hide_banner", "-loglevel", "error", "-filter_complex"])
-            .arg(format!("ddagrab=output_idx=0:framerate=30:draw_mouse=0{}", encoder.filter))
+            .arg(format!("ddagrab=output_idx=0:framerate=30:draw_mouse=0{}", encoder.filter.replace("{height}", "720")))
             .args(["-frames:v", "3", "-c:v", encoder.codec])
             .args(encoder.args)
             .args(["-f", "null", "-"])
@@ -587,10 +601,75 @@ fn choose_pieces(pieces: &[Piece], from: f64, ring: usize) -> &[Piece] {
     &kept[kept.iter().take_while(|piece| piece.end <= from).count()..]
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Video {
+    fps: u32,
+    bitrate_mbps: u32,
+    /// Nur ohne Hardware-Encoder: Der nimmt sonst die volle Bildschirmgröße auf.
+    height: u32,
+}
+
 /// Ohne Hardware-Encoder rechnet die CPU mit, die das Spiel braucht: höchstens 30 fps.
-fn video_settings(config: &Config, hardware: bool) -> (u32, u32) {
-    let (fps, bitrate) = (config.fps.clamp(24, 60), config.bitrate_mbps.clamp(4, 50));
-    if hardware { (fps, bitrate) } else { (fps.min(30), bitrate.min(6)) }
+/// Jede Stufe von `level` macht weniger Arbeit; am meisten bringen weniger Bilder.
+fn video_settings(config: &Config, hardware: bool) -> Video {
+    let (max_fps, max_bitrate, height) = match (hardware, config.level.min(MAX_LEVEL)) {
+        (true, 0) => (60, 50, 0),
+        (true, 1) => (30, 10, 0),
+        (true, _) => (20, 6, 0),
+        (false, 0) => (30, 6, 720),
+        (false, 1) => (20, 4, 720),
+        (false, _) => (15, 3, 540),
+    };
+    Video { fps: config.fps.clamp(24, 60).min(max_fps), bitrate_mbps: config.bitrate_mbps.clamp(4, 50).min(max_bitrate), height }
+}
+
+/// Bilder insgesamt und davon nur wiederholte, weil kein neues rechtzeitig fertig war.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Frames {
+    total: u64,
+    repeated: u64,
+}
+
+fn parse_progress(text: &str) -> Option<Frames> {
+    // Nur vollständige Blöcke; der letzte wird vielleicht gerade geschrieben.
+    let complete = &text[..text.rfind("progress=")?];
+    let last = |key: &str| complete.lines().rev().find_map(|line| line.trim().strip_prefix(key)?.trim().parse().ok());
+    Some(Frames { total: last("frame=")?, repeated: last("dup_frames=")? })
+}
+
+/// Liest nur das Ende: Die Datei wächst, solange die Aufnahme läuft.
+fn read_progress(dir: &Path) -> Option<Frames> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(dir.join(PROGRESS)).ok()?;
+    let length = file.metadata().ok()?.len();
+    file.seek(SeekFrom::Start(length.saturating_sub(2048))).ok()?;
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes).ok()?;
+    parse_progress(&String::from_utf8_lossy(&bytes))
+}
+
+/// Zählt, wie lange der PC am Stück nicht mitkommt.
+#[derive(Default)]
+struct Load {
+    last: Option<Frames>,
+    checks: u32,
+}
+
+impl Load {
+    /// `lag`: So viele Sekunden hängt das letzte fertige Stück hinter der Uhr. Bis zu
+    /// `SEGMENT_SECONDS` sind normal. `true`, sobald die Qualität sinken sollte.
+    fn update(&mut self, lag: Option<f64>, frames: Option<Frames>) -> bool {
+        let repeated = match (self.last, frames) {
+            (Some(before), Some(now)) if now.total > before.total => {
+                now.repeated.saturating_sub(before.repeated) as f64 / (now.total - before.total) as f64
+            }
+            _ => 0.0,
+        };
+        self.last = frames.or(self.last);
+        let overloaded = lag.is_some_and(|lag| lag > 8.0) || repeated > 0.25;
+        self.checks = if overloaded { self.checks + 1 } else { 0 };
+        self.checks >= OVERLOAD_CHECKS
+    }
 }
 
 fn is_stalled(running_for: Duration, last_finished: Option<Duration>) -> bool {
@@ -635,8 +714,35 @@ impl Recorder {
             buffered_seconds: guard.as_ref().map(|r| (r.started.elapsed().as_secs() as u32).min(r.buffer_seconds)).unwrap_or(0),
             audio_source: guard.as_ref().map(|r| r.audio_source.lock().unwrap().clone()),
             error: self.error.lock().unwrap().clone(),
+            reduced: guard.as_ref().filter(|r| r.level > 0).map(|r| format!("{} fps · {} Mbit/s", r.video.fps, r.video.bitrate_mbps)),
             download_bytes: FFMPEG_DOWNLOAD_BYTES,
         }
+    }
+
+    /// Nimmt die Grafikkarte auf (und nicht der Prozessor)?
+    pub fn uses_hardware(&self) -> bool {
+        self.running.lock().unwrap().as_ref().is_some_and(|running| running.encoder.hardware)
+    }
+
+    /// Wie weit das letzte fertige Stück hinter der Uhr liegt, in Sekunden.
+    fn lag(&self, dir: &Path) -> Option<f64> {
+        let epoch = (*self.running.lock().unwrap().as_ref()?.epoch.lock().unwrap())?;
+        let end = parse_pieces(&std::fs::read_to_string(dir.join(PIECE_LIST)).ok()?).last()?.end;
+        Some(epoch.elapsed().ok()?.as_secs_f64() - end)
+    }
+
+    /// Senkt die Qualität um eine Stufe und merkt sich das für den nächsten Start.
+    fn reduce_quality(&self, app: &AppHandle, mut config: Config) {
+        config.level += 1;
+        *self.wanted.lock().unwrap() = Some(config.clone());
+        {
+            let state = app.state::<crate::AppState>();
+            let mut settings = state.settings.lock().unwrap();
+            settings.self_clip.level = config.level;
+            let _ = crate::settings::save(app, &settings);
+        }
+        let _ = self.restart(app, &config);
+        let _ = app.emit("selfclip-status", self.status(app));
     }
 
     /// Der Encoder, mit dem gerade aufgenommen wird, z. B. „NVIDIA (NVENC)“.
@@ -681,6 +787,8 @@ impl Recorder {
     pub fn watch(&self, app: &AppHandle) {
         let mut delay = WATCH_INTERVAL;
         let mut last_restart: Option<Instant> = None;
+        let mut load = Load::default();
+        let mut reported = false;
         loop {
             thread::sleep(WATCH_INTERVAL);
             if last_restart.is_some_and(|at| at.elapsed() < delay) {
@@ -694,8 +802,27 @@ impl Recorder {
             if running_for.is_some_and(|time| !is_stalled(time, finished)) {
                 if running_for.is_some_and(|time| time >= MAX_RESTART_DELAY) {
                     delay = WATCH_INTERVAL;
+                    reported = false;
+                }
+                let settled = running_for.is_some_and(|time| time >= Duration::from_secs(20));
+                if !settled || !config.auto_quality || config.level >= MAX_LEVEL {
+                    load = Load::default();
+                    continue;
+                }
+                let Ok(dir) = segments_dir(app) else { continue };
+                // Der Neustart leert den Puffer: erst, wenn kein Kill mehr darin wartet.
+                if load.update(self.lag(&dir), read_progress(&dir)) && !app.state::<crate::AppState>().kill_clips.needs_buffer() {
+                    load = Load::default();
+                    self.reduce_quality(app, config);
                 }
                 continue;
+            }
+            load = Load::default();
+            let kill_clips = &app.state::<crate::AppState>().kill_clips;
+            if kill_clips.status().running && !reported {
+                reported = true;
+                let mode = app.state::<crate::AppState>().settings.lock().unwrap().kill_clip.notice;
+                crate::notice::show(mode, crate::notice::Kind::Stopped);
             }
             // Gesperrter Bildschirm o. Ä.: immer seltener versuchen.
             delay = (delay * 2).min(MAX_RESTART_DELAY);
@@ -724,7 +851,9 @@ impl Recorder {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
 
-        let (fps, bitrate) = video_settings(config, encoder.hardware);
+        let video = video_settings(config, encoder.hardware);
+        let Video { fps, bitrate_mbps: bitrate, height } = video;
+        let filter = encoder.filter.replace("{height}", &height.to_string());
         let buffer = config.buffer_seconds.clamp(15, 600);
         // Reserve, damit beim Warten und Zusammenfügen nichts Benötigtes überschrieben wird.
         let wrap = buffer / SEGMENT_SECONDS + 10;
@@ -752,8 +881,10 @@ impl Recorder {
         let priority = if encoder.hardware { NORMAL_PRIORITY_CLASS } else { BELOW_NORMAL_PRIORITY_CLASS };
         let mut child = command(&ffmpeg)
             .creation_flags(CREATE_NO_WINDOW | priority)
-            .args(["-hide_banner", "-loglevel", "error", "-nostats", "-filter_complex"])
-            .arg(format!("ddagrab=output_idx=0:framerate={fps}:draw_mouse=0{}[v]", encoder.filter))
+            .args(["-hide_banner", "-loglevel", "error", "-nostats", "-stats_period", "2", "-progress"])
+            .arg(dir.join(PROGRESS))
+            .arg("-filter_complex")
+            .arg(format!("ddagrab=output_idx=0:framerate={fps}:draw_mouse=0{filter}[v]"))
             .args(["-thread_queue_size", "1024", "-f", if format.float { "f32le" } else { "s16le" }])
             .args(["-ar", &format.rate.to_string(), "-ac", &format.channels.to_string(), "-i", "pipe:0"])
             .args(["-map", "[v]", "-map", "0:a", "-c:v", encoder.codec])
@@ -774,7 +905,7 @@ impl Recorder {
         let stdin = child.stdin.take().ok_or("Keine Verbindung zu ffmpeg")?;
         let _ = stdin_tx.send(stdin);
 
-        *self.running.lock().unwrap() = Some(Running { child, _job: job, audio_stop: stop, audio_source, epoch, ring: wrap as usize, started: Instant::now(), encoder, buffer_seconds: buffer });
+        *self.running.lock().unwrap() = Some(Running { child, _job: job, audio_stop: stop, audio_source, epoch, ring: wrap as usize, started: Instant::now(), encoder, video, level: config.level, buffer_seconds: buffer });
         Ok(())
     }
 
@@ -844,6 +975,17 @@ fn last_log_line(app: &AppHandle) -> String {
         .and_then(|dir| std::fs::read_to_string(dir.join("ffmpeg.log")).ok())
         .and_then(|log| log.lines().rev().find(|l| !l.trim().is_empty()).map(str::to_string))
         .unwrap_or_default()
+}
+
+/// Ausgabe von ffmpegs `volumedetect` für die letzten 20 Sekunden eines Clips.
+pub fn measure_volume(ffmpeg: &Path, clip: &Path) -> Option<String> {
+    let output = command(ffmpeg)
+        .args(["-hide_banner", "-nostats", "-sseof", "-20", "-i"])
+        .arg(clip)
+        .args(["-vn", "-af", "volumedetect", "-f", "null", "-"])
+        .output()
+        .ok()?;
+    Some(String::from_utf8_lossy(&output.stderr).into_owned())
 }
 
 /// Lädt ffmpeg (fest eingestellte Version, per SHA-256 geprüft) einmalig herunter.
@@ -976,8 +1118,41 @@ mod tests {
     #[test]
     fn software_encoding_is_lighter() {
         let config = Config::default();
-        assert_eq!(video_settings(&config, true), (60, 15));
-        assert_eq!(video_settings(&config, false), (30, 6));
+        assert_eq!(video_settings(&config, true), Video { fps: 60, bitrate_mbps: 15, height: 0 });
+        assert_eq!(video_settings(&config, false), Video { fps: 30, bitrate_mbps: 6, height: 720 });
+    }
+
+    #[test]
+    fn every_level_means_less_work() {
+        for hardware in [true, false] {
+            let steps: Vec<Video> = (0..=MAX_LEVEL).map(|level| video_settings(&Config { level, ..Config::default() }, hardware)).collect();
+            assert!(steps.windows(2).all(|w| w[1].fps < w[0].fps && w[1].bitrate_mbps < w[0].bitrate_mbps), "{steps:?}");
+        }
+        // Wer schon wenig eingestellt hat, bekommt nie mehr.
+        let low = Config { fps: 30, bitrate_mbps: 5, level: 1, ..Config::default() };
+        assert_eq!(video_settings(&low, true), Video { fps: 30, bitrate_mbps: 5, height: 0 });
+    }
+
+    #[test]
+    fn progress_ignores_the_block_being_written() {
+        let text = "frame=100\nfps=30\ndup_frames=4\ndrop_frames=0\nprogress=continue\nframe=160\ndup_frames=9\nprogress=continue\nframe=220\ndup_fra";
+        assert_eq!(parse_progress(text), Some(Frames { total: 160, repeated: 9 }));
+        assert_eq!(parse_progress("frame=1\n"), None);
+    }
+
+    #[test]
+    fn only_lasting_overload_lowers_quality() {
+        let frames = |i: u64, repeated: u64| Some(Frames { total: i * 120, repeated: i * repeated });
+        let mut load = Load::default();
+        assert!((0..100).all(|i| !load.update(Some(2.5), frames(i, 3))), "läuft rund");
+        // Ladebildschirm: kurz überlastet, danach wieder gut.
+        assert!((100..108).all(|_| !load.update(Some(12.0), None)));
+        assert!(!load.update(Some(2.0), None));
+        assert_eq!(load.checks, 0);
+        let mut slow = Load::default();
+        assert_eq!((0..50).position(|_| slow.update(Some(15.0), None)), Some(OVERLOAD_CHECKS as usize - 1));
+        let mut repeating = Load::default();
+        assert_eq!((0..50).position(|i| repeating.update(Some(2.0), frames(i, 60))), Some(OVERLOAD_CHECKS as usize));
     }
 
     #[test]

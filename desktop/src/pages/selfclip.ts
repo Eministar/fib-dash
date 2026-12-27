@@ -7,7 +7,7 @@ import { toast } from '../ui/toast'
 
 // FIB Self-Clip im Einstellungsdialog: Einrichtung (ffmpeg laden), Status, Qualität.
 
-const DEFAULT_CONFIG: SelfClipConfig = { bufferSeconds: 120, bitrateMbps: 15, fps: 60, audio: true }
+const DEFAULT_CONFIG: SelfClipConfig = { bufferSeconds: 120, bitrateMbps: 15, fps: 60, audio: true, autoQuality: true, level: 0 }
 
 let status: SelfClipStatus | null = null
 let installing = false
@@ -30,6 +30,7 @@ function renderStatus() {
   const install = $('s-selfclip-install')
   const restart = $('s-selfclip-restart')
   install.hidden = installing || !status || status.installed
+  $('s-selfclip-full').hidden = installing || !status?.reduced
   restart.hidden = installing || !status?.installed || (status.running && !status.error)
   $('s-selfclip-progress').hidden = !installing
   if (installing) return
@@ -41,7 +42,7 @@ function renderStatus() {
   } else if (status.running) {
     const c = config()
     const sound = c.audio ? ` · Ton: ${status.audioSource ?? '–'}` : ''
-    text.textContent = `Nimmt im Hintergrund auf · ${status.encoder ?? 'Grafikkarte'} · ${c.fps} fps · ${minutes(status.bufferedSeconds)} von ${minutes(c.bufferSeconds)} im Puffer${sound}`
+    text.textContent = `Nimmt im Hintergrund auf · ${status.encoder ?? 'Grafikkarte'} · ${status.reduced ? `${status.reduced} (automatisch gesenkt)` : `${c.fps} fps`} · ${minutes(status.bufferedSeconds)} von ${minutes(c.bufferSeconds)} im Puffer${sound}`
   } else {
     text.textContent = status.error ?? 'Aufnahme ist gestoppt.'
   }
@@ -66,6 +67,7 @@ export function renderSelfClip() {
   selectValue($<DropdownElement>('s-selfclip-buffer'), String(c.bufferSeconds))
   selectValue($<DropdownElement>('s-selfclip-quality'), `${c.bitrateMbps}:${c.fps}`)
   ;($('s-selfclip-audio') as HTMLElement & { checked: boolean }).checked = c.audio
+  ;($('s-selfclip-auto') as HTMLElement & { checked: boolean }).checked = c.autoQuality
   window.clearInterval(timer)
   if (show) {
     void refresh()
@@ -76,9 +78,9 @@ export function renderSelfClip() {
   }
 }
 
-async function save(patch: Partial<SelfClipConfig>) {
+async function save(patch: Partial<SelfClipConfig>, resetQuality = false) {
   try {
-    state.settings = await backend.selfClipSaveConfig({ ...config(), ...patch })
+    state.settings = await backend.selfClipSaveConfig({ ...config(), ...patch }, resetQuality)
     renderSelfClip()
   } catch (error) {
     toast(errorText(error), 'error')
@@ -114,11 +116,18 @@ export function initSelfClip() {
   $('s-selfclip-quality').addEventListener('change', () => {
     const [bitrate, fps] = String(($('s-selfclip-quality') as DropdownElement).value ?? '').split(':').map(Number)
     const c = config()
-    if (bitrate && fps && (bitrate !== c.bitrateMbps || fps !== c.fps)) void save({ bitrateMbps: bitrate, fps })
+    if (bitrate && fps && (bitrate !== c.bitrateMbps || fps !== c.fps)) void save({ bitrateMbps: bitrate, fps }, true)
   })
   $('s-selfclip-audio').addEventListener('change', () =>
     void save({ audio: ($('s-selfclip-audio') as HTMLElement & { checked: boolean }).checked }),
   )
+
+  $('s-selfclip-auto').addEventListener('change', () => {
+    const autoQuality = ($('s-selfclip-auto') as HTMLElement & { checked: boolean }).checked
+    // Wer die Automatik abschaltet, will genau die gewählte Qualität.
+    void save({ autoQuality }, !autoQuality)
+  })
+  $('s-selfclip-full').addEventListener('click', () => void save({}, true))
 
   void listen<{ received: number; total: number }>('selfclip-install', (event) => {
     const { received, total } = event.payload

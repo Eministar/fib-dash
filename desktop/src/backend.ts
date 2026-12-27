@@ -27,6 +27,8 @@ export interface SelfClipConfig {
   bitrateMbps: number
   fps: number
   audio: boolean
+  autoQuality: boolean
+  level: number
 }
 
 export interface SelfClipStatus {
@@ -36,6 +38,8 @@ export interface SelfClipStatus {
   bufferedSeconds: number
   audioSource: string | null
   error: string | null
+  /** Automatisch gesenkte Qualität, z. B. „30 fps · 10 Mbit/s“. */
+  reduced: string | null
   downloadBytes: number
 }
 
@@ -57,13 +61,46 @@ export interface KillClipConfig {
   postSeconds: number
   replaySeconds: number
   deleteSource: boolean
+  recordDeaths: boolean
+  review: boolean
+  notice: NoticeMode
+}
+
+export type NoticeMode = 'off' | 'sound' | 'overlay' | 'both'
+
+/** Fertiger Clip, der auf die Freigabe wartet. */
+export interface PendingClip {
+  path: string
+  startedAt: string
+  kills: number
+  deaths: number
+  victims: string[]
+  killers: string[]
+  part: number
+  parts: number
+}
+
+export interface PcCheckStep {
+  id: string
+  title: string
+  state: 'ok' | 'warn' | 'error'
+  text: string
+}
+
+/** Wohin die Clips gehen: eigener Clips-Kanal oder eigener Webhook. */
+export interface KillClipTarget {
+  channel: { name: string } | null
+  webhook: boolean
+  limitBytes: number
+  reason: string | null
 }
 
 export interface KillClipStatus {
   running: boolean
   phase: '' | 'idle' | 'watching' | 'saving' | 'rendering' | 'uploading'
   pendingKills: number
-  target: { channel: { name: string } | null; limitBytes: number; reason: string | null } | null
+  pendingDeaths: number
+  target: KillClipTarget | null
   lastFeed: string
   error: string | null
 }
@@ -322,7 +359,8 @@ export const backend = {
   openDashboard: (path?: string) => invoke<void>('open_dashboard', { path: path ?? null }),
   selfClipStatus: () => invoke<SelfClipStatus>('selfclip_status'),
   selfClipInstall: () => invoke<SelfClipStatus>('selfclip_install'),
-  selfClipSaveConfig: (config: SelfClipConfig) => invoke<SettingsView>('selfclip_save_config', { config }),
+  selfClipSaveConfig: (config: SelfClipConfig, resetQuality = false) =>
+    invoke<SettingsView>('selfclip_save_config', { config, resetQuality }),
   selfClipRestart: () => invoke<void>('selfclip_restart'),
   tweaksStatus: () => invoke<WasdStatus>('get_wasd_tweak_status'),
   tweaksDetails: () => invoke<WasdDetails>('get_wasd_tweak_details'),
@@ -344,6 +382,11 @@ export const backend = {
   killClipStart: () => invoke<KillClipStatus>('killclip_start'),
   killClipStop: () => invoke<void>('killclip_stop'),
   killClipSaveConfig: (config: KillClipConfig) => invoke<SettingsView>('killclip_save_config', { config }),
+  killClipTestNotice: (mode: NoticeMode) => invoke<void>('killclip_test_notice', { mode }),
+  killClipReviewList: () => invoke<PendingClip[]>('killclip_review_list'),
+  killClipReviewRelease: (path: string, start: number | null, end: number | null) => invoke<void>('killclip_review_release', { path, start, end }),
+  killClipReviewDiscard: (path: string) => invoke<void>('killclip_review_discard', { path }),
+  pcCheck: () => invoke<PcCheckStep[]>('pc_check'),
   killClipCalibration: (active: boolean) => invoke<string>('killclip_calibration', { active }),
   killClipAnalyze: (path: string, at: number) => invoke<KillClipReference>('killclip_analyze', { path, at }),
   killClipReveal: (path?: string) => invoke<void>('killclip_reveal', { path: path ?? null }),

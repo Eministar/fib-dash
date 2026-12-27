@@ -13,6 +13,7 @@ mod pixels;
 pub mod plan;
 pub mod render;
 pub mod reference;
+pub mod review;
 pub mod screen;
 
 use std::{
@@ -29,7 +30,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::{api, clipper, media, AppState};
+use crate::{api, clipper, media, notice, AppState};
 use detect::{FeedEvent, HitmarkerTracker, KillfeedTracker};
 use screen::{Image, Region};
 
@@ -52,6 +53,12 @@ pub struct Config {
     pub replay_seconds: u32,
     /// Nach dem Schneiden die lange Originalaufnahme löschen.
     pub delete_source: bool,
+    /// Auch den eigenen Tod aufnehmen.
+    pub record_deaths: bool,
+    /// Fertige Clips erst zeigen, statt sie sofort hochzuladen.
+    pub review: bool,
+    /// Hinweis im Spiel bei Kill, gespeichertem Clip und angehaltener Aufnahme.
+    pub notice: notice::Mode,
 }
 
 impl Default for Config {
@@ -67,6 +74,9 @@ impl Default for Config {
             post_seconds: 3.0,
             replay_seconds: 60,
             delete_source: true,
+            record_deaths: false,
+            review: false,
+            notice: notice::Mode::Sound,
         }
     }
 }
@@ -75,6 +85,9 @@ impl Default for Config {
 #[serde(rename_all = "camelCase")]
 pub struct Target {
     pub channel: Option<ChannelInfo>,
+    /// `channel` ist ein eigener Webhook, kein Clips-Kanal.
+    #[serde(default)]
+    pub webhook: bool,
     pub limit_bytes: u64,
     pub reason: Option<String>,
 }
@@ -91,6 +104,7 @@ pub struct Status {
     /// "idle" | "watching" | "saving" | "rendering" | "uploading"
     pub phase: String,
     pub pending_kills: usize,
+    pub pending_deaths: usize,
     pub target: Option<Target>,
     /// Was die Texterkennung zuletzt im Kill-Feed gelesen hat (zum Einstellen).
     pub last_feed: String,
@@ -108,11 +122,13 @@ struct Event {
     at: u64,
 }
 
-/// Ein erkannter Kill; der Name kommt aus dem Kill-Feed (beim Marker allein unbekannt).
+/// Ein erkannter Kill oder eigener Tod; der Name des anderen kommt aus dem Kill-Feed
+/// (beim Marker allein unbekannt).
 #[derive(Clone, Debug)]
 struct Kill {
     at: SystemTime,
-    victim: Option<String>,
+    name: Option<String>,
+    death: bool,
 }
 
 struct Session {
@@ -123,6 +139,7 @@ struct Session {
 pub struct KillClips {
     watcher: Arc<lifecycle::WatchControl>,
     status: Arc<Mutex<Status>>,
+    pub review: review::Queue,
 }
 
 fn millis(time: SystemTime) -> u64 {
@@ -184,9 +201,25 @@ pub fn output_dir(app: &AppHandle) -> PathBuf {
     crate::videos_dir(app).join("FIB Kill-Clips")
 }
 
+/// Fragt das Dashboard, wohin die Clips gehen und wie groß sie sein dürfen.
+pub async fn fetch_target(client: &reqwest::Client) -> Result<Target, String> {
+    serde_json::from_value(api::call(client, "GET", "/api/desktop/kill-clips", None).await?)
+        .map_err(|_| "Unerwartete Antwort vom Dashboard".to_string())
+}
+
 impl KillClips {
     pub fn status(&self) -> Status {
         self.status.lock().unwrap().clone()
+    }
+
+    pub fn is_watching(&self) -> bool {
+        self.watcher.is_active()
+    }
+
+    /// Eine Serie wartet noch auf ihren Clip: Der Aufnahmepuffer darf jetzt nicht geleert werden.
+    pub fn needs_buffer(&self) -> bool {
+        let status = self.status.lock().unwrap();
+        status.pending_kills + status.pending_deaths > 0 || status.phase == "saving"
     }
 
     pub fn stop(&self, app: &AppHandle) {
@@ -215,8 +248,7 @@ impl KillClips {
             return Err("FIB Self-Clip nimmt gerade nicht auf – bitte in den Einstellungen prüfen.".into());
         }
 
-        let target: Target = serde_json::from_value(api::call(&state.client, "GET", "/api/desktop/kill-clips", None).await?)
-            .map_err(|_| "Unerwartete Antwort vom Dashboard".to_string())?;
+        let target = fetch_target(&state.client).await?;
 
         // Bildschirm und Texterkennung vorab prüfen, damit Fehler sofort sichtbar sind.
         if has_feed {
@@ -403,8 +435,9 @@ fn watch(
                     let mask = detect::marker_mask(&image.bgra);
                     let score = detect::marker_score(&mask, image.width as usize, image.height as usize);
                     if let Some(at) = marker.update(score, now) {
-                        new_kills.push(Kill { at: sampled_at - Duration::from_secs_f64(now - at), victim: None });
+                        new_kills.push(Kill { at: sampled_at - Duration::from_secs_f64(now - at), name: None, death: false });
                         emit_event(&app, "kill", "Kill erkannt (Kill-Marker)", None, None);
+                        notice::show(config.notice, notice::Kind::Kill);
                     }
                 }
                 if let (Some(i), Some(ocr)) = (feed_index, &mut ocr) {
@@ -415,16 +448,22 @@ fn watch(
                         last_ocr = now;
                         if let Ok(lines) = ocr.read(&images[i]) {
                             last_feed = gray;
+                            // Datiert auf das erste Lesen der Meldung, nicht auf die Bestätigung.
+                            let seen_at = |first_seen: f64| sampled_at - Duration::from_secs_f64((now - first_seen).max(0.0));
                             for (event, first_seen) in feed.update_timed(&lines, now) {
                                 match event {
                                     FeedEvent::Kill(victim) => {
-                                        // Datiert auf das erste Lesen der Meldung, nicht auf die Bestätigung.
-                                        let at = sampled_at - Duration::from_secs_f64((now - first_seen).max(0.0));
-                                        new_kills.push(Kill { at, victim: Some(victim.clone()) });
+                                        new_kills.push(Kill { at: seen_at(first_seen), name: Some(victim.clone()), death: false });
                                         emit_event(&app, "kill", format!("Kill: {victim}"), None, None);
+                                        notice::show(config.notice, notice::Kind::Kill);
                                     }
-                                    // Eigener Tod: nur anzeigen, kein Clip.
-                                    FeedEvent::Death(killer) => emit_event(&app, "death", format!("Getötet von {killer}"), None, None),
+                                    FeedEvent::Death(killer) => {
+                                        emit_event(&app, "death", format!("Getötet von {killer}"), None, None);
+                                        if config.record_deaths {
+                                            new_kills.push(Kill { at: seen_at(first_seen), name: Some(killer), death: true });
+                                            notice::show(config.notice, notice::Kind::Death);
+                                        }
+                                    }
                                 }
                             }
                             let text = lines.iter().map(|l| l.text()).collect::<Vec<_>>().join(" | ");
@@ -447,9 +486,10 @@ fn watch(
 
         if !new_kills.is_empty() {
             session.extend(new_kills);
-            let pending = session.len();
+            let deaths = session.iter().filter(|kill| kill.death).count();
+            let kills = session.len() - deaths;
             update_status(&app, &status, |s| {
-                s.pending_kills = pending;
+                (s.pending_kills, s.pending_deaths) = (kills, deaths);
                 s.error = None;
             });
         }
@@ -461,7 +501,7 @@ fn watch(
             let buffer_full = since_first + pre + 10.0 >= replay;
             if since_last >= post + 0.5 && (since_last >= merge || buffer_full) {
                 flush(&mut session);
-                update_status(&app, &status, |s| s.pending_kills = 0);
+                update_status(&app, &status, |s| (s.pending_kills, s.pending_deaths) = (0, 0));
             }
         }
 
@@ -551,13 +591,14 @@ fn recording_info(app: &AppHandle, source: &std::path::Path) -> serde_json::Valu
     info
 }
 
-fn process(app: &AppHandle, target: &Target, status: &Arc<Mutex<Status>>, session: &Session) -> Result<(), String> {
+fn process(app: &AppHandle, started_with: &Target, status: &Arc<Mutex<Status>>, session: &Session) -> Result<(), String> {
     let config = app.state::<AppState>().settings.lock().unwrap().kill_clip.clone();
     update_status(app, status, |s| s.phase = "saving".into());
     // Vom ersten Kill bis jetzt, plus Vorlauf und zwei Puffer-Stücke Reserve.
     let since_first = session.kills.first().and_then(|k| k.at.elapsed().ok()).map_or(0.0, |d| d.as_secs_f64());
     let needed = (since_first + config.pre_seconds as f64 + 6.0).ceil() as u32;
     let (source, saved_at) = save_replay(app, Some(needed))?;
+    notice::show(config.notice, notice::Kind::Saved);
     let clip_len = media::duration_seconds(&source).ok_or("Länge der Aufnahme nicht lesbar")?;
     remember_replay_length(app, clip_len);
     let recording = recording_info(app, &source);
@@ -568,6 +609,10 @@ fn process(app: &AppHandle, target: &Target, status: &Arc<Mutex<Status>>, sessio
         .iter()
         .map(|kill| clip_len - saved_at.duration_since(kill.at).map(|d| d.as_secs_f64()).unwrap_or(0.0))
         .collect();
+    // Das Ziel kann seit dem Start gewechselt haben (eigener Webhook, anderes Größenlimit).
+    let client = app.state::<AppState>().client.clone();
+    let target = tauri::async_runtime::block_on(fetch_target(&client)).unwrap_or_else(|_| started_with.clone());
+    update_status(app, status, |s| s.target = Some(target.clone()));
     let limit = if target.channel.is_some() && target.limit_bytes > 0 { target.limit_bytes } else { 50 * 1024 * 1024 };
     let outputs = plan::plan(&kills, clip_len, config.pre_seconds as f64, config.post_seconds as f64, limit);
     if outputs.is_empty() {
@@ -578,10 +623,12 @@ fn process(app: &AppHandle, target: &Target, status: &Arc<Mutex<Status>>, sessio
     let first = session.kills.first().unwrap().at;
     let last = session.kills.last().unwrap().at;
     let stamp = chrono::DateTime::<chrono::Local>::from(first).format("%Y-%m-%d %H-%M-%S").to_string();
+    let label = if session.kills.iter().all(|kill| kill.death) { "Tod-Clip" } else { "Kill-Clip" };
+    let utc = |time| chrono::DateTime::<chrono::Utc>::from(time).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let parts = outputs.len();
     let mut rendered = Vec::new();
     for (index, output) in outputs.iter().enumerate() {
-        let name = if parts > 1 { format!("Kill-Clip {stamp} Teil {}.mp4", index + 1) } else { format!("Kill-Clip {stamp}.mp4") };
+        let name = if parts > 1 { format!("{label} {stamp} Teil {}.mp4", index + 1) } else { format!("{label} {stamp}.mp4") };
         let mut output = output.clone();
         // Der Encoder trifft die Bitrate nicht exakt – zu groß geratene Dateien mit weniger Bitrate wiederholen.
         let path = loop {
@@ -596,56 +643,45 @@ fn process(app: &AppHandle, target: &Target, status: &Arc<Mutex<Status>>, sessio
                 return Err("Das Video passt auch bei niedriger Qualität nicht unter das Discord-Limit.".into());
             }
         };
-        emit_event(app, "rendered", format!("{} gespeichert ({} Kills)", name, output.kills), None, Some(path.display().to_string()));
-        // Namen der Kills, die in diesem Video zu sehen sind.
-        let victims: Vec<String> = session
+        // Kills und Tode, die in diesem Video zu sehen sind.
+        let shown: Vec<&Kill> = session
             .kills
             .iter()
             .zip(&kills)
             .filter(|(_, at)| output.ranges.iter().any(|(a, b)| **at >= *a && **at <= *b))
-            .filter_map(|(kill, _)| kill.victim.clone())
+            .map(|(kill, _)| kill)
             .collect();
-        rendered.push((path, output.kills, victims));
+        let names = |death| shown.iter().filter(|kill| kill.death == death).filter_map(|kill| kill.name.clone()).collect::<Vec<_>>();
+        let deaths = shown.iter().filter(|kill| kill.death).count();
+        let clip = review::Clip {
+            path: path.clone(),
+            started_at: utc(first),
+            ended_at: utc(last),
+            kills: shown.len() - deaths,
+            deaths,
+            victims: names(false),
+            killers: names(true),
+            part: index + 1,
+            parts,
+            recording: recording.clone(),
+        };
+        emit_event(app, "rendered", format!("{name} gespeichert ({})", clip.summary()), None, Some(path.display().to_string()));
+        rendered.push(clip);
     }
 
     if config.delete_source {
         let _ = std::fs::remove_file(&source);
     }
 
+    if config.review {
+        return app.state::<AppState>().kill_clips.review.add(app, rendered);
+    }
     if target.channel.is_none() {
         return Err(target.reason.clone().unwrap_or_else(|| "Kein Clips-Channel – Videos nur lokal gespeichert.".into()));
     }
     update_status(app, status, |s| s.phase = "uploading".into());
-    let client = app.state::<AppState>().client.clone();
-    let started_at = chrono::DateTime::<chrono::Utc>::from(first).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-    let ended_at = chrono::DateTime::<chrono::Utc>::from(last).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-    for (index, (path, kills, victims)) in rendered.iter().enumerate() {
-        let link = tauri::async_runtime::block_on(async {
-            // Wackelige Verbindung: später weiterladen, schon übertragene Teile bleiben erhalten.
-            let mut waits = [5, 20, 60].into_iter();
-            let upload_id = loop {
-                match api::upload_file(&client, path, Arc::default(), |_| {}).await {
-                    Ok(id) => break id,
-                    Err(error) => match waits.next().filter(|_| error != api::UNAUTHORIZED) {
-                        Some(seconds) => tokio::time::sleep(Duration::from_secs(seconds)).await,
-                        None => return Err(error),
-                    },
-                }
-            };
-            let body = json!({
-                "uploadId": upload_id,
-                "startedAt": started_at,
-                "endedAt": ended_at,
-                "kills": kills,
-                "victims": victims,
-                "part": index + 1,
-                "parts": parts,
-                "recording": recording,
-            });
-            let result = api::call(&client, "POST", "/api/desktop/kill-clips", Some(body)).await?;
-            Ok::<_, String>(result.get("link").and_then(|l| l.as_str()).map(str::to_string))
-        })?;
-        emit_event(app, "uploaded", format!("Hochgeladen in #{}", target.channel.as_ref().map(|c| c.name.as_str()).unwrap_or("")), link, Some(path.display().to_string()));
+    for clip in &rendered {
+        tauri::async_runtime::block_on(review::publish(app, clip, &clip.path))?;
     }
     Ok(())
 }
@@ -696,7 +732,7 @@ pub struct FeedTest {
     pub lines: Vec<String>,
     /// Erkannte eigene Kills (Name des Opfers).
     pub kills: Vec<String>,
-    /// Erkannte eigene Tode (Name des Gegners) – lösen keinen Clip aus.
+    /// Erkannte eigene Tode (Name des Gegners).
     pub deaths: Vec<String>,
 }
 

@@ -766,6 +766,8 @@ model Agent {
   storageLogEntries        StorageLogEntry[]
   storageAlerts            StorageAlert[]
   bodycamClips             BodycamClip[]           @relation("BodycamClipRecorder")
+  killClips                KillClip[]
+  killClipTarget           KillClipTarget?
   evidenceSeized           Evidence[]              @relation("EvidenceSeizedBy")
   agentOfMonthVotes        AgentOfMonthVote[]      @relation("AgentOfMonthNominee")
 
@@ -3458,4 +3460,51 @@ model OsDocument {
   updatedAt DateTime @updatedAt
 
   @@index([ownerId, updatedAt])
+}
+
+/// Eigener Upload-Weg für Kill-Clips: ein Discord-Webhook statt des Clips-Channels.
+/// `url` ist ein Geheimnis: nie an Clients ausliefern, nie protokollieren.
+model KillClipTarget {
+  id        String   @id @default(cuid())
+  agentId   String   @unique
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  url       String   @db.VarChar(300)
+  /// Name und Server des Webhooks bei Discord, zur Anzeige und für Nachrichtenlinks.
+  name      String   @db.VarChar(100)
+  guildId   String?  @db.VarChar(24)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Ein veröffentlichter Kill-Clip. Das Video selbst liegt in Discord; hier stehen
+/// nur die Angaben für Katalog und Statistik.
+model KillClip {
+  id        String   @id @default(cuid())
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  startedAt DateTime
+  endedAt   DateTime
+  kills     Int
+  deaths    Int      @default(0)
+  /// Namen aus dem Kill-Feed.
+  victims   Json
+  killers   Json
+  part      Int      @default(1)
+  parts     Int      @default(1)
+  /// z. B. „FIB Self-Clip · NVIDIA (NVENC) · H.264“
+  recording String?  @db.VarChar(120)
+
+  channelId  String   @db.VarChar(24)
+  messageId  String   @unique @db.VarChar(24)
+  link       String   @db.VarChar(200)
+  /// Nur bei eigenem Webhook: darüber wird die Nachricht wieder gelesen. Geheimnis wie oben.
+  webhookUrl String?  @db.VarChar(300)
+  /// Aus einer Discord-Nachricht eingelesen, die es vor dem Katalog schon gab.
+  imported   Boolean  @default(false)
+  /// Falsch, sobald die Nachricht in Discord gelöscht ist: aus dem Katalog raus, zählt aber weiter.
+  available  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@index([agentId, startedAt])
+  @@index([startedAt])
 }

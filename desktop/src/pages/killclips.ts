@@ -1,6 +1,7 @@
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { open } from '@tauri-apps/plugin-dialog'
+import { api } from '../api'
 import {
   backend,
   type KillClipConfig,
@@ -8,11 +9,16 @@ import {
   type KillClipReference,
   type KillClipReferenceClip,
   type KillClipStatus,
+  type KillClipTarget,
+  type NoticeMode,
   type Region,
 } from '../backend'
-import { $, errorText, escapeHtml, selectValue, showMessage, type DropdownElement } from '../dom'
+import { $, errorText, escapeHtml, selectValue, showMessage, textOf, type ButtonElement, type DropdownElement, type ValueElement } from '../dom'
 import { clipperName, formatBytes, formatDateTime } from '../format'
 import { icon, icons, type IconName } from '../icons'
+import { countText, hideCatalog, initCatalog, showCatalog } from '../killclips/catalog'
+import { initPcCheck } from '../killclips/pc-check'
+import { initReview, refreshReview } from '../killclips/review'
 import { onStateChange, state } from '../store'
 import { toast } from '../ui/toast'
 import { loadVideoFrame, videoErrorText } from '../ui/video-loading'
@@ -30,9 +36,14 @@ const DEFAULT_CONFIG: KillClipConfig = {
   postSeconds: 3,
   replaySeconds: 60,
   deleteSource: true,
+  recordDeaths: false,
+  review: false,
+  notice: 'sound',
 }
 
 let status: KillClipStatus | null = null
+let target: KillClipTarget | null = null
+let tab: 'detect' | 'catalog' = 'detect'
 const history: KillClipEvent[] = []
 
 function config(): KillClipConfig {
@@ -57,16 +68,16 @@ const PHASES: Record<string, { title: string; detail: string; icon: IconName; to
   watching: { title: 'Läuft – wartet auf Kills', detail: 'Die App überwacht den Kill-Feed. Sie können das Fenster schließen. Die App läuft im Infobereich weiter.', icon: 'target', tone: 'live' },
   saving: { title: 'Speichert die Aufnahme …', detail: 'Das Clip-Programm legt gerade den Replay ab.', icon: 'videoClip', tone: 'busy' },
   rendering: { title: 'Schneidet und komprimiert …', detail: 'Läuft über die Grafikkarte – im Spiel kann es kurz ruckeln.', icon: 'cut', tone: 'busy' },
-  uploading: { title: 'Lädt hoch …', detail: 'Der Bot veröffentlicht den Clip in Ihrem Kanal.', icon: 'cloudUpload', tone: 'busy' },
+  uploading: { title: 'Lädt hoch …', detail: 'Der Clip wird in Discord veröffentlicht.', icon: 'cloudUpload', tone: 'busy' },
 }
 
 function renderStatus() {
   const phase = PHASES[status?.running ? status.phase || 'watching' : status?.phase && status.phase !== 'watching' ? status.phase : 'idle'] ?? PHASES.idle
   const running = !!status?.running
-  const pending = status?.pendingKills ?? 0
+  const pending = countText(status?.pendingKills ?? 0, status?.pendingDeaths ?? 0)
   $('kc-state-title').textContent = phase.title
   $('kc-state-detail').textContent =
-    running && pending ? `${pending} ${pending === 1 ? 'Kill' : 'Kills'} in der aktuellen Serie – das Video folgt, sobald es ruhig wird.` : phase.detail
+    running && pending ? `${pending} in der aktuellen Serie – das Video folgt, sobald es ruhig wird.` : phase.detail
   const iconEl = $('kc-state-icon')
   iconEl.className = `kc-state-icon ${phase.tone}`
   iconEl.innerHTML = icon(phase.icon)
@@ -75,18 +86,53 @@ function renderStatus() {
   toggle.innerHTML = `${icon(running ? 'stop' : 'target').replace('<i ', '<i slot="start" ')}${running ? 'Beenden' : 'Starten'}`
   toggle.setAttribute('appearance', running ? 'outline' : 'primary')
 
-  const target = status?.target
-  if (target) {
-    $('kc-channel').textContent = target.channel ? `#${target.channel.name}` : 'Kein Clips-Channel'
-    $('kc-limit').textContent = target.channel
-      ? `Videos bis ${formatBytes(target.limitBytes)} – größere Serien werden aufgeteilt`
-      : (target.reason ?? 'Videos werden nur lokal gespeichert')
+  if (status?.target) {
+    target = status.target
+    renderTarget()
   }
   showMessage('kc-error', status?.error ?? null)
 
   const feed = $('kc-feed')
   feed.hidden = !running || !status?.lastFeed
   feed.textContent = status?.lastFeed ? `Zuletzt im Kill-Feed gelesen: ${status.lastFeed}` : ''
+}
+
+// ── Ziel ─────────────────────────────────────────────────────────────
+
+function renderTarget() {
+  if (!target) return
+  const name = target.channel?.name
+  $('kc-channel').textContent = !name ? (target.webhook ? 'Eigener Webhook' : 'Kein Clips-Channel') : target.webhook ? `Webhook „${name}“` : `#${name}`
+  $('kc-limit').textContent = name
+    ? `Videos bis ${formatBytes(target.limitBytes)} – größere Serien werden aufgeteilt`
+    : (target.reason ?? 'Videos werden nur lokal gespeichert')
+  $('kc-webhook-reset').hidden = !target.webhook
+}
+
+async function loadTarget() {
+  try {
+    target = await api.get<KillClipTarget>('/api/desktop/kill-clips')
+    renderTarget()
+  } catch (error) {
+    $('kc-limit').textContent = errorText(error)
+  }
+}
+
+/** `null` = wieder der Clips-Kanal. */
+async function saveWebhook(webhookUrl: string | null) {
+  const buttons = ['kc-webhook-save', 'kc-webhook-reset'].map((id) => $<ButtonElement>(id))
+  for (const button of buttons) button.disabled = true
+  try {
+    await api.put('/api/desktop/kill-clips/target', { webhookUrl })
+    // Die Adresse ist ein Geheimnis: Wer sie kennt, kann in den Kanal schreiben.
+    $<ValueElement>('kc-webhook').value = ''
+    toast(webhookUrl ? 'Clips gehen ab jetzt an Ihren Webhook.' : 'Clips gehen wieder in Ihren Clips-Kanal.')
+    await loadTarget()
+  } catch (error) {
+    toast(errorText(error), 'error')
+  } finally {
+    for (const button of buttons) button.disabled = false
+  }
 }
 
 function renderConfig() {
@@ -100,6 +146,9 @@ function renderConfig() {
   selectValue($<DropdownElement>('kc-padding'), String(c.preSeconds))
   selectValue($<DropdownElement>('kc-merge'), String(c.mergeSeconds))
   ;($('kc-delete') as HTMLElement & { checked: boolean }).checked = c.deleteSource
+  ;($('kc-deaths') as HTMLElement & { checked: boolean }).checked = c.recordDeaths
+  ;($('kc-preview') as HTMLElement & { checked: boolean }).checked = c.review
+  selectValue($<DropdownElement>('kc-notice'), c.notice)
   $('kc-clipper').textContent = clipperName(state.settings?.settings.clipper)
 
   showMessage('kc-info', c.killfeed ? null : 'Markieren Sie zuerst den Bereich, in dem „Du hast … getötet“ erscheint.')
@@ -432,7 +481,7 @@ async function runFeedTest() {
       validFeed = result.kills.length > 0
       const rows = [
         ...result.kills.map((name) => `<div class="kc-test-line hit">${icon('checkmarkCircle')}<span>Kill: ${escapeHtml(name)}</span><span class="pill tone-success">Clip</span></div>`),
-        ...result.deaths.map((name) => `<div class="kc-test-line death">${icon('dismiss')}<span>Getötet von ${escapeHtml(name)}</span><span class="pill tone-subtle">kein Clip</span></div>`),
+        ...result.deaths.map((name) => `<div class="kc-test-line death">${icon('dismiss')}<span>Getötet von ${escapeHtml(name)}</span><span class="pill tone-subtle">${config().recordDeaths ? 'Tod-Clip' : 'kein Clip'}</span></div>`),
       ]
       const read = result.lines.length
         ? `<span class="type-caption muted">Gelesen: ${escapeHtml(result.lines.join(' · '))}</span>`
@@ -616,7 +665,38 @@ async function toggle() {
   }
 }
 
+function renderTab() {
+  $('kc-tabs').setAttribute('activeid', `kc-tab-${tab}`)
+  $('kc-panel-detect').hidden = tab !== 'detect'
+  $('kc-panel-catalog').hidden = tab !== 'catalog'
+  if (tab === 'catalog') showCatalog()
+  else hideCatalog()
+}
+
 export function initKillClips() {
+  initCatalog()
+  initPcCheck()
+  initReview()
+  for (const next of ['detect', 'catalog'] as const) {
+    $(`kc-tab-${next}`).addEventListener('click', () => {
+      tab = next
+      renderTab()
+    })
+  }
+  $('kc-webhook-save').addEventListener('click', () => {
+    const url = textOf('kc-webhook')
+    if (url) void saveWebhook(url)
+    else toast('Fügen Sie zuerst die Webhook-Adresse ein.', 'error')
+  })
+  $('kc-webhook-reset').addEventListener('click', () => void saveWebhook(null))
+  $('kc-deaths').addEventListener('change', () => void saveConfig({ recordDeaths: ($('kc-deaths') as HTMLElement & { checked: boolean }).checked }))
+  $('kc-preview').addEventListener('change', () => void saveConfig({ review: ($('kc-preview') as HTMLElement & { checked: boolean }).checked }))
+  $('kc-notice').addEventListener('change', () => {
+    const notice = $<DropdownElement>('kc-notice').value as NoticeMode | null
+    if (!notice || notice === config().notice) return
+    void saveConfig({ notice })
+    void backend.killClipTestNotice(notice)
+  })
   $('kc-toggle').addEventListener('click', () => void toggle())
   $('kc-setup').addEventListener('click', () => void openSetup())
   $('kc-open-settings').addEventListener('click', () => $('nav-settings').click())
@@ -711,8 +791,15 @@ export function initKillClips() {
   renderHistory()
 }
 
+export function hideKillClips() {
+  hideCatalog()
+}
+
 export function showKillClips() {
   renderConfig()
+  renderTab()
+  void loadTarget()
+  void refreshReview()
   void backend.killClipStatus().then((s) => {
     status = s
     renderStatus()
