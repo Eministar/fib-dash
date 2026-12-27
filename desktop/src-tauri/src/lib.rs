@@ -736,6 +736,10 @@ pub fn run() {
             if self_clip {
                 sync_recorder(&handle);
             }
+            let watched = handle.clone();
+            std::thread::Builder::new()
+                .name("self-clip-wache".into())
+                .spawn(move || watched.state::<AppState>().recorder.watch(&watched))?;
 
             // Im Hintergrund weiterlaufen, damit die Bodycam-Taste auch im Spiel greift.
             let open = MenuItem::with_id(app, "open", "Öffnen", true, None::<&str>)?;
