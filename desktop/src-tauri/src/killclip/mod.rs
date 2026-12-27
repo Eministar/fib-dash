@@ -375,7 +375,7 @@ fn watch(
             other => clipper::replay_seconds(other).unwrap_or(config.replay_seconds),
         }
     } as f64;
-    let (pre, post, merge) = (config.pre_seconds as f64, config.post_seconds as f64, config.merge_seconds as f64);
+    let (pre, post, merge) = (lead_in(&config), config.post_seconds as f64, config.merge_seconds as f64);
 
     let started = Instant::now();
     // Größe des Monitors, für den `regions` gilt – nach einem Wechsel neu festlegen.
@@ -591,12 +591,20 @@ fn recording_info(app: &AppHandle, source: &std::path::Path) -> serde_json::Valu
     info
 }
 
+/// Die Meldung „Du hast … getötet“ kommt erst nach dem Kill, und die App liest sie noch
+/// etwas später. So viel kommt zum eingestellten Vorlauf dazu, damit der Kill selbst drauf ist.
+const MESSAGE_DELAY: f64 = 3.0;
+
+fn lead_in(config: &Config) -> f64 {
+    config.pre_seconds as f64 + MESSAGE_DELAY
+}
+
 fn process(app: &AppHandle, started_with: &Target, status: &Arc<Mutex<Status>>, session: &Session) -> Result<(), String> {
     let config = app.state::<AppState>().settings.lock().unwrap().kill_clip.clone();
     update_status(app, status, |s| s.phase = "saving".into());
     // Vom ersten Kill bis jetzt, plus Vorlauf und zwei Puffer-Stücke Reserve.
     let since_first = session.kills.first().and_then(|k| k.at.elapsed().ok()).map_or(0.0, |d| d.as_secs_f64());
-    let needed = (since_first + config.pre_seconds as f64 + 6.0).ceil() as u32;
+    let needed = (since_first + lead_in(&config) + 6.0).ceil() as u32;
     let (source, saved_at) = save_replay(app, Some(needed))?;
     notice::show(config.notice, notice::Kind::Saved);
     let clip_len = media::duration_seconds(&source).ok_or("Länge der Aufnahme nicht lesbar")?;
@@ -614,7 +622,7 @@ fn process(app: &AppHandle, started_with: &Target, status: &Arc<Mutex<Status>>, 
     let target = tauri::async_runtime::block_on(fetch_target(&client)).unwrap_or_else(|_| started_with.clone());
     update_status(app, status, |s| s.target = Some(target.clone()));
     let limit = if target.channel.is_some() && target.limit_bytes > 0 { target.limit_bytes } else { 50 * 1024 * 1024 };
-    let outputs = plan::plan(&kills, clip_len, config.pre_seconds as f64, config.post_seconds as f64, limit);
+    let outputs = plan::plan(&kills, clip_len, lead_in(&config), config.post_seconds as f64, limit);
     if outputs.is_empty() {
         return Err("Die Kills liegen außerhalb der gespeicherten Aufnahme – ist der Replay-Puffer zu kurz?".into());
     }

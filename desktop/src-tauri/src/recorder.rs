@@ -36,6 +36,8 @@ const SEGMENT_SECONDS: u32 = 2;
 /// schreibt nur noch Ton weiter.
 const STALL_AFTER: Duration = Duration::from_secs(10);
 const WATCH_INTERVAL: Duration = Duration::from_secs(2);
+/// So viel später als der Ton darf das erste Bild kommen (Sekunden).
+const MAX_VIDEO_DELAY: f64 = 2.0;
 /// So lange wartet das Speichern, bis die Aufnahme den gewünschten Zeitpunkt erreicht hat.
 const SAVE_WAIT: Duration = Duration::from_secs(8);
 /// ffmpeg trägt hier jedes fertige Stück mit Anfang und Ende ein.
@@ -601,6 +603,20 @@ fn choose_pieces(pieces: &[Piece], from: f64, ring: usize) -> &[Piece] {
     &kept[kept.iter().take_while(|piece| piece.end <= from).count()..]
 }
 
+/// Wann das Video bei Sekunde 0 war. Die Uhr läuft ab dem ersten Ton, das erste Bild kommt
+/// aber erst, wenn Bildschirm und Encoder bereit sind, und zählt trotzdem ab 0. Ohne diese
+/// Korrektur begänne ein Kill-Clip um die Startzeit zu spät.
+/// `finished`: Ende jedes Stücks in Sekunden und wann seine Datei fertig war. Die Datei ist
+/// nie vor ihrem letzten Bild fertig, das schnellste Stück kommt der Wahrheit also am nächsten.
+fn video_epoch(epoch: SystemTime, finished: impl Iterator<Item = (f64, SystemTime)>) -> SystemTime {
+    let delay = finished
+        .filter_map(|(end, at)| Some(at.duration_since(epoch).ok()?.as_secs_f64() - end))
+        .reduce(f64::min)
+        .unwrap_or(0.0);
+    // Mehr ist kein später Start, sondern ein überlasteter Encoder.
+    epoch + Duration::from_secs_f64(delay.clamp(0.0, MAX_VIDEO_DELAY))
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Video {
     fps: u32,
@@ -932,7 +948,8 @@ impl Recorder {
             let epoch = *running.epoch.lock().unwrap();
             (epoch.ok_or(NOTHING)?, running.ring)
         };
-        let requested = epoch.elapsed().unwrap_or_default().as_secs_f64();
+        let requested_at = SystemTime::now();
+        let requested = requested_at.duration_since(epoch).unwrap_or_default().as_secs_f64();
         let deadline = Instant::now() + SAVE_WAIT;
         let pieces = loop {
             let pieces = parse_pieces(&std::fs::read_to_string(dir.join(PIECE_LIST)).unwrap_or_default());
@@ -941,6 +958,10 @@ impl Recorder {
             }
             thread::sleep(Duration::from_millis(100));
         };
+        // Das älteste noch vorhandene Stück überschreibt ffmpeg vielleicht gerade.
+        let intact = &pieces[pieces.len().saturating_sub(ring.saturating_sub(2))..];
+        let epoch = video_epoch(epoch, intact.iter().filter_map(|piece| Some((piece.end, std::fs::metadata(dir.join(&piece.name)).ok()?.modified().ok()?))));
+        let requested = requested_at.duration_since(epoch).unwrap_or_default().as_secs_f64();
         let chosen = choose_pieces(&pieces, requested - seconds as f64, ring);
         let end = chosen.last().ok_or(NOTHING)?.end;
         let files: Vec<PathBuf> = chosen.iter().map(|piece| dir.join(&piece.name)).collect();
@@ -1120,6 +1141,19 @@ mod tests {
         let config = Config::default();
         assert_eq!(video_settings(&config, true), Video { fps: 60, bitrate_mbps: 15, height: 0 });
         assert_eq!(video_settings(&config, false), Video { fps: 30, bitrate_mbps: 6, height: 720 });
+    }
+
+    #[test]
+    fn late_first_frame_shifts_the_video_clock() {
+        let start = SystemTime::now();
+        let after = |seconds: f64| start + Duration::from_secs_f64(seconds);
+        // Bild kommt 1,2 s nach dem Ton; Stücke werden unterschiedlich schnell fertig.
+        let pieces = [(2.0, after(3.9)), (4.0, after(5.2)), (6.0, after(7.6))];
+        let shift = video_epoch(start, pieces.into_iter()).duration_since(start).unwrap().as_secs_f64();
+        assert!((shift - 1.2).abs() < 0.001, "{shift}");
+        assert_eq!(video_epoch(start, std::iter::empty()), start);
+        assert_eq!(video_epoch(start, [(2.0, after(30.0))].into_iter()), after(MAX_VIDEO_DELAY));
+        assert_eq!(video_epoch(start, [(2.0, after(1.9))].into_iter()), start);
     }
 
     #[test]
