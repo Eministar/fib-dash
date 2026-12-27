@@ -36,8 +36,13 @@ const SEGMENT_SECONDS: u32 = 2;
 /// schreibt nur noch Ton weiter.
 const STALL_AFTER: Duration = Duration::from_secs(10);
 const WATCH_INTERVAL: Duration = Duration::from_secs(2);
+/// So lange wartet das Speichern, bis die Aufnahme den gewünschten Zeitpunkt erreicht hat.
+const SAVE_WAIT: Duration = Duration::from_secs(8);
+/// ffmpeg trägt hier jedes fertige Stück mit Anfang und Ende ein.
+const PIECE_LIST: &str = "stuecke.csv";
 const MAX_RESTART_DELAY: Duration = Duration::from_secs(60);
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+const NORMAL_PRIORITY_CLASS: u32 = 0x0000_0020;
 const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -113,6 +118,9 @@ struct Running {
     _job: Option<Job>,
     audio_stop: Arc<AtomicBool>,
     audio_source: Arc<Mutex<String>>,
+    /// Uhrzeit bei Sekunde 0 der Aufnahme; steht fest, sobald ffmpeg liest.
+    epoch: Arc<Mutex<Option<SystemTime>>>,
+    ring: usize,
     started: Instant,
     encoder: &'static Encoder,
     buffer_seconds: u32,
@@ -135,14 +143,15 @@ pub struct Encoder {
     /// Filter nach `ddagrab`, damit der Encoder die GPU-Bilder annimmt.
     filter: &'static str,
     args: &'static [&'static str],
+    hardware: bool,
 }
 
 /// In dieser Reihenfolge ausprobiert – Hardware zuerst, die CPU nur als Notlösung.
 static ENCODERS: [Encoder; 4] = [
-    Encoder { codec: "h264_nvenc", label: "NVIDIA (NVENC)", filter: "", args: &["-preset", "p1", "-tune", "ll", "-rc", "cbr", "-bf", "0"] },
-    Encoder { codec: "h264_amf", label: "AMD (AMF)", filter: "", args: &["-usage", "lowlatency", "-rc", "cbr"] },
-    Encoder { codec: "h264_qsv", label: "Intel (Quick Sync)", filter: ",hwmap=derive_device=qsv,format=qsv", args: &["-preset", "veryfast"] },
-    Encoder { codec: "libx264", label: "Prozessor (langsam)", filter: ",hwdownload,format=bgra,format=yuv420p", args: &["-preset", "ultrafast", "-tune", "zerolatency"] },
+    Encoder { codec: "h264_nvenc", label: "NVIDIA (NVENC)", filter: "", args: &["-preset", "p1", "-tune", "ll", "-rc", "cbr", "-bf", "0"], hardware: true },
+    Encoder { codec: "h264_amf", label: "AMD (AMF)", filter: "", args: &["-usage", "lowlatency", "-rc", "cbr"], hardware: true },
+    Encoder { codec: "h264_qsv", label: "Intel (Quick Sync)", filter: ",hwmap=derive_device=qsv,format=qsv", args: &["-preset", "veryfast"], hardware: true },
+    Encoder { codec: "libx264", label: "Prozessor (langsam)", filter: ",hwdownload,format=bgra,scale=-2:720:flags=fast_bilinear,format=yuv420p", args: &["-preset", "ultrafast", "-tune", "zerolatency"], hardware: false },
 ];
 
 pub fn ffmpeg_path(app: &AppHandle) -> Option<PathBuf> {
@@ -432,11 +441,17 @@ fn audio_thread(
     enabled: bool,
     stop: Arc<AtomicBool>,
     source_label: Arc<Mutex<String>>,
+    epoch: Arc<Mutex<Option<SystemTime>>>,
     format_tx: mpsc::SyncSender<AudioFormat>,
     stdin_rx: mpsc::Receiver<ChildStdin>,
 ) {
     unsafe {
         let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
+    }
+    // Kaum Arbeit, aber eilig: Auf ausgelasteten PCs käme der Ton sonst zu spät dran.
+    unsafe {
+        use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST};
+        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
     }
     let format = AUDIO_FORMAT;
     if format_tx.send(format).is_err() {
@@ -455,6 +470,8 @@ fn audio_thread(
         let _ = windows::Win32::Storage::FileSystem::FlushFileBuffers(windows::Win32::Foundation::HANDLE(stdin.as_raw_handle()));
     }
     let started = Instant::now();
+    // Der Ton zählt die Zeit der Aufnahme: Sekunde 0 ist der Beginn der Stille von eben.
+    *epoch.lock().unwrap() = Some(SystemTime::now() - Duration::from_secs_f64(lead_in as f64 / format.rate as f64));
     let mut clock = AudioClock { rate: format.rate as u64, written: 0 };
     let mut buffer: Vec<u8> = Vec::new();
     let mut capture: Option<Capture> = None;
@@ -541,6 +558,41 @@ fn last_finished_age(dir: &Path) -> Option<Duration> {
     times.iter().rev().nth(1).map(|time| time.elapsed().unwrap_or_default())
 }
 
+/// Ein fertiges Stück; Anfang und Ende in Sekunden seit Aufnahmebeginn.
+#[derive(Clone, Debug, PartialEq)]
+struct Piece {
+    name: String,
+    start: f64,
+    end: f64,
+}
+
+/// Liest die Stückliste. Eine halb geschriebene letzte Zeile zählt noch nicht.
+fn parse_pieces(list: &str) -> Vec<Piece> {
+    let complete = list.rfind('\n').map_or("", |end| &list[..end]);
+    complete
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.trim().rsplitn(3, ',');
+            let end = fields.next()?.parse().ok()?;
+            let start = fields.next()?.parse().ok()?;
+            Some(Piece { name: fields.next()?.to_string(), start, end })
+        })
+        .collect()
+}
+
+/// Die Stücke ab Sekunde `from`. Nur die letzten `ring - 1` Einträge gibt es noch:
+/// Die Dateien werden reihum überschrieben, die älteste gerade jetzt.
+fn choose_pieces(pieces: &[Piece], from: f64, ring: usize) -> &[Piece] {
+    let kept = &pieces[pieces.len().saturating_sub(ring.saturating_sub(1))..];
+    &kept[kept.iter().take_while(|piece| piece.end <= from).count()..]
+}
+
+/// Ohne Hardware-Encoder rechnet die CPU mit, die das Spiel braucht: höchstens 30 fps.
+fn video_settings(config: &Config, hardware: bool) -> (u32, u32) {
+    let (fps, bitrate) = (config.fps.clamp(24, 60), config.bitrate_mbps.clamp(4, 50));
+    if hardware { (fps, bitrate) } else { (fps.min(30), bitrate.min(6)) }
+}
+
 fn is_stalled(running_for: Duration, last_finished: Option<Duration>) -> bool {
     last_finished.unwrap_or(running_for).min(running_for) > STALL_AFTER
 }
@@ -585,6 +637,11 @@ impl Recorder {
             error: self.error.lock().unwrap().clone(),
             download_bytes: FFMPEG_DOWNLOAD_BYTES,
         }
+    }
+
+    /// Der Encoder, mit dem gerade aufgenommen wird, z. B. „NVIDIA (NVENC)“.
+    pub fn active_encoder(&self) -> Option<&'static str> {
+        self.running.lock().unwrap().as_ref().map(|running| running.encoder.label)
     }
 
     pub fn is_running(&self, app: &AppHandle) -> bool {
@@ -667,10 +724,10 @@ impl Recorder {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
 
-        let fps = config.fps.clamp(24, 60);
-        let bitrate = config.bitrate_mbps.clamp(4, 50);
+        let (fps, bitrate) = video_settings(config, encoder.hardware);
         let buffer = config.buffer_seconds.clamp(15, 600);
-        let wrap = buffer / SEGMENT_SECONDS + 3;
+        // Reserve, damit beim Warten und Zusammenfügen nichts Benötigtes überschrieben wird.
+        let wrap = buffer / SEGMENT_SECONDS + 10;
 
         let stop = Arc::new(AtomicBool::new(false));
         let (format_tx, format_rx) = mpsc::sync_channel(1);
@@ -679,9 +736,11 @@ impl Recorder {
         let audio_source = Arc::new(Mutex::new(String::from("wird gesucht …")));
         let label = audio_source.clone();
         let audio = config.audio;
+        let epoch = Arc::new(Mutex::new(None));
+        let audio_epoch = epoch.clone();
         thread::Builder::new()
             .name("self-clip-ton".into())
-            .spawn(move || audio_thread(audio, audio_stop, label, format_tx, stdin_rx))
+            .spawn(move || audio_thread(audio, audio_stop, label, audio_epoch, format_tx, stdin_rx))
             .map_err(|e| e.to_string())?;
         let format = format_rx.recv_timeout(Duration::from_secs(5)).map_err(|_| "Tonaufnahme startet nicht".to_string())?;
 
@@ -689,7 +748,10 @@ impl Recorder {
         // Den Ton nicht mit der Uhrzeit stempeln (`use_wallclock_as_timestamps`) und nicht per
         // `aresample=async` nachziehen: Jedes Ruckeln beim Lesen der Pipe wurde so zu einem
         // Aussetzer. `AudioClock` liefert lückenlosen Ton, ffmpeg zählt nur die Samples.
+        // Mit Hardware-Encoder braucht ffmpeg kaum CPU, darf aber neben dem Spiel nicht verhungern.
+        let priority = if encoder.hardware { NORMAL_PRIORITY_CLASS } else { BELOW_NORMAL_PRIORITY_CLASS };
         let mut child = command(&ffmpeg)
+            .creation_flags(CREATE_NO_WINDOW | priority)
             .args(["-hide_banner", "-loglevel", "error", "-nostats", "-filter_complex"])
             .arg(format!("ddagrab=output_idx=0:framerate={fps}:draw_mouse=0{}[v]", encoder.filter))
             .args(["-thread_queue_size", "1024", "-f", if format.float { "f32le" } else { "s16le" }])
@@ -701,6 +763,8 @@ impl Recorder {
             .args(["-c:a", "aac", "-b:a", "160k", "-ac", "2"])
             .args(["-f", "segment", "-segment_time", &SEGMENT_SECONDS.to_string(), "-segment_wrap", &wrap.to_string()])
             .args(["-reset_timestamps", "1", "-segment_format", "mpegts"])
+            .args(["-segment_list_type", "csv", "-segment_list"])
+            .arg(dir.join(PIECE_LIST))
             .arg(dir.join("seg%03d.ts"))
             .stdin(Stdio::piped())
             .stderr(Stdio::from(log))
@@ -710,35 +774,49 @@ impl Recorder {
         let stdin = child.stdin.take().ok_or("Keine Verbindung zu ffmpeg")?;
         let _ = stdin_tx.send(stdin);
 
-        *self.running.lock().unwrap() = Some(Running { child, _job: job, audio_stop: stop, audio_source, started: Instant::now(), encoder, buffer_seconds: buffer });
+        *self.running.lock().unwrap() = Some(Running { child, _job: job, audio_stop: stop, audio_source, epoch, ring: wrap as usize, started: Instant::now(), encoder, buffer_seconds: buffer });
         Ok(())
     }
 
-    /// Fügt die letzten `seconds` Sekunden zu einer MP4 zusammen.
-    pub fn save(&self, app: &AppHandle, seconds: u32, out_dir: &Path) -> Result<PathBuf, String> {
+    /// Fügt die letzten `seconds` Sekunden zu einer MP4 zusammen. Liefert auch die Uhrzeit,
+    /// zu der das Video endet: Auf langsamen PCs hinkt die Aufnahme hinterher, und mit
+    /// „endet jetzt“ gerechnet lägen die Kills neben dem Ausschnitt.
+    pub fn save(&self, app: &AppHandle, seconds: u32, out_dir: &Path) -> Result<(PathBuf, SystemTime), String> {
         let _lifecycle = self.lifecycle.lock().unwrap();
         if !self.is_running(app) {
             return Err(self.error.lock().unwrap().clone().unwrap_or_else(|| "Self-Clip nimmt gerade nicht auf".into()));
         }
         let ffmpeg = ffmpeg_path(app).ok_or("ffmpeg fehlt")?;
-        Self::save_with(&ffmpeg, &segments_dir(app)?, seconds, out_dir)
+        self.save_from(&ffmpeg, &segments_dir(app)?, seconds, out_dir)
     }
 
-    fn save_with(ffmpeg: &Path, dir: &Path, seconds: u32, out_dir: &Path) -> Result<PathBuf, String> {
+    fn save_from(&self, ffmpeg: &Path, dir: &Path, seconds: u32, out_dir: &Path) -> Result<(PathBuf, SystemTime), String> {
+        const NOTHING: &str = "Noch nichts aufgenommen";
         if last_finished_age(dir).is_some_and(|age| age > STALL_AFTER) {
             return Err("Die Aufnahme war stehen geblieben und wird neu gestartet. Dieser Clip konnte nicht gespeichert werden.".into());
         }
-        // Reste, die älter sind als der gewünschte Zeitraum, gehören nicht in den Clip.
-        let max_age = Duration::from_secs((seconds + 3 * SEGMENT_SECONDS) as u64) + STALL_AFTER;
-        let mut segments = segments(dir);
-        segments.retain(|(time, _)| time.elapsed().unwrap_or_default() <= max_age);
-        segments.sort();
-        let wanted = (seconds / SEGMENT_SECONDS + 1) as usize;
-        let chosen: Vec<&PathBuf> = segments.iter().rev().take(wanted).rev().map(|(_, p)| p).collect();
-        if chosen.is_empty() {
-            return Err("Noch nichts aufgenommen".into());
-        }
+        let (epoch, ring) = {
+            let guard = self.running.lock().unwrap();
+            let running = guard.as_ref().ok_or(NOTHING)?;
+            let epoch = *running.epoch.lock().unwrap();
+            (epoch.ok_or(NOTHING)?, running.ring)
+        };
+        let requested = epoch.elapsed().unwrap_or_default().as_secs_f64();
+        let deadline = Instant::now() + SAVE_WAIT;
+        let pieces = loop {
+            let pieces = parse_pieces(&std::fs::read_to_string(dir.join(PIECE_LIST)).unwrap_or_default());
+            if pieces.last().is_some_and(|piece| piece.end >= requested) || Instant::now() >= deadline {
+                break pieces;
+            }
+            thread::sleep(Duration::from_millis(100));
+        };
+        let chosen = choose_pieces(&pieces, requested - seconds as f64, ring);
+        let end = chosen.last().ok_or(NOTHING)?.end;
+        let files: Vec<PathBuf> = chosen.iter().map(|piece| dir.join(&piece.name)).collect();
+        Ok((Self::join(ffmpeg, dir, &files, out_dir)?, epoch + Duration::from_secs_f64(end.max(0.0))))
+    }
 
+    fn join(ffmpeg: &Path, dir: &Path, chosen: &[PathBuf], out_dir: &Path) -> Result<PathBuf, String> {
         let list = dir.join("speichern.txt");
         let content: String = chosen.iter().map(|p| format!("file '{}'\n", p.display().to_string().replace('\'', "'\\''"))).collect();
         std::fs::write(&list, content).map_err(|e| e.to_string())?;
@@ -865,7 +943,7 @@ mod tests {
     }
 
     #[test]
-    fn frozen_buffer_is_never_saved() {
+    fn frozen_picture_is_noticed_while_sound_keeps_growing() {
         let dir = std::env::temp_dir().join(format!("fib-selfclip-alt-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let old = SystemTime::now() - Duration::from_secs(3 * 3600);
@@ -873,9 +951,33 @@ mod tests {
             std::fs::File::create(dir.join(name)).unwrap().set_modified(time).unwrap();
         }
         // Das neueste Stück wächst noch (nur Ton), das Bild steht seit Stunden.
-        let error = Recorder::save_with(Path::new("ffmpeg-fehlt"), &dir, 60, &dir).unwrap_err();
-        assert!(error.contains("stehen geblieben"), "{error}");
+        assert!(is_stalled(Duration::from_secs(9000), last_finished_age(&dir)));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn piece_list_is_read_without_half_written_lines() {
+        let pieces = parse_pieces("seg000.ts,0.000000,2.023222\r\nseg001.ts,2.023222,4.023222\nseg002.ts,4.02,6.0");
+        assert_eq!(pieces.len(), 2);
+        assert_eq!(pieces[1], Piece { name: "seg001.ts".into(), start: 2.023222, end: 4.023222 });
+        assert!(parse_pieces("").is_empty() && parse_pieces("seg000.ts,0.0").is_empty());
+    }
+
+    #[test]
+    fn chosen_pieces_cover_the_time_and_skip_overwritten_files() {
+        let pieces: Vec<Piece> = (0..10).map(|i| Piece { name: format!("seg{:03}.ts", i % 4), start: i as f64 * 2.0, end: i as f64 * 2.0 + 2.0 }).collect();
+        let starts = |from, ring| choose_pieces(&pieces, from, ring).iter().map(|p| p.start).collect::<Vec<_>>();
+        assert_eq!(starts(15.0, 20), vec![14.0, 16.0, 18.0]);
+        // Ring aus 4 Dateien: Eine wird gerade neu beschrieben, drei sind gültig.
+        assert_eq!(starts(-50.0, 4), vec![14.0, 16.0, 18.0]);
+        assert!(choose_pieces(&[], 0.0, 4).is_empty());
+    }
+
+    #[test]
+    fn software_encoding_is_lighter() {
+        let config = Config::default();
+        assert_eq!(video_settings(&config, true), (60, 15));
+        assert_eq!(video_settings(&config, false), (30, 6));
     }
 
     #[test]
@@ -951,7 +1053,7 @@ mod tests {
         println!("Encoder: {} (Start {:?})", recorder.encoder.lock().unwrap().unwrap().label, started.elapsed());
         thread::sleep(Duration::from_secs(10));
         assert!(recorder.running.lock().unwrap().as_mut().unwrap().child.try_wait().unwrap().is_none(), "ffmpeg läuft nicht mehr");
-        let saved = Recorder::save_with(&ffmpeg, &base.join("puffer"), 6, &base.join("out")).unwrap();
+        let saved = recorder.save_from(&ffmpeg, &base.join("puffer"), 6, &base.join("out")).unwrap().0;
         recorder.stop();
         let size = std::fs::metadata(&saved).unwrap().len();
         let duration = crate::media::duration_seconds(&saved).unwrap();

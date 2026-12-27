@@ -167,8 +167,8 @@ let draft: { killfeed: Region | null; hitmarker: Region | null } = { killfeed: n
 const kcVideo = () => $<HTMLVideoElement>('kc-video')
 
 const EMPTY_TEXT: Partial<Record<SetupView, string>> = {
-  empty: 'Noch keine Aufnahme. Drücken Sie nach einem Kill im Spiel <kbd>Strg+Alt+K</kbd>',
-  saving: 'Ihr Clip-Programm speichert die Aufnahme …',
+  empty: 'Machen Sie im Spiel einen Kill und drücken Sie <kbd>Strg+Alt+K</kbd>, solange „Du hast … getötet“ zu sehen ist.',
+  saving: 'Die App sucht die Kill-Meldung auf dem Bildschirm …',
   loading: 'Das Videobild wird geladen …',
   analyzing: 'Die App wertet Ihren Clip aus …',
 }
@@ -477,13 +477,23 @@ function onReferenceClip(payload: KillClipReferenceClip) {
     }
     return setView('saving')
   }
+  if (payload.reference) {
+    // Direkt vom Bildschirm gelesen: Es gibt keinen Clip, in dem man den Moment suchen müsste.
+    clip = null
+    clipReady = false
+    reference = payload.reference
+    draft = { killfeed: reference.killfeed, hitmarker: reference.hitmarker }
+    showReferenceImage()
+    setView('reference', 'Kill-Meldung gefunden. Prüfen Sie das Ergebnis und speichern Sie die Einrichtung.')
+    return toast('Kill-Meldung gefunden')
+  }
   if (payload.error || !payload.path) {
     toast(payload.error ?? 'Aufnahme fehlgeschlagen', 'error')
     return setView(reference ? 'reference' : clip ? 'clip' : 'empty')
   }
   // Der Kill war kurz vor dem Druck auf die Taste – dort anfangen.
-  void loadClip(payload.path, payload.duration ?? 0, -3)
-  toast('Aufnahme gespeichert – Videobild wird geladen')
+  void loadClip(payload.path, payload.duration ?? 0, -5)
+  toast('Meldung auf dem Bildschirm nicht gefunden. Markieren Sie den Kill bitte im Video.')
 }
 
 async function pickClip() {

@@ -53,6 +53,14 @@ const bodySchema = z.object({
   /** Teil x von y, wenn eine Serie auf mehrere Videos verteilt werden musste. */
   part: z.number().int().min(1).max(50).default(1),
   parts: z.number().int().min(1).max(50).default(1),
+  /** Womit aufgenommen wurde; ältere App-Versionen schicken das nicht mit. */
+  recording: z
+    .object({
+      program: z.string().trim().min(1).max(40),
+      encoder: z.string().trim().min(1).max(40).optional(),
+      codec: z.string().trim().min(1).max(20).optional(),
+    })
+    .optional(),
 })
 
 /** Übernimmt einen fertigen Upload und postet ihn als Bot in den eigenen Clips-Channel. */
@@ -78,6 +86,7 @@ export async function POST(request: Request) {
       victims: meta.victims,
       part: meta.part,
       parts: meta.parts,
+      recording: meta.recording,
     })
 
     let link = ''

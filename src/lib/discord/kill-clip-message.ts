@@ -16,6 +16,8 @@ export type KillClipMessageInput = {
   victims?: string[]
   part?: number
   parts?: number
+  /** Programm, Encoder und Codec der Originalaufnahme, wie die App sie meldet. */
+  recording?: { program: string; encoder?: string; codec?: string }
 }
 
 const MAX_VICTIMS = 10
@@ -40,11 +42,16 @@ export function killClipMessage(input: KillClipMessageInput) {
   const shown = names.slice(0, MAX_VICTIMS).map(escapeDiscord)
   const more = names.length > MAX_VICTIMS ? ` und ${names.length - MAX_VICTIMS} weitere` : ''
 
+  const recording = input.recording
+    ? [input.recording.program, input.recording.encoder, input.recording.codec].filter((value): value is string => Boolean(value)).map(escapeDiscord)
+    : []
+
   return [
     markdownTitle('🎯', `Kill-Clip · ${kills}${part}`),
     iconLine('👤', `**${escapeDiscord(input.agentName)}** (${escapeDiscord(input.badge)})`),
     iconLine('🕒', `${time} (<t:${start}:R>)`),
     shown.length ? iconLine('☠️', `${shown.join(' · ')}${more}`) : '',
+    recording.length ? iconLine('🎥', `Aufgenommen mit ${recording.join(' · ')}`) : '',
     '-# Je 3 Sekunden vor und nach jedem Kill · automatisch von FIB Desktop',
   ]
     .filter(Boolean)

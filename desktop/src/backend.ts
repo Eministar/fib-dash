@@ -78,6 +78,8 @@ export interface KillClipEvent {
 
 /** Einrichtungstaste: erst `saving`, dann der gespeicherte Replay oder ein Fehler. */
 export interface KillClipReferenceClip {
+  /** Direkt vom Bildschirm gelesene Einrichtung – dann ohne Clip. */
+  reference?: KillClipReference
   saving?: boolean
   path?: string
   duration?: number

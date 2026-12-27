@@ -228,8 +228,26 @@ struct FeedObservation {
     keys: Vec<String>,
     first_seen: f64,
     last_seen: f64,
+    /// Lesungen in Folge ohne diese Meldung.
+    missed: u32,
     confirmed: bool,
 }
+
+impl FeedObservation {
+    /// Auf langsamen PCs liegen über eine Sekunde zwischen zwei Lesungen. Zeit allein sagt
+    /// dort nichts: Verschwunden ist eine Meldung erst, wenn sie in Lesungen auch fehlte.
+    fn is_gone(&self, now: f64, forget_after: f64) -> bool {
+        let age = now - self.last_seen;
+        if self.confirmed {
+            (age > forget_after && self.missed >= 2) || age > MAX_READ_GAP + 0.5
+        } else {
+            (age > 0.9 && self.missed >= 1) || age > MAX_READ_GAP
+        }
+    }
+}
+
+/// Nach einer so langen Pause ist nicht mehr klar, ob es dieselbe Meldung ist.
+const MAX_READ_GAP: f64 = 4.0;
 
 impl Default for KillfeedTracker {
     fn default() -> Self {
@@ -253,7 +271,8 @@ impl KillfeedTracker {
     /// wurde. Bestätigt wird oft erst Sekunden später (unleserliche Lesungen dazwischen);
     /// datiert nach der Bestätigung fiel der eigentliche Kill aus dem Clip-Vorlauf.
     pub fn update_timed(&mut self, lines: &[Line], now: f64) -> Vec<(FeedEvent, f64)> {
-        self.visible.retain(|entry| now - entry.last_seen <= if entry.confirmed { self.forget_after } else { 0.9 });
+        let forget_after = self.forget_after;
+        self.visible.retain(|entry| !entry.is_gone(now, forget_after));
         let mut confirmed = Vec::new();
         // Jede Meldung einer Lesung gehört zu einer eigenen Beobachtung: Zwei Kills am
         // selben Gegner stehen als zwei gleiche Meldungen untereinander.
@@ -277,6 +296,7 @@ impl KillfeedTracker {
                     taken[i] = true;
                     let entry = &mut self.visible[i];
                     entry.last_seen = now;
+                    entry.missed = 0;
                     // Die OCR-Fehler wandern von Lesung zu Lesung („Remard Kaito“ → „Rehhard
                     // Kdto“) – jede Schreibweise merken, sonst zählt dieselbe Meldung doppelt.
                     if entry.keys.len() < 16 && !entry.keys.contains(&key) {
@@ -288,9 +308,14 @@ impl KillfeedTracker {
                     }
                 }
                 None => {
-                    self.visible.push(FeedObservation { keys: vec![key], first_seen: now, last_seen: now, confirmed: false });
+                    self.visible.push(FeedObservation { keys: vec![key], first_seen: now, last_seen: now, missed: 0, confirmed: false });
                     taken.push(true);
                 }
+            }
+        }
+        for (entry, seen) in self.visible.iter_mut().zip(&taken) {
+            if !seen {
+                entry.missed += 1;
             }
         }
         confirmed
@@ -586,6 +611,24 @@ mod tests {
         assert_eq!(t.update(&[], 6.0).len(), 0);
         assert_eq!(t.update(&[kill.clone()], 6.5).len(), 0);
         assert_eq!(t.update(&[kill], 6.8).len(), 1);
+    }
+
+    /// Schwacher PC: nur etwa alle 1,3 s eine Lesung, dazwischen auch mal eine unleserliche.
+    #[test]
+    fn slow_reads_still_confirm_and_count_once() {
+        let kill = line("Du hast Max Mustermann [12] getötet");
+        let mut t = KillfeedTracker::default();
+        assert!(t.update(&[kill.clone()], 0.0).is_empty());
+        assert_eq!(t.update_timed(&[kill.clone()], 1.3), vec![(FeedEvent::Kill("Max Mustermann [12]".into()), 0.0)]);
+        assert!(t.update(&[], 2.6).is_empty());
+        assert!(t.update(&[kill.clone()], 3.9).is_empty(), "eine unleserliche Lesung ist kein neuer Kill");
+        assert!(t.update(&[kill.clone()], 5.2).is_empty());
+        // Nach zwei leeren Lesungen ist die Meldung weg; die nächste ist ein neuer Kill.
+        for now in [6.5, 7.8] {
+            assert!(t.update(&[], now).is_empty());
+        }
+        assert!(t.update(&[kill.clone()], 9.1).is_empty());
+        assert_eq!(t.update(&[kill], 10.4).len(), 1);
     }
 
     #[test]

@@ -34,6 +34,14 @@ test('Ein Kill ohne Namen, mehrere Teile, viele Namen werden gekürzt', () => {
   assert.match(many, /und 2 weitere/)
 })
 
+test('Aufnahme: Programm, Encoder und Codec, nur wenn die App sie meldet', () => {
+  const base = { agentName: 'A', badge: '1', startedAt, kills: 1 }
+  const nvenc = killClipMessage({ ...base, recording: { program: 'FIB Self-Clip', encoder: 'NVIDIA (NVENC)', codec: 'H.264' } })
+  assert.match(nvenc, /`🎥` › Aufgenommen mit FIB Self\\-Clip · NVIDIA \\\(NVENC\\\) · H\.264$/m)
+  assert.match(killClipMessage({ ...base, recording: { program: 'Medal' } }), /Aufgenommen mit Medal$/m)
+  assert.doesNotMatch(killClipMessage(base), /Aufgenommen/)
+})
+
 test('Erwähnungen in Namen pingen niemanden', () => {
   assert.equal(escapeDiscord('@everyone'), '@​everyone')
 })

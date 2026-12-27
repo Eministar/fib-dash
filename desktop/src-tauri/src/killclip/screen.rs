@@ -686,7 +686,14 @@ impl Screen {
             self.pending = None;
         }
         if self.pending.is_some() {
-            return self.read_pending(regions, Duration::ZERO);
+            let frame = self.read_pending(regions, Duration::ZERO)?;
+            if self.pending.is_none() {
+                // Gleich das nächste Bild anfordern. Sonst brächte bei ausgelasteter GPU nur jeder
+                // zweite Scan ein Bild – zu selten, um eine Kill-Meldung zu bestätigen. Ein
+                // Fehler hier zeigt sich beim nächsten Scan erneut.
+                let _ = self.grab_inner(regions, interval, false);
+            }
+            return Ok(frame);
         }
         self.grab_inner(regions, interval, false)?;
         self.read_pending(regions, READ_WAIT)
@@ -840,7 +847,6 @@ impl Screen {
     }
 
     /// Ganzer Monitor – für den Einrichtungs-Screenshot.
-    #[cfg(test)]
     pub fn screenshot(&mut self) -> Result<Image, String> {
         let full = Region { x: 0, y: 0, width: self.width, height: self.height };
         // Das erste Bild nach dem Start kommt erst nach einem Moment.

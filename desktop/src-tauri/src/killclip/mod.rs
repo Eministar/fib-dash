@@ -275,6 +275,7 @@ fn changed(a: &[u8], b: &[u8]) -> bool {
 const MARKER_TICK: Duration = Duration::from_millis(100);
 // Meldungen bleiben Sekunden sichtbar. Nur der kurze Marker braucht 10 Hz.
 const FEED_TICK: Duration = Duration::from_millis(500);
+const MIN_PAUSE: Duration = Duration::from_millis(20);
 
 /// Meldet einen Bildschirmfehler erst, wenn er länger als 5 Sekunden anhält.
 fn report_screen_error(app: &AppHandle, status: &Arc<Mutex<Status>>, failing_since: &mut Option<Instant>, error: String) {
@@ -314,12 +315,8 @@ fn watch(
     status: Arc<Mutex<Status>>,
     jobs: mpsc::Sender<Session>,
 ) {
-    // Nur dieser Hintergrund-Thread bekommt weniger CPU-Priorität; Recorder
-    // und UI bleiben unberührt. Der Thread endet zusammen mit dem Wächter.
-    unsafe {
-        use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL};
-        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-    }
+    // Bewusst normale CPU-Priorität: Mit weniger kam der Wächter neben einem Spiel, das
+    // alle Kerne auslastet, zu selten dran und verpasste Meldungen.
     let mut ocr = if config.killfeed.is_some() {
         match ocr::LiveFeedOcr::new() {
             Ok(ocr) => Some(ocr),
@@ -468,9 +465,8 @@ fn watch(
             }
         }
 
-        if let Some(rest) = interval.checked_sub(tick.elapsed()) {
-            thread::sleep(rest);
-        }
+        // Auch wenn ein Durchlauf länger als der Takt braucht: dem Spiel Luft lassen.
+        thread::sleep(interval.saturating_sub(tick.elapsed()).max(MIN_PAUSE));
     }
 
     screen::release();
@@ -493,7 +489,8 @@ fn work(app: AppHandle, target: Target, status: Arc<Mutex<Status>>, jobs: mpsc::
     }
 }
 
-/// Lässt das Clip-Programm speichern und wartet auf die Datei. Self-Clip schreibt nur
+/// Lässt das Clip-Programm speichern und wartet auf die Datei. Liefert dazu die Uhrzeit,
+/// zu der die Aufnahme endet. Self-Clip schreibt nur
 /// die letzten `seconds` (statt bis zu 10 Minuten Puffer mitten im Spiel auf die Platte).
 fn save_replay(app: &AppHandle, seconds: Option<u32>) -> Result<(PathBuf, SystemTime), String> {
     let state = app.state::<AppState>();
@@ -507,7 +504,7 @@ fn save_replay(app: &AppHandle, seconds: Option<u32>) -> Result<(PathBuf, System
         if settings.clipper == crate::settings::Clipper::SelfClip {
             let buffer = settings.self_clip.buffer_seconds;
             let seconds = seconds.map_or(buffer, |s| s.min(buffer));
-            return Ok((state.recorder.save(app, seconds, &crate::effective_clip_dir(app, &settings))?, saved_at));
+            return state.recorder.save(app, seconds, &crate::effective_clip_dir(app, &settings));
         }
         let keys = clipper::parse_hotkey(&crate::effective_clipper_hotkey(&settings))?;
         clipper::press_hotkey(&keys)?;
@@ -531,6 +528,29 @@ fn remember_replay_length(app: &AppHandle, clip_len: f64) {
     }
 }
 
+/// Womit aufgenommen wurde – steht in der Discord-Nachricht. Nur, was die App wirklich
+/// weiß: Encoder der laufenden Self-Clip-Aufnahme und Codec aus der Datei.
+fn recording_info(app: &AppHandle, source: &std::path::Path) -> serde_json::Value {
+    use crate::settings::Clipper;
+    let state = app.state::<AppState>();
+    let clipper = state.settings.lock().unwrap().clipper;
+    let (program, encoder) = match clipper {
+        Clipper::SelfClip => ("FIB Self-Clip", state.recorder.active_encoder()),
+        // Instant Replay nimmt immer mit NVENC auf; ohne NVIDIA-Einstellungen ist es nicht installiert.
+        Clipper::Nvidia => ("NVIDIA Instant Replay", clipper::replay_seconds(clipper).map(|_| "NVIDIA (NVENC)")),
+        Clipper::Amd => ("AMD Instant Replay", None),
+        Clipper::Medal => ("Medal", None),
+    };
+    let mut info = json!({ "program": program });
+    if let Some(encoder) = encoder {
+        info["encoder"] = json!(encoder);
+    }
+    if let Some(codec) = render::video_codec(source) {
+        info["codec"] = json!(codec);
+    }
+    info
+}
+
 fn process(app: &AppHandle, target: &Target, status: &Arc<Mutex<Status>>, session: &Session) -> Result<(), String> {
     let config = app.state::<AppState>().settings.lock().unwrap().kill_clip.clone();
     update_status(app, status, |s| s.phase = "saving".into());
@@ -540,6 +560,7 @@ fn process(app: &AppHandle, target: &Target, status: &Arc<Mutex<Status>>, sessio
     let (source, saved_at) = save_replay(app, Some(needed))?;
     let clip_len = media::duration_seconds(&source).ok_or("Länge der Aufnahme nicht lesbar")?;
     remember_replay_length(app, clip_len);
+    let recording = recording_info(app, &source);
 
     // Kill-Zeitpunkte relativ zur Aufnahme: sie endet beim Speichern.
     let kills: Vec<f64> = session
@@ -600,7 +621,17 @@ fn process(app: &AppHandle, target: &Target, status: &Arc<Mutex<Status>>, sessio
     let ended_at = chrono::DateTime::<chrono::Utc>::from(last).to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     for (index, (path, kills, victims)) in rendered.iter().enumerate() {
         let link = tauri::async_runtime::block_on(async {
-            let upload_id = api::upload_file(&client, path, Arc::default(), |_| {}).await?;
+            // Wackelige Verbindung: später weiterladen, schon übertragene Teile bleiben erhalten.
+            let mut waits = [5, 20, 60].into_iter();
+            let upload_id = loop {
+                match api::upload_file(&client, path, Arc::default(), |_| {}).await {
+                    Ok(id) => break id,
+                    Err(error) => match waits.next().filter(|_| error != api::UNAUTHORIZED) {
+                        Some(seconds) => tokio::time::sleep(Duration::from_secs(seconds)).await,
+                        None => return Err(error),
+                    },
+                }
+            };
             let body = json!({
                 "uploadId": upload_id,
                 "startedAt": started_at,
@@ -609,6 +640,7 @@ fn process(app: &AppHandle, target: &Target, status: &Arc<Mutex<Status>>, sessio
                 "victims": victims,
                 "part": index + 1,
                 "parts": parts,
+                "recording": recording,
             });
             let result = api::call(&client, "POST", "/api/desktop/kill-clips", Some(body)).await?;
             Ok::<_, String>(result.get("link").and_then(|l| l.as_str()).map(str::to_string))
@@ -623,6 +655,27 @@ pub fn record_reference(app: &AppHandle) -> Result<(PathBuf, f64), String> {
     let (path, _) = save_replay(app, None)?;
     let duration = media::duration_seconds(&path).ok_or("Länge der Aufnahme nicht lesbar")?;
     Ok((path, duration))
+}
+
+/// Einrichtung: sofort den Bildschirm fotografieren (die Meldung steht nur ein paar
+/// Sekunden) und darin nach der Kill-Meldung suchen.
+pub fn screen_reference(app: &AppHandle) -> Result<Option<reference::Reference>, String> {
+    let frame = screenshot_path(app).ok_or("Cache-Ordner fehlt")?;
+    let marker = marker_frame_path(app).ok_or("Cache-Ordner fehlt")?;
+    let mut shots = Vec::new();
+    for round in 0..3 {
+        if round > 0 {
+            thread::sleep(Duration::from_millis(400));
+        }
+        // Ein einzelnes misslungenes Bild macht nichts.
+        if let Ok(shot) = screen::with_screen(|s| s.screenshot()) {
+            shots.push(shot);
+        }
+    }
+    if !app.state::<AppState>().kill_clips.watcher.is_active() {
+        screen::release();
+    }
+    reference::from_screens(&shots, &frame, &marker)
 }
 
 /// Einrichtung: Bilder um den markierten Kill auswerten und als Referenz ablegen.

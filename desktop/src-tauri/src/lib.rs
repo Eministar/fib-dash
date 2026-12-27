@@ -166,7 +166,7 @@ fn show_main_window(app: &AppHandle) {
 fn save_clip_now(app: &AppHandle, settings: &Settings) -> Result<PathBuf, String> {
     if settings.clipper == settings::Clipper::SelfClip {
         let recorder = &app.state::<AppState>().recorder;
-        return recorder.save(app, settings.self_clip.buffer_seconds, &effective_clip_dir(app, settings));
+        return recorder.save(app, settings.self_clip.buffer_seconds, &effective_clip_dir(app, settings)).map(|(path, _)| path);
     }
     let keys = clipper::parse_hotkey(&effective_clipper_hotkey(settings))?;
     let since = SystemTime::now() - Duration::from_millis(500);
@@ -585,7 +585,18 @@ fn killclip_calibration(app: AppHandle, state: State<AppState>, active: bool) ->
 /// Einrichtungstaste im Spiel: Replay mit dem Kill speichern und im Einrichtungsfenster zeigen.
 fn emit_reference_clip(app: &AppHandle) {
     let _ = app.emit("killclip-reference-clip", json!({ "saving": true }));
-    let payload = match killclip::record_reference(app) {
+    // Die Aufnahme läuft nur als Reserve mit, falls auf dem Bildschirm nichts zu lesen ist.
+    let recorder_app = app.clone();
+    let recording = std::thread::spawn(move || killclip::record_reference(&recorder_app));
+    match killclip::screen_reference(app) {
+        Ok(Some(reference)) => {
+            let _ = app.emit("killclip-reference-clip", json!({ "reference": reference }));
+            return;
+        }
+        Ok(None) => {}
+        Err(error) => eprintln!("Einrichtung vom Bildschirm: {error}"),
+    }
+    let payload = match recording.join().unwrap_or_else(|_| Err("Aufnahme fehlgeschlagen".into())) {
         Ok((path, duration)) => json!({ "path": path.display().to_string(), "duration": duration }),
         Err(message) => json!({ "error": message }),
     };

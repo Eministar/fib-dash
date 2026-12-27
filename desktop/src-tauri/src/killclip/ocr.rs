@@ -35,6 +35,9 @@ pub struct LiveFeedOcr {
 /// am besten, 160/3× macht andere Fehler und fängt auf, was 170/4× nicht liest.
 const LIVE_VARIANTS: [(u8, u32); 2] = [(170, 4), (160, 3)];
 
+/// Selbst die kürzeste Meldung („Du hast X getötet“) hat ein Vielfaches davon.
+const MIN_TEXT_PIXELS: usize = 40;
+
 impl LiveFeedOcr {
     pub fn new() -> Result<Self, String> {
         Ok(Self { ocr: Ocr::new()?, variant: 0, retry_pending: false })
@@ -45,6 +48,11 @@ impl LiveFeedOcr {
     }
 
     pub fn read(&mut self, image: &Image) -> Result<Vec<Line>, String> {
+        // Ohne helle Schrift im Bereich steht dort keine Meldung: die teure OCR sparen.
+        if super::pixels::bright_pixels(&image.bgra, 160) < MIN_TEXT_PIXELS {
+            self.retry_pending = false;
+            return Ok(Vec::new());
+        }
         let (threshold, scale) = LIVE_VARIANTS[self.variant];
         let prepared = Image { width: image.width, height: image.height, bgra: super::pixels::threshold_bgra(&image.bgra, threshold) };
         let lines = self.ocr.read_with(&prepared, scale, false)?;

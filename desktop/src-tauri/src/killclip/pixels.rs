@@ -50,9 +50,19 @@ pub fn threshold_bgra(source: &[u8], threshold: u8) -> Vec<u8> {
         .collect()
 }
 
+/// Wie viele Pixel heller als `threshold` sind.
+pub fn bright_pixels(source: &[u8], threshold: u8) -> usize {
+    source.chunks_exact(4).filter(|p| ((p[2] as u32 * 77 + p[1] as u32 * 150 + p[0] as u32 * 29) >> 8) as u8 > threshold).count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn counts_only_bright_pixels() {
+        assert_eq!(bright_pixels(&[230, 230, 230, 255, 40, 35, 30, 255, 160, 160, 160, 255], 160), 1);
+    }
 
     #[test]
     fn threshold_keeps_bright_text_and_drops_the_dark_box() {

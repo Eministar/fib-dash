@@ -108,6 +108,10 @@ fn read_everywhere(ocr: &Ocr, image: &Image) -> Result<Vec<(Line, u32, u32)>, St
         for col in 0..3 {
             let (x, y) = (col * image.width / 4, row * image.height / 4);
             let Some(tile) = image.crop(Region { x, y, width: tile_w, height: tile_h }) else { continue };
+            // Dunkle Kacheln enthalten keine Meldung; das spart auf schwachen PCs viel Zeit.
+            if super::pixels::bright_pixels(&tile.bgra, 120) < 40 {
+                continue;
+            }
             let read = ocr.read_feed(&tile)?;
             // Umgebrochene Meldungen mitsamt beiden Zeilen lokalisieren.
             // Nicht über Kachelgrenzen hinweg zusammenfügen.
@@ -145,6 +149,68 @@ fn feed_region(line: (f32, f32, f32, f32), width: u32, height: u32) -> Region {
     Region { x: left as u32, y: top as u32, width: (right - left) as u32, height: (bottom - top) as u32 }
 }
 
+/// Eine Fundstelle: Bereich, Name (falls lesbar) und gelesener Text.
+type Found = (Region, Option<String>, String);
+
+/// Sucht „Du hast … getötet“ im ganzen Bild. `guess` merkt sich eine Zeile, in der nur
+/// „getötet“ lesbar war: als Vorschlag, aber noch kein Kill.
+fn find_kill(ocr: &Ocr, frame: &Image, guess: &mut Option<Found>) -> Result<Option<Found>, String> {
+    for (line, dx, dy) in read_everywhere(ocr, frame)? {
+        let region = feed_region(line_box(&line, dx, dy), frame.width, frame.height);
+        match detect::classify(&line) {
+            Some(FeedEvent::Kill(victim)) => return Ok(Some((region, Some(victim), line.text()))),
+            None if guess.is_none() && detect::mentions_killed(&line) && !detect::mentions_death(&line) => {
+                *guess = Some((region, None, line.text()));
+            }
+            _ => {}
+        }
+    }
+    Ok(None)
+}
+
+fn marker_score(frame: &Image) -> f32 {
+    frame
+        .crop(center_region(frame.width, frame.height))
+        .map_or(0.0, |c| detect::marker_score(&detect::marker_mask(&c.bgra), c.width as usize, c.height as usize))
+}
+
+/// Einrichtung direkt vom Bildschirm: pixelscharf statt aus einem komprimierten Video, und
+/// niemand muss den Moment des Kills suchen. `None`, wenn keine Meldung zu lesen war.
+pub fn from_screens(shots: &[Image], frame_path: &Path, marker_path: &Path) -> Result<Option<Reference>, String> {
+    let ocr = Ocr::new()?;
+    let mut found = None;
+    for shot in shots {
+        if let Some(hit) = find_kill(&ocr, shot, &mut None)? {
+            found = Some((shot, hit));
+            break;
+        }
+    }
+    let Some((shot, (region, victim, line))) = found else { return Ok(None) };
+    if let Some(dir) = frame_path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    shot.save_bmp(frame_path).map_err(|e| e.to_string())?;
+    let (marker, score) = shots.iter().map(|s| (s, marker_score(s))).fold((shot, 0.0), |best, next| if next.1 > best.1 { next } else { best });
+    let marker_seen = score >= MARKER_THRESHOLD;
+    if marker_seen {
+        marker.save_bmp(marker_path).map_err(|e| e.to_string())?;
+    } else {
+        let _ = std::fs::remove_file(marker_path);
+    }
+    Ok(Some(Reference {
+        path: frame_path.display().to_string(),
+        marker_path: marker_seen.then(|| marker_path.display().to_string()),
+        width: shot.width,
+        height: shot.height,
+        at: 0.0,
+        killfeed: Some(region),
+        victim,
+        line: Some(line),
+        hitmarker: marker_seen.then(|| center_region(shot.width, shot.height)),
+        marker_score: score,
+    }))
+}
+
 /// Sieht sich die Bilder um `at` (Sekunden im Clip) an und findet Kill-Feed und Marker.
 pub fn analyze(clip: &Path, at: f64, frame_path: &Path, marker_path: &Path) -> Result<Reference, String> {
     if !at.is_finite() {
@@ -162,11 +228,7 @@ pub fn analyze(clip: &Path, at: f64, frame_path: &Path, marker_path: &Path) -> R
     let (marker_index, marker_score) = marker_frames
         .iter()
         .enumerate()
-        .map(|(i, frame)| {
-            let crop = frame.crop(center);
-            let score = crop.map_or(0.0, |c| detect::marker_score(&detect::marker_mask(&c.bgra), c.width as usize, c.height as usize));
-            (i, score)
-        })
+        .map(|(i, frame)| (i, marker_score(frame)))
         .fold((0, 0.0f32), |best, next| if next.1 > best.1 { next } else { best });
     let marker_seen = marker_score >= MARKER_THRESHOLD;
 
@@ -174,28 +236,31 @@ pub fn analyze(clip: &Path, at: f64, frame_path: &Path, marker_path: &Path) -> R
     let ocr = Ocr::new()?;
     let start = if marker_seen { marker_times[marker_index] } else { at };
     // Auch vor dem Klick suchen: oft wird erst auf die bereits sichtbare Meldung geklickt.
-    let feed_times: Vec<f64> = [0.0, 0.3, 0.7, -0.5, 1.2, -1.0, 2.0].iter()
-        .map(|d| (start + d).clamp(0.0, (frames.duration - 0.05).max(0.0))).collect();
-    let feed_frames = frames.at(&feed_times)?;
-    let mut found: Option<(usize, Region, Option<String>, String)> = None;
-    let mut guess: Option<(usize, Region, String)> = None;
-    'frames: for (index, frame) in feed_frames.iter().enumerate() {
-        for (line, dx, dy) in read_everywhere(&ocr, frame)? {
-            let region = feed_region(line_box(&line, dx, dy), width, height);
-            match detect::classify(&line) {
-                Some(FeedEvent::Kill(victim)) => {
-                    found = Some((index, region, Some(victim), line.text()));
-                    break 'frames;
-                }
-                // Nur „getötet“ lesbar: Bereich vorschlagen, aber noch kein Kill.
-                None if guess.is_none() && detect::mentions_killed(&line) && !detect::mentions_death(&line) => {
-                    guess = Some((index, region, line.text()));
-                }
-                _ => {}
+    // Danach weiter weg: Auf langsamen PCs liegen Klick und Meldung oft Sekunden auseinander.
+    let near: &[f64] = &[0.0, 0.3, 0.7, -0.5, 1.2, -1.0, 2.0];
+    let far: &[f64] = &[-2.0, 3.0, -3.5, 4.5, -5.0, 6.0];
+    let mut feed_times: Vec<f64> = Vec::new();
+    let mut feed_frames: Vec<Image> = Vec::new();
+    let mut found: Option<(usize, Found)> = None;
+    let mut guess: Option<(usize, Found)> = None;
+    'search: for offsets in [near, far] {
+        let times: Vec<f64> = offsets.iter().map(|d| (start + d).clamp(0.0, (frames.duration - 0.05).max(0.0))).collect();
+        feed_times.extend(&times);
+        for frame in frames.at(&times)? {
+            let index = feed_frames.len();
+            let mut hint = None;
+            let hit = find_kill(&ocr, &frame, &mut hint)?;
+            feed_frames.push(frame);
+            if let Some(hit) = hit {
+                found = Some((index, hit));
+                break 'search;
+            }
+            if guess.is_none() {
+                guess = hint.map(|hint| (index, hint));
             }
         }
     }
-    let found = found.or(guess.map(|(index, region, text)| (index, region, None, text)));
+    let found = found.or(guess);
 
     // Einrichtungsbild: das mit der Meldung; sonst das mit dem Marker; sonst der gewählte Moment.
     let (image, image_at) = match &found {
@@ -221,9 +286,9 @@ pub fn analyze(clip: &Path, at: f64, frame_path: &Path, marker_path: &Path) -> R
         width,
         height,
         at: image_at.clamp(0.0, frames.duration),
-        killfeed: found.as_ref().map(|(_, region, ..)| *region),
-        victim: found.as_ref().and_then(|(_, _, victim, _)| victim.clone()),
-        line: found.map(|(.., text)| text),
+        killfeed: found.as_ref().map(|(_, (region, ..))| *region),
+        victim: found.as_ref().and_then(|(_, (_, victim, _))| victim.clone()),
+        line: found.map(|(_, (.., text))| text),
         hitmarker: marker_seen.then_some(center),
         marker_score,
     })
