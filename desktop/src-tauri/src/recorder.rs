@@ -31,6 +31,12 @@ const FFMPEG_SHA256: &str = "04861d3339c5ebe38b56c19a15cf2c0cc97f5de4fa8910e4d47
 const FFMPEG_DOWNLOAD_BYTES: u64 = 92_234_348;
 
 const SEGMENT_SECONDS: u32 = 2;
+/// Ohne neues fertiges Stück in dieser Zeit steht die Aufnahme. ffmpeg kann dabei noch
+/// laufen: Verliert `ddagrab` den Bildschirm (Spielstart, Sperrbildschirm), hängt es oder
+/// schreibt nur noch Ton weiter.
+const STALL_AFTER: Duration = Duration::from_secs(10);
+const WATCH_INTERVAL: Duration = Duration::from_secs(2);
+const MAX_RESTART_DELAY: Duration = Duration::from_secs(60);
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
 
@@ -114,6 +120,10 @@ struct Running {
 
 #[derive(Default)]
 pub struct Recorder {
+    /// Start, Stopp und Speichern laufen nie gleichzeitig (der Neustart leert den Puffer).
+    lifecycle: Mutex<()>,
+    /// Womit aufgenommen werden soll; `None` = bewusst aus. Danach richtet sich der Wächter.
+    wanted: Mutex<Option<Config>>,
     running: Mutex<Option<Running>>,
     error: Mutex<Option<String>>,
     encoder: Mutex<Option<&'static Encoder>>,
@@ -235,7 +245,8 @@ unsafe fn start_client(client: windows::Win32::Media::Audio::IAudioClient, pid: 
         // Prozess-Loopback verlangt den Ereignis-Modus; abgeholt wird trotzdem im Takt.
         flags |= AUDCLNT_STREAMFLAGS_EVENTCALLBACK;
     }
-    client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 2_000_000, 0, &wave, None)?;
+    // 2 s Puffer: Hängt ffmpeg kurz, geht kein Ton verloren.
+    client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 20_000_000, 0, &wave, None)?;
     if pid.is_some() {
         let event = CreateEventW(None, false, false, windows::core::PCWSTR::null())?;
         client.SetEventHandle(event)?;
@@ -321,33 +332,95 @@ unsafe fn open_process_loopback(pid: u32) -> windows::core::Result<Capture> {
     start_client(client, Some(pid))
 }
 
-/// Prozess-ID von FiveM (der Starter; das Spiel läuft als dessen Kindprozess).
-pub fn find_game_pid() -> Option<u32> {
+/// Ruft `visit` für jeden laufenden Prozess mit ID und kleingeschriebenem Dateinamen auf.
+fn each_process(mut visit: impl FnMut(u32, &str)) {
     use windows::Win32::{
         Foundation::CloseHandle,
         System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS},
     };
     unsafe {
-        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
+        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return };
         let mut entry = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
-        let mut launcher = None;
-        let mut game = None;
         if Process32FirstW(snapshot, &mut entry).is_ok() {
             loop {
                 let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
-                let name = String::from_utf16_lossy(&entry.szExeFile[..len]).to_ascii_lowercase();
-                if name == "fivem.exe" {
-                    launcher = Some(entry.th32ProcessID);
-                } else if name.starts_with("fivem_") && name.contains("gtaprocess") {
-                    game = Some(entry.th32ProcessID);
-                }
+                visit(entry.th32ProcessID, &String::from_utf16_lossy(&entry.szExeFile[..len]).to_ascii_lowercase());
                 if Process32NextW(snapshot, &mut entry).is_err() {
                     break;
                 }
             }
         }
         let _ = CloseHandle(snapshot);
-        launcher.or(game)
+    }
+}
+
+fn is_game_process(name: &str) -> bool {
+    name.starts_with("fivem_") && name.contains("gtaprocess")
+}
+
+/// Prozess-ID von FiveM (der Starter; das Spiel läuft als dessen Kindprozess).
+pub fn find_game_pid() -> Option<u32> {
+    let (mut launcher, mut game) = (None, None);
+    each_process(|pid, name| {
+        if name == "fivem.exe" {
+            launcher = Some(pid);
+        } else if is_game_process(name) {
+            game = Some(pid);
+        }
+    });
+    launcher.or(game)
+}
+
+/// Erkennt, ob FiveM gerade das Fenster im Vordergrund ist. Die Prozessliste wird nur
+/// gelesen, wenn das Fenster zu einem anderen Prozess gehört als beim letzten Mal.
+#[derive(Default)]
+pub struct GameFocus {
+    last: Option<(u32, bool)>,
+}
+
+impl GameFocus {
+    pub fn is_active(&mut self) -> bool {
+        use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+        let mut pid = 0;
+        unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid)) };
+        if pid == 0 {
+            return false;
+        }
+        if let Some((last, game)) = self.last {
+            if last == pid {
+                return game;
+            }
+        }
+        let mut game = false;
+        each_process(|id, name| game |= id == pid && (name == "fivem.exe" || is_game_process(name)));
+        self.last = Some((pid, game));
+        game
+    }
+}
+
+/// Hält die Tonspur lückenlos an der Uhr. ffmpeg zählt nur Samples: Fehlt etwas, kommt
+/// Stille davor; läuft der Ton zu weit voraus, wird der Überschuss verworfen.
+struct AudioClock {
+    rate: u64,
+    written: u64,
+}
+
+impl AudioClock {
+    /// Gleicht `buffer` (gerade abgeholter Ton, `frame_bytes` je Frame) an `elapsed` an.
+    fn align(&mut self, buffer: &mut Vec<u8>, frame_bytes: usize, elapsed: Duration) {
+        let expected = (elapsed.as_secs_f64() * self.rate as f64) as u64;
+        let captured = (buffer.len() / frame_bytes) as u64;
+        let total = self.written + captured;
+        let (slack, tolerance, max_lead) = (self.rate / 50, self.rate / 10, self.rate / 4);
+        if expected > total + tolerance {
+            // Die Lücke liegt vor dem eben abgeholten Ton, nicht dahinter.
+            let missing = (expected - total - slack) as usize;
+            buffer.splice(0..0, std::iter::repeat_n(0u8, missing * frame_bytes));
+        } else if total > expected + max_lead {
+            let excess = (total - expected).min(captured) as usize;
+            buffer.drain(..excess * frame_bytes);
+        }
+        self.written += (buffer.len() / frame_bytes) as u64;
     }
 }
 
@@ -371,10 +444,24 @@ fn audio_thread(
     }
     let Ok(mut stdin) = stdin_rx.recv() else { return };
     let frame_bytes = format.bytes_per_frame();
+    // Etwas Stille vorab und warten, bis ffmpeg sie gelesen hat (Flush blockiert so lange).
+    // Erst dann läuft die Uhr, sonst läge der Ton um die Startzeit von ffmpeg neben dem Bild.
+    let lead_in = format.rate as usize / 10;
+    if stdin.write_all(&vec![0; lead_in * frame_bytes]).is_err() {
+        return;
+    }
+    unsafe {
+        use std::os::windows::io::AsRawHandle;
+        let _ = windows::Win32::Storage::FileSystem::FlushFileBuffers(windows::Win32::Foundation::HANDLE(stdin.as_raw_handle()));
+    }
     let started = Instant::now();
-    let mut written: u64 = 0;
+    let mut clock = AudioClock { rate: format.rate as u64, written: 0 };
     let mut buffer: Vec<u8> = Vec::new();
     let mut capture: Option<Capture> = None;
+    // Für welchen Spielprozess zuletzt geöffnet wurde und ob das wie gewünscht klappte.
+    let mut opened_for: Option<Option<u32>> = None;
+    let mut fallback = false;
+    let mut opened_at = Instant::now();
     let mut last_check = Instant::now() - Duration::from_secs(10);
 
     while !stop.load(Ordering::SeqCst) {
@@ -382,14 +469,20 @@ fn audio_thread(
         if enabled && last_check.elapsed() >= Duration::from_secs(2) {
             last_check = Instant::now();
             let game = find_game_pid();
-            let wanted_matches = matches!((&capture, game), (Some(c), g) if c.pid == g);
-            if !wanted_matches {
+            // Klappt der Spielton nicht direkt, bleibt das Ausgabegerät offen; ein neuer
+            // Versuch alle zwei Sekunden würde den Ton jedes Mal zerhacken.
+            let retry = (capture.is_none() && opened_at.elapsed() >= Duration::from_secs(5))
+                || (fallback && opened_at.elapsed() >= Duration::from_secs(60));
+            if opened_for != Some(game) || retry {
+                opened_for = Some(game);
+                opened_at = Instant::now();
                 // Alte Aufnahme erst beenden, dann die neue öffnen.
                 drop(capture.take());
                 capture = match game {
                     Some(pid) => unsafe { open_process_loopback(pid) }.ok().or_else(|| unsafe { open_device_loopback() }.ok()),
                     None => unsafe { open_device_loopback() }.ok(),
                 };
+                fallback = game.is_some() && capture.as_ref().is_some_and(|c| c.pid.is_none());
                 *source_label.lock().unwrap() = match &capture {
                     Some(Capture { pid: Some(_), .. }) => "FiveM (Spielton direkt)".into(),
                     Some(_) => "Standard-Ausgabegerät".into(),
@@ -400,9 +493,18 @@ fn audio_thread(
 
         thread::sleep(Duration::from_millis(10));
         buffer.clear();
+        let mut lost = false;
         if let Some(Capture { capture: client, .. }) = &capture {
             unsafe {
-                while client.GetNextPacketSize().unwrap_or(0) > 0 {
+                loop {
+                    match client.GetNextPacketSize() {
+                        Ok(0) => break,
+                        Ok(_) => {}
+                        Err(_) => {
+                            lost = true;
+                            break;
+                        }
+                    }
                     let (mut data, mut frames, mut flags) = (std::ptr::null_mut(), 0u32, 0u32);
                     if client.GetBuffer(&mut data, &mut frames, &mut flags, None, None).is_err() {
                         break;
@@ -415,28 +517,49 @@ fn audio_thread(
                         buffer.extend_from_slice(std::slice::from_raw_parts(data, len));
                     }
                     let _ = client.ReleaseBuffer(frames);
-                    written += frames as u64;
                 }
             }
         }
-        // Lücken (Stille, Quellenwechsel) bis auf 20 ms an die Uhr heranfüllen.
-        let expected = (started.elapsed().as_secs_f64() * format.rate as f64) as u64;
-        let slack = format.rate as u64 / 50;
-        if expected > written + slack * 5 {
-            let missing = expected - written - slack;
-            buffer.resize(buffer.len() + missing as usize * frame_bytes, 0);
-            written += missing;
+        // Gerät abgezogen oder umgestellt: beim nächsten Durchlauf neu öffnen.
+        if lost {
+            capture = None;
+            opened_for = None;
         }
+        clock.align(&mut buffer, frame_bytes, started.elapsed());
         if !buffer.is_empty() && stdin.write_all(&buffer).is_err() {
             break;
         }
     }
 }
 
+/// Alter des zuletzt abgeschlossenen Stücks. Das neueste wird noch beschrieben und zählt
+/// nicht: Fällt nur das Bild aus, wächst es mit Ton endlos weiter und sähe frisch aus.
+fn last_finished_age(dir: &Path) -> Option<Duration> {
+    let mut times: Vec<SystemTime> = segments(dir).into_iter().map(|(time, _)| time).collect();
+    times.sort();
+    // Uhr zurückgestellt: als frisch behandeln.
+    times.iter().rev().nth(1).map(|time| time.elapsed().unwrap_or_default())
+}
+
+fn is_stalled(running_for: Duration, last_finished: Option<Duration>) -> bool {
+    last_finished.unwrap_or(running_for).min(running_for) > STALL_AFTER
+}
+
+fn segments(dir: &Path) -> Vec<(SystemTime, PathBuf)> {
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|e| e == "ts"))
+        .filter_map(|path| Some((std::fs::metadata(&path).ok()?.modified().ok()?, path)))
+        .collect()
+}
+
 impl Recorder {
-    pub fn status(&self, app: &AppHandle) -> Status {
+    /// Räumt ein beendetes ffmpeg weg; sonst gälte die Aufnahme weiter als laufend und beim
+    /// Speichern kämen immer wieder dieselben alten Stücke heraus.
+    fn reap(&self, app: &AppHandle) {
         let mut guard = self.running.lock().unwrap();
-        // Ist ffmpeg zwischendurch beendet worden?
         if let Some(running) = guard.as_mut() {
             if let Ok(Some(exit)) = running.child.try_wait() {
                 *self.error.lock().unwrap() = Some(format!("Aufnahme unerwartet beendet ({exit}). {}", last_log_line(app)));
@@ -444,13 +567,19 @@ impl Recorder {
                 *guard = None;
             }
         }
+    }
+
+    pub fn status(&self, app: &AppHandle) -> Status {
+        self.reap(app);
+        let guard = self.running.lock().unwrap();
         Status {
             installed: ffmpeg_path(app).is_some_and(|p| p.exists()),
             running: guard.is_some(),
             encoder: guard
                 .as_ref()
                 .map(|r| r.encoder.label.to_string())
-                .or_else(|| self.encoder.lock().unwrap().map(|e| e.label.to_string())),
+                // Während der Encoder-Suche ist die Sperre sekundenlang belegt – das Fenster nicht aufhalten.
+                .or_else(|| self.encoder.try_lock().ok().and_then(|e| e.map(|e| e.label.to_string()))),
             buffered_seconds: guard.as_ref().map(|r| (r.started.elapsed().as_secs() as u32).min(r.buffer_seconds)).unwrap_or(0),
             audio_source: guard.as_ref().map(|r| r.audio_source.lock().unwrap().clone()),
             error: self.error.lock().unwrap().clone(),
@@ -458,11 +587,18 @@ impl Recorder {
         }
     }
 
-    pub fn is_running(&self) -> bool {
+    pub fn is_running(&self, app: &AppHandle) -> bool {
+        self.reap(app);
         self.running.lock().unwrap().is_some()
     }
 
     pub fn stop(&self) {
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        *self.wanted.lock().unwrap() = None;
+        self.kill();
+    }
+
+    fn kill(&self) {
         if let Some(mut running) = self.running.lock().unwrap().take() {
             running.audio_stop.store(true, Ordering::SeqCst);
             let _ = running.child.kill();
@@ -471,13 +607,45 @@ impl Recorder {
     }
 
     pub fn start(&self, app: &AppHandle, config: &Config) -> Result<(), String> {
-        self.stop();
-        *self.error.lock().unwrap() = None;
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        *self.wanted.lock().unwrap() = Some(config.clone());
+        self.restart(app, config)
+    }
+
+    /// Nur mit gehaltener `lifecycle`-Sperre aufrufen.
+    fn restart(&self, app: &AppHandle, config: &Config) -> Result<(), String> {
+        self.kill();
         let result = self.spawn(app, config);
-        if let Err(error) = &result {
-            *self.error.lock().unwrap() = Some(error.clone());
-        }
+        *self.error.lock().unwrap() = result.as_ref().err().cloned();
         result
+    }
+
+    /// Läuft, solange die App läuft: startet eine beendete oder hängende Aufnahme neu.
+    pub fn watch(&self, app: &AppHandle) {
+        let mut delay = WATCH_INTERVAL;
+        let mut last_restart: Option<Instant> = None;
+        loop {
+            thread::sleep(WATCH_INTERVAL);
+            if last_restart.is_some_and(|at| at.elapsed() < delay) {
+                continue;
+            }
+            let _lifecycle = self.lifecycle.lock().unwrap();
+            let Some(config) = self.wanted.lock().unwrap().clone() else { continue };
+            self.reap(app);
+            let running_for = self.running.lock().unwrap().as_ref().map(|r| r.started.elapsed());
+            let finished = segments_dir(app).ok().and_then(|dir| last_finished_age(&dir));
+            if running_for.is_some_and(|time| !is_stalled(time, finished)) {
+                if running_for.is_some_and(|time| time >= MAX_RESTART_DELAY) {
+                    delay = WATCH_INTERVAL;
+                }
+                continue;
+            }
+            // Gesperrter Bildschirm o. Ä.: immer seltener versuchen.
+            delay = (delay * 2).min(MAX_RESTART_DELAY);
+            let _ = self.restart(app, &config);
+            last_restart = Some(Instant::now());
+            let _ = app.emit("selfclip-status", self.status(app));
+        }
     }
 
     fn spawn(&self, app: &AppHandle, config: &Config) -> Result<(), String> {
@@ -518,16 +686,19 @@ impl Recorder {
         let format = format_rx.recv_timeout(Duration::from_secs(5)).map_err(|_| "Tonaufnahme startet nicht".to_string())?;
 
         let log = std::fs::File::create(dir.join("ffmpeg.log")).map_err(|e| e.to_string())?;
+        // Den Ton nicht mit der Uhrzeit stempeln (`use_wallclock_as_timestamps`) und nicht per
+        // `aresample=async` nachziehen: Jedes Ruckeln beim Lesen der Pipe wurde so zu einem
+        // Aussetzer. `AudioClock` liefert lückenlosen Ton, ffmpeg zählt nur die Samples.
         let mut child = command(&ffmpeg)
             .args(["-hide_banner", "-loglevel", "error", "-nostats", "-filter_complex"])
             .arg(format!("ddagrab=output_idx=0:framerate={fps}:draw_mouse=0{}[v]", encoder.filter))
-            .args(["-thread_queue_size", "1024", "-use_wallclock_as_timestamps", "1", "-f", if format.float { "f32le" } else { "s16le" }])
+            .args(["-thread_queue_size", "1024", "-f", if format.float { "f32le" } else { "s16le" }])
             .args(["-ar", &format.rate.to_string(), "-ac", &format.channels.to_string(), "-i", "pipe:0"])
             .args(["-map", "[v]", "-map", "0:a", "-c:v", encoder.codec])
             .args(encoder.args)
             .args(["-b:v", &format!("{bitrate}M"), "-maxrate", &format!("{bitrate}M"), "-bufsize", &format!("{}M", bitrate * 2)])
             .args(["-g", &(fps * SEGMENT_SECONDS).to_string()])
-            .args(["-af", "aresample=async=1000", "-c:a", "aac", "-b:a", "160k", "-ac", "2"])
+            .args(["-c:a", "aac", "-b:a", "160k", "-ac", "2"])
             .args(["-f", "segment", "-segment_time", &SEGMENT_SECONDS.to_string(), "-segment_wrap", &wrap.to_string()])
             .args(["-reset_timestamps", "1", "-segment_format", "mpegts"])
             .arg(dir.join("seg%03d.ts"))
@@ -545,7 +716,8 @@ impl Recorder {
 
     /// Fügt die letzten `seconds` Sekunden zu einer MP4 zusammen.
     pub fn save(&self, app: &AppHandle, seconds: u32, out_dir: &Path) -> Result<PathBuf, String> {
-        if !self.is_running() {
+        let _lifecycle = self.lifecycle.lock().unwrap();
+        if !self.is_running(app) {
             return Err(self.error.lock().unwrap().clone().unwrap_or_else(|| "Self-Clip nimmt gerade nicht auf".into()));
         }
         let ffmpeg = ffmpeg_path(app).ok_or("ffmpeg fehlt")?;
@@ -553,13 +725,13 @@ impl Recorder {
     }
 
     fn save_with(ffmpeg: &Path, dir: &Path, seconds: u32, out_dir: &Path) -> Result<PathBuf, String> {
-        let mut segments: Vec<(SystemTime, PathBuf)> = std::fs::read_dir(&dir)
-            .map_err(|e| e.to_string())?
-            .filter_map(|entry| entry.ok())
-            .map(|entry| entry.path())
-            .filter(|path| path.extension().is_some_and(|e| e == "ts"))
-            .filter_map(|path| Some((std::fs::metadata(&path).ok()?.modified().ok()?, path)))
-            .collect();
+        if last_finished_age(dir).is_some_and(|age| age > STALL_AFTER) {
+            return Err("Die Aufnahme war stehen geblieben und wird neu gestartet. Dieser Clip konnte nicht gespeichert werden.".into());
+        }
+        // Reste, die älter sind als der gewünschte Zeitraum, gehören nicht in den Clip.
+        let max_age = Duration::from_secs((seconds + 3 * SEGMENT_SECONDS) as u64) + STALL_AFTER;
+        let mut segments = segments(dir);
+        segments.retain(|(time, _)| time.elapsed().unwrap_or_default() <= max_age);
         segments.sort();
         let wanted = (seconds / SEGMENT_SECONDS + 1) as usize;
         let chosen: Vec<&PathBuf> = segments.iter().rev().take(wanted).rev().map(|(_, p)| p).collect();
@@ -649,6 +821,68 @@ pub async fn install(app: &AppHandle, client: &reqwest::Client) -> Result<(), St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn clock() -> AudioClock {
+        AudioClock { rate: 1000, written: 0 }
+    }
+
+    #[test]
+    fn late_audio_passes_through_untouched() {
+        // Der Thread hing 500 ms, WASAPI hat alles aufgehoben: nichts einfügen, nichts verwerfen.
+        let mut clock = clock();
+        let mut buffer = vec![7; 2 * 495];
+        clock.align(&mut buffer, 2, Duration::from_millis(500));
+        assert_eq!(buffer, vec![7; 2 * 495]);
+        assert_eq!(clock.written, 495);
+    }
+
+    #[test]
+    fn silence_fills_the_gap_before_new_audio() {
+        let mut clock = clock();
+        let mut buffer = vec![7; 2 * 10];
+        clock.align(&mut buffer, 2, Duration::from_millis(1000));
+        assert_eq!(clock.written, 980);
+        assert!(buffer[..2 * 970].iter().all(|b| *b == 0));
+        assert!(buffer[2 * 970..].iter().all(|b| *b == 7));
+    }
+
+    #[test]
+    fn audio_running_ahead_is_trimmed() {
+        let mut clock = AudioClock { rate: 1000, written: 1245 };
+        let mut buffer = vec![7; 2 * 10];
+        clock.align(&mut buffer, 2, Duration::from_millis(1000));
+        assert!(buffer.is_empty());
+        assert_eq!(clock.written, 1245);
+    }
+
+    #[test]
+    fn frozen_recordings_are_noticed() {
+        let secs = Duration::from_secs;
+        assert!(!is_stalled(secs(3), None), "startet noch");
+        assert!(is_stalled(secs(11), None), "nie etwas geschrieben");
+        assert!(!is_stalled(secs(9000), Some(secs(3))));
+        assert!(is_stalled(secs(9000), Some(secs(3 * 3600))));
+    }
+
+    #[test]
+    fn frozen_buffer_is_never_saved() {
+        let dir = std::env::temp_dir().join(format!("fib-selfclip-alt-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let old = SystemTime::now() - Duration::from_secs(3 * 3600);
+        for (name, time) in [("seg000.ts", old), ("seg001.ts", old), ("seg002.ts", SystemTime::now())] {
+            std::fs::File::create(dir.join(name)).unwrap().set_modified(time).unwrap();
+        }
+        // Das neueste Stück wächst noch (nur Ton), das Bild steht seit Stunden.
+        let error = Recorder::save_with(Path::new("ffmpeg-fehlt"), &dir, 60, &dir).unwrap_err();
+        assert!(error.contains("stehen geblieben"), "{error}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn knows_the_game_process() {
+        assert!(is_game_process("fivem_b3258_gtaprocess.exe") && is_game_process("fivem_gtaprocess.exe"));
+        assert!(!is_game_process("fivem_chromebrowser") && !is_game_process("chrome.exe"));
+    }
 
     /// Prozess-Ton lässt sich aktivieren (hier für den eigenen Testprozess) und
     /// FiveM wird gefunden, falls es läuft: `cargo test -- --ignored process_loopback --nocapture`.

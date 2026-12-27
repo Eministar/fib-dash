@@ -211,7 +211,7 @@ impl KillClips {
         if !has_feed && !config.use_marker {
             return Err("Bitte zuerst den Kill-Feed-Bereich festlegen (oder den Kill-Marker einschalten).".into());
         }
-        if settings.clipper == crate::settings::Clipper::SelfClip && !state.recorder.is_running() {
+        if settings.clipper == crate::settings::Clipper::SelfClip && !state.recorder.is_running(&app) {
             return Err("FIB Self-Clip nimmt gerade nicht auf – bitte in den Einstellungen prüfen.".into());
         }
 
@@ -360,6 +360,7 @@ fn watch(
     let mut last_feed: Vec<u8> = Vec::new();
     let mut last_ocr = f64::MIN;
     let mut session: Vec<Kill> = Vec::new();
+    let mut focus = crate::recorder::GameFocus::default();
     // Seit wann der Bildschirm nicht lesbar ist – kurze Aussetzer (Vollbild-Umschaltung) nicht melden.
     let mut failing_since: Option<Instant> = None;
 
@@ -372,7 +373,9 @@ fn watch(
     while running.load(Ordering::SeqCst) {
         let tick = Instant::now();
 
-        let grabbed = screen::with_screen(|opened| {
+        // Nur FiveM selbst zählt: Im Browser, in Discord oder in einem Stream kann dieselbe
+        // Meldung stehen. Serien laufen trotzdem weiter und werden unten abgeschlossen.
+        let grabbed = if !focus.is_active() { Ok(None) } else { screen::with_screen(|opened| {
             if size != Some((opened.width, opened.height)) {
                 // Bereiche passend zum (evtl. neuen) Monitor festlegen.
                 size = Some((opened.width, opened.height));
@@ -390,7 +393,7 @@ fn watch(
                 });
             }
             opened.grab(&regions, interval)
-        });
+        }) };
         let mut new_kills: Vec<Kill> = Vec::new();
         let ok = grabbed.is_ok();
         match grabbed {
