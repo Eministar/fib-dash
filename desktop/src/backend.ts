@@ -27,6 +27,7 @@ export interface SelfClipConfig {
   bitrateMbps: number
   fps: number
   audio: boolean
+  microphone: boolean
   autoQuality: boolean
   level: number
 }

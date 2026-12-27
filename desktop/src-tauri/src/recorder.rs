@@ -62,6 +62,8 @@ pub struct Config {
     pub fps: u32,
     /// Spielton (Lautsprecher) mit aufnehmen.
     pub audio: bool,
+    /// Mikrofon dazumischen, solange FiveM läuft.
+    pub microphone: bool,
     /// Qualität selbst senken, wenn der PC nicht mitkommt.
     pub auto_quality: bool,
     /// So oft wurde sie schon gesenkt (0 = wie eingestellt).
@@ -70,7 +72,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { buffer_seconds: 120, bitrate_mbps: 15, fps: 60, audio: true, auto_quality: true, level: 0 }
+        Self { buffer_seconds: 120, bitrate_mbps: 15, fps: 60, audio: true, microphone: false, auto_quality: true, level: 0 }
     }
 }
 
@@ -239,12 +241,19 @@ impl AudioFormat {
     }
 }
 
-/// Eine laufende WASAPI-Aufnahme samt Herkunft.
+/// Eine laufende WASAPI-Aufnahme.
 struct Capture {
     client: windows::Win32::Media::Audio::IAudioClient,
     capture: windows::Win32::Media::Audio::IAudioCaptureClient,
-    /// Prozess, dessen Ton mitgeschnitten wird (`None` = Standard-Ausgabegerät).
-    pid: Option<u32>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Origin {
+    /// Ton eines Prozesses samt Kindprozessen.
+    Process,
+    /// Alles, was aus dem Standard-Ausgabegerät kommt.
+    Output,
+    Microphone,
 }
 
 impl Drop for Capture {
@@ -256,7 +265,7 @@ impl Drop for Capture {
 }
 
 /// Startet einen Client im festen Format; Windows wandelt selbst um (AUTOCONVERTPCM).
-unsafe fn start_client(client: windows::Win32::Media::Audio::IAudioClient, pid: Option<u32>) -> windows::core::Result<Capture> {
+unsafe fn start_client(client: windows::Win32::Media::Audio::IAudioClient, origin: Origin) -> windows::core::Result<Capture> {
     use windows::Win32::{
         Media::Audio::{
             IAudioCaptureClient, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
@@ -265,32 +274,38 @@ unsafe fn start_client(client: windows::Win32::Media::Audio::IAudioClient, pid: 
         System::Threading::CreateEventW,
     };
     let wave = AUDIO_FORMAT.wave();
-    let mut flags = AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
-    if pid.is_some() {
+    let mut flags = AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
+    if origin != Origin::Microphone {
+        flags |= AUDCLNT_STREAMFLAGS_LOOPBACK;
+    }
+    if origin == Origin::Process {
         // Prozess-Loopback verlangt den Ereignis-Modus; abgeholt wird trotzdem im Takt.
         flags |= AUDCLNT_STREAMFLAGS_EVENTCALLBACK;
     }
     // 2 s Puffer: Hängt ffmpeg kurz, geht kein Ton verloren.
     client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 20_000_000, 0, &wave, None)?;
-    if pid.is_some() {
+    if origin == Origin::Process {
         let event = CreateEventW(None, false, false, windows::core::PCWSTR::null())?;
         client.SetEventHandle(event)?;
     }
     let capture: IAudioCaptureClient = client.GetService()?;
     client.Start()?;
-    Ok(Capture { client, capture, pid })
+    Ok(Capture { client, capture })
 }
 
-/// Ton des Standard-Ausgabegeräts (alles, was aus Lautsprechern oder Headset kommt).
-unsafe fn open_device_loopback() -> windows::core::Result<Capture> {
+/// Standard-Ausgabegerät (alles, was aus Lautsprechern oder Headset kommt) oder Standard-Mikrofon.
+unsafe fn open_device(origin: Origin) -> windows::core::Result<Capture> {
     use windows::Win32::{
-        Media::Audio::{eConsole, eRender, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator},
+        Media::Audio::{eCapture, eCommunications, eConsole, eRender, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator},
         System::Com::{CoCreateInstance, CLSCTX_ALL},
     };
     let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-    let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole)?;
+    let device = match origin {
+        Origin::Microphone => enumerator.GetDefaultAudioEndpoint(eCapture, eCommunications)?,
+        _ => enumerator.GetDefaultAudioEndpoint(eRender, eConsole)?,
+    };
     let client: IAudioClient = device.Activate(CLSCTX_ALL, None)?;
-    start_client(client, None)
+    start_client(client, origin)
 }
 
 /// Meldet das Ende der asynchronen Aktivierung (muss „agil“ sein, siehe Microsoft-Doku).
@@ -354,11 +369,11 @@ unsafe fn open_process_loopback(pid: u32) -> windows::core::Result<Capture> {
     operation.GetActivateResult(&mut result, &mut unknown)?;
     result.ok()?;
     let client: IAudioClient = unknown.ok_or_else(|| windows::core::Error::from_hresult(windows::core::HRESULT(0x8000_4005u32 as i32)))?.cast()?;
-    start_client(client, Some(pid))
+    start_client(client, Origin::Process)
 }
 
-/// Ruft `visit` für jeden laufenden Prozess mit ID und kleingeschriebenem Dateinamen auf.
-fn each_process(mut visit: impl FnMut(u32, &str)) {
+/// Ruft `visit` für jeden laufenden Prozess mit ID, ID des Elternprozesses und kleingeschriebenem Dateinamen auf.
+fn each_process(mut visit: impl FnMut(u32, u32, &str)) {
     use windows::Win32::{
         Foundation::CloseHandle,
         System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS},
@@ -369,7 +384,7 @@ fn each_process(mut visit: impl FnMut(u32, &str)) {
         if Process32FirstW(snapshot, &mut entry).is_ok() {
             loop {
                 let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
-                visit(entry.th32ProcessID, &String::from_utf16_lossy(&entry.szExeFile[..len]).to_ascii_lowercase());
+                visit(entry.th32ProcessID, entry.th32ParentProcessID, &String::from_utf16_lossy(&entry.szExeFile[..len]).to_ascii_lowercase());
                 if Process32NextW(snapshot, &mut entry).is_err() {
                     break;
                 }
@@ -383,17 +398,34 @@ fn is_game_process(name: &str) -> bool {
     name.starts_with("fivem_") && name.contains("gtaprocess")
 }
 
-/// Prozess-ID von FiveM (der Starter; das Spiel läuft als dessen Kindprozess).
+/// Der Prozess, an dem der ganze Spielton hängt: vom Spiel aus nach oben, solange der
+/// Elternprozess auch zu FiveM gehört. Einfach `FiveM.exe` zu nehmen reicht nicht: Davon
+/// laufen teils mehrere, und das Spiel ist nicht immer ein Kindprozess davon. Dann käme
+/// nur Stille an.
+fn audio_root(processes: &[(u32, u32, String)]) -> Option<u32> {
+    let find = |id: u32| processes.iter().find(|(pid, ..)| *pid == id);
+    let Some(mut current) = processes.iter().find(|(.., name)| is_game_process(name)) else {
+        return processes.iter().find(|(.., name)| name == "fivem.exe").map(|(pid, ..)| *pid);
+    };
+    // Begrenzt: Windows vergibt IDs neu, die Kette könnte im Kreis laufen.
+    for _ in 0..8 {
+        match find(current.1).filter(|(pid, _, name)| *pid != current.0 && name.starts_with("fivem")) {
+            Some(parent) => current = parent,
+            None => break,
+        }
+    }
+    Some(current.0)
+}
+
+/// Prozess-ID von FiveM für die Tonaufnahme; `None`, wenn es nicht läuft.
 pub fn find_game_pid() -> Option<u32> {
-    let (mut launcher, mut game) = (None, None);
-    each_process(|pid, name| {
-        if name == "fivem.exe" {
-            launcher = Some(pid);
-        } else if is_game_process(name) {
-            game = Some(pid);
+    let mut processes = Vec::new();
+    each_process(|pid, parent, name| {
+        if name.starts_with("fivem") {
+            processes.push((pid, parent, name.to_string()));
         }
     });
-    launcher.or(game)
+    audio_root(&processes)
 }
 
 /// Erkennt, ob FiveM gerade das Fenster im Vordergrund ist. Die Prozessliste wird nur
@@ -417,44 +449,163 @@ impl GameFocus {
             }
         }
         let mut game = false;
-        each_process(|id, name| game |= id == pid && (name == "fivem.exe" || is_game_process(name)));
+        each_process(|id, _, name| game |= id == pid && (name == "fivem.exe" || is_game_process(name)));
         self.last = Some((pid, game));
         game
     }
 }
 
-/// Hält die Tonspur lückenlos an der Uhr. ffmpeg zählt nur Samples: Fehlt etwas, kommt
-/// Stille davor; läuft der Ton zu weit voraus, wird der Überschuss verworfen.
-struct AudioClock {
-    rate: u64,
-    written: u64,
+const RATE: usize = 48_000;
+/// So viel später als aufgenommen geht der Ton an ffmpeg. Kommt ein Paket auf einem
+/// ausgelasteten PC verspätet, fällt es dadurch noch an die richtige Stelle.
+const AUDIO_DELAY: usize = RATE * 12 / 100;
+/// Läuft eine Quelle weiter voraus, wird aufgeholt.
+const MAX_AHEAD: usize = AUDIO_DELAY + RATE / 4;
+
+type Frame = [i16; 2];
+
+/// Sammelt den Ton einer Quelle und gibt ihn im Takt der gemeinsamen Uhr ab.
+#[derive(Default)]
+struct Track {
+    queue: std::collections::VecDeque<Frame>,
+    flowing: bool,
 }
 
-impl AudioClock {
-    /// Gleicht `buffer` (gerade abgeholter Ton, `frame_bytes` je Frame) an `elapsed` an.
-    fn align(&mut self, buffer: &mut Vec<u8>, frame_bytes: usize, elapsed: Duration) {
-        let expected = (elapsed.as_secs_f64() * self.rate as f64) as u64;
-        let captured = (buffer.len() / frame_bytes) as u64;
-        let total = self.written + captured;
-        let (slack, tolerance, max_lead) = (self.rate / 50, self.rate / 10, self.rate / 4);
-        if expected > total + tolerance {
-            // Die Lücke liegt vor dem eben abgeholten Ton, nicht dahinter.
-            let missing = (expected - total - slack) as usize;
-            buffer.splice(0..0, std::iter::repeat_n(0u8, missing * frame_bytes));
-        } else if total > expected + max_lead {
-            let excess = (total - expected).min(captured) as usize;
-            buffer.drain(..excess * frame_bytes);
+impl Track {
+    /// Die nächsten `count` Frames; wo nichts da ist, Stille.
+    fn pull(&mut self, count: usize) -> Vec<Frame> {
+        let mut out = vec![[0; 2]; count];
+        // Nach einer Pause erst wieder Vorrat sammeln, sonst stockt es bei jedem Paket.
+        if !self.flowing && self.queue.len() < AUDIO_DELAY {
+            return out;
         }
-        self.written += (buffer.len() / frame_bytes) as u64;
+        let available = count.min(self.queue.len());
+        for (slot, frame) in out.iter_mut().zip(self.queue.drain(..available)) {
+            *slot = frame;
+        }
+        self.flowing = available == count;
+        if self.queue.len() > MAX_AHEAD {
+            self.queue.drain(..self.queue.len() - AUDIO_DELAY);
+        }
+        out
     }
 }
 
-/// Schreibt Ton im Takt der Uhr in ffmpeg. Läuft FiveM, kommt der Ton direkt aus
-/// dem Spielprozess, sonst vom Standard-Ausgabegerät. Wenn nichts zu hören ist (oder
-/// gar keine Quelle da ist), kommt Stille – sonst würde ffmpeg auf Ton warten und
-/// das Bild anhalten.
+/// Entscheidet, ob der Ton vom Spielprozess oder vom Ausgabegerät genommen wird.
+/// Bleibt der Prozess stumm, obwohl am Ausgabegerät etwas läuft, kommt sein Ton nicht an.
+struct SourceChoice {
+    /// Anteil der letzten Sekunden mit hörbarem Ton, 0 bis 1.
+    game: f64,
+    output: f64,
+    use_output: bool,
+}
+
+impl Default for SourceChoice {
+    fn default() -> Self {
+        Self { game: 1.0, output: 0.0, use_output: false }
+    }
+}
+
+fn audible(frames: &[Frame]) -> bool {
+    frames.iter().flatten().any(|sample| sample.unsigned_abs() > 30)
+}
+
+impl SourceChoice {
+    fn update(&mut self, game: &[Frame], output: &[Frame]) {
+        let weight = (game.len() as f64 / (RATE as f64 * 3.0)).min(1.0);
+        self.game += (audible(game) as u8 as f64 - self.game) * weight;
+        self.output += (audible(output) as u8 as f64 - self.output) * weight;
+        // Einzelne Piepser aus dem Spiel dürfen nicht hin und her schalten.
+        if self.use_output {
+            self.use_output = self.game < 0.4;
+        } else {
+            self.use_output = self.game < 0.1 && self.output > 0.4;
+        }
+    }
+}
+
+/// Mischt alles zu einer Spur. `blend` läuft beim Quellenwechsel weich von `from` nach `to`.
+fn mix(from: &[Frame], to: &[Frame], microphone: &[Frame]) -> Vec<u8> {
+    let count = to.len().max(1) as f32;
+    let mut out = Vec::with_capacity(to.len() * 4);
+    for i in 0..to.len() {
+        let blend = i as f32 / count;
+        for side in 0..2 {
+            let sound = from[i][side] as f32 * (1.0 - blend) + to[i][side] as f32 * blend;
+            let sample = (sound + microphone[i][side] as f32).round().clamp(i16::MIN as f32, i16::MAX as f32) as i16;
+            out.extend_from_slice(&sample.to_le_bytes());
+        }
+    }
+    out
+}
+
+/// Eine Tonquelle, die sich nach Fehlern selbst wieder öffnet.
+struct Input {
+    capture: Option<Capture>,
+    track: Track,
+    opened_at: Option<Instant>,
+}
+
+impl Input {
+    fn new() -> Self {
+        Self { capture: None, track: Track::default(), opened_at: None }
+    }
+
+    fn close(&mut self) {
+        *self = Self::new();
+    }
+
+    /// Öffnet die Quelle, falls sie nicht läuft; nach einem Fehlschlag frühestens nach 5 s wieder.
+    fn ensure(&mut self, open: impl FnOnce() -> windows::core::Result<Capture>) {
+        if self.capture.is_none() && self.opened_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(5)) {
+            self.opened_at = Some(Instant::now());
+            self.capture = open().ok();
+        }
+    }
+
+    /// Holt alles ab, was Windows seit dem letzten Mal aufgenommen hat.
+    fn collect(&mut self) {
+        let Some(Capture { capture: client, .. }) = &self.capture else { return };
+        let mut lost = false;
+        unsafe {
+            loop {
+                match client.GetNextPacketSize() {
+                    Ok(0) => break,
+                    Ok(_) => {}
+                    Err(_) => {
+                        lost = true;
+                        break;
+                    }
+                }
+                let (mut data, mut frames, mut flags) = (std::ptr::null_mut(), 0u32, 0u32);
+                if client.GetBuffer(&mut data, &mut frames, &mut flags, None, None).is_err() {
+                    break;
+                }
+                // Bit 2 = AUDCLNT_BUFFERFLAGS_SILENT
+                if flags & 2 != 0 || data.is_null() {
+                    self.track.queue.extend(std::iter::repeat_n([0; 2], frames as usize));
+                } else {
+                    let bytes = std::slice::from_raw_parts(data, frames as usize * 4);
+                    self.track.queue.extend(bytes.as_chunks::<4>().0.iter().map(|b| [i16::from_le_bytes([b[0], b[1]]), i16::from_le_bytes([b[2], b[3]])]));
+                }
+                let _ = client.ReleaseBuffer(frames);
+            }
+        }
+        // Gerät abgezogen oder umgestellt: gleich neu öffnen.
+        if lost {
+            self.capture = None;
+            self.opened_at = None;
+        }
+    }
+}
+
+/// Schreibt Ton im Takt der Uhr in ffmpeg. Läuft FiveM, kommt der Ton direkt aus dem
+/// Spielprozess, sonst (oder wenn von dort nichts ankommt) vom Standard-Ausgabegerät;
+/// auf Wunsch mit Mikrofon. Ist nichts zu hören, fließt Stille: So hat jeder Clip eine
+/// Tonspur, und Bild und Ton bleiben auf derselben Uhr.
 fn audio_thread(
     enabled: bool,
+    microphone: bool,
     stop: Arc<AtomicBool>,
     source_label: Arc<Mutex<String>>,
     epoch: Arc<Mutex<Option<SystemTime>>>,
@@ -488,80 +639,67 @@ fn audio_thread(
     let started = Instant::now();
     // Der Ton zählt die Zeit der Aufnahme: Sekunde 0 ist der Beginn der Stille von eben.
     *epoch.lock().unwrap() = Some(SystemTime::now() - Duration::from_secs_f64(lead_in as f64 / format.rate as f64));
-    let mut clock = AudioClock { rate: format.rate as u64, written: 0 };
-    let mut buffer: Vec<u8> = Vec::new();
-    let mut capture: Option<Capture> = None;
-    // Für welchen Spielprozess zuletzt geöffnet wurde und ob das wie gewünscht klappte.
-    let mut opened_for: Option<Option<u32>> = None;
-    let mut fallback = false;
-    let mut opened_at = Instant::now();
-    let mut last_check = Instant::now() - Duration::from_secs(10);
+    let (mut game, mut output, mut voice) = (Input::new(), Input::new(), Input::new());
+    let mut choice = SourceChoice::default();
+    let mut game_pid = None;
+    let mut last_check: Option<Instant> = None;
+    let mut written = 0;
 
     while !stop.load(Ordering::SeqCst) {
         // Alle zwei Sekunden prüfen, ob FiveM (neu) läuft oder beendet wurde.
-        if enabled && last_check.elapsed() >= Duration::from_secs(2) {
-            last_check = Instant::now();
-            let game = find_game_pid();
-            // Klappt der Spielton nicht direkt, bleibt das Ausgabegerät offen; ein neuer
-            // Versuch alle zwei Sekunden würde den Ton jedes Mal zerhacken.
-            let retry = (capture.is_none() && opened_at.elapsed() >= Duration::from_secs(5))
-                || (fallback && opened_at.elapsed() >= Duration::from_secs(60));
-            if opened_for != Some(game) || retry {
-                opened_for = Some(game);
-                opened_at = Instant::now();
-                // Alte Aufnahme erst beenden, dann die neue öffnen.
-                drop(capture.take());
-                capture = match game {
-                    Some(pid) => unsafe { open_process_loopback(pid) }.ok().or_else(|| unsafe { open_device_loopback() }.ok()),
-                    None => unsafe { open_device_loopback() }.ok(),
-                };
-                fallback = game.is_some() && capture.as_ref().is_some_and(|c| c.pid.is_none());
-                *source_label.lock().unwrap() = match &capture {
-                    Some(Capture { pid: Some(_), .. }) => "FiveM (Spielton direkt)".into(),
-                    Some(_) => "Standard-Ausgabegerät".into(),
-                    None => "kein Ton".into(),
-                };
+        if last_check.is_none_or(|at| at.elapsed() >= Duration::from_secs(2)) {
+            last_check = Some(Instant::now());
+            let pid = (enabled || microphone).then(find_game_pid).flatten();
+            if pid != game_pid {
+                game_pid = pid;
+                game.close();
+                choice = SourceChoice::default();
             }
+            if enabled {
+                if let Some(pid) = pid {
+                    game.ensure(|| unsafe { open_process_loopback(pid) });
+                }
+                output.ensure(|| unsafe { open_device(Origin::Output) });
+            }
+            // Das Mikrofon ist nur offen, solange gespielt wird.
+            if microphone && pid.is_some() {
+                voice.ensure(|| unsafe { open_device(Origin::Microphone) });
+            } else {
+                voice.close();
+            }
+            let sound = if game.capture.is_some() && !choice.use_output {
+                "FiveM (Spielton direkt)"
+            } else if output.capture.is_some() {
+                "Standard-Ausgabegerät"
+            } else {
+                "kein Spielton"
+            };
+            let voice_label = match (microphone, pid.is_some(), voice.capture.is_some()) {
+                (false, ..) => "",
+                (true, false, _) => " + Mikrofon (sobald FiveM läuft)",
+                (true, true, true) => " + Mikrofon",
+                (true, true, false) => " (Mikrofon nicht verfügbar)",
+            };
+            *source_label.lock().unwrap() = format!("{sound}{voice_label}");
         }
 
         thread::sleep(Duration::from_millis(10));
-        buffer.clear();
-        let mut lost = false;
-        if let Some(Capture { capture: client, .. }) = &capture {
-            unsafe {
-                loop {
-                    match client.GetNextPacketSize() {
-                        Ok(0) => break,
-                        Ok(_) => {}
-                        Err(_) => {
-                            lost = true;
-                            break;
-                        }
-                    }
-                    let (mut data, mut frames, mut flags) = (std::ptr::null_mut(), 0u32, 0u32);
-                    if client.GetBuffer(&mut data, &mut frames, &mut flags, None, None).is_err() {
-                        break;
-                    }
-                    let len = frames as usize * frame_bytes;
-                    // Bit 2 = AUDCLNT_BUFFERFLAGS_SILENT
-                    if flags & 2 != 0 || data.is_null() {
-                        buffer.resize(buffer.len() + len, 0);
-                    } else {
-                        buffer.extend_from_slice(std::slice::from_raw_parts(data, len));
-                    }
-                    let _ = client.ReleaseBuffer(frames);
-                }
-            }
+        for input in [&mut game, &mut output, &mut voice] {
+            input.collect();
         }
-        // Gerät abgezogen oder umgestellt: beim nächsten Durchlauf neu öffnen.
-        if lost {
-            capture = None;
-            opened_for = None;
+        let due = ((started.elapsed().as_secs_f64() * RATE as f64) as usize).saturating_sub(AUDIO_DELAY + written);
+        if due == 0 {
+            continue;
         }
-        clock.align(&mut buffer, frame_bytes, started.elapsed());
-        if !buffer.is_empty() && stdin.write_all(&buffer).is_err() {
+        let (from_game, from_output, from_voice) = (game.track.pull(due), output.track.pull(due), voice.track.pull(due));
+        let pick = |use_output: bool| if use_output { &from_output } else { &from_game };
+        let before = choice.use_output || game.capture.is_none();
+        choice.update(&from_game, &from_output);
+        let after = choice.use_output || game.capture.is_none();
+        if stdin.write_all(&mix(pick(before), pick(after), &from_voice)).is_err() {
             break;
         }
+        written += due;
     }
 }
 
@@ -880,19 +1018,19 @@ impl Recorder {
         let audio_stop = stop.clone();
         let audio_source = Arc::new(Mutex::new(String::from("wird gesucht …")));
         let label = audio_source.clone();
-        let audio = config.audio;
+        let (audio, microphone) = (config.audio, config.microphone);
         let epoch = Arc::new(Mutex::new(None));
         let audio_epoch = epoch.clone();
         thread::Builder::new()
             .name("self-clip-ton".into())
-            .spawn(move || audio_thread(audio, audio_stop, label, audio_epoch, format_tx, stdin_rx))
+            .spawn(move || audio_thread(audio, microphone, audio_stop, label, audio_epoch, format_tx, stdin_rx))
             .map_err(|e| e.to_string())?;
         let format = format_rx.recv_timeout(Duration::from_secs(5)).map_err(|_| "Tonaufnahme startet nicht".to_string())?;
 
         let log = std::fs::File::create(dir.join("ffmpeg.log")).map_err(|e| e.to_string())?;
         // Den Ton nicht mit der Uhrzeit stempeln (`use_wallclock_as_timestamps`) und nicht per
         // `aresample=async` nachziehen: Jedes Ruckeln beim Lesen der Pipe wurde so zu einem
-        // Aussetzer. `AudioClock` liefert lückenlosen Ton, ffmpeg zählt nur die Samples.
+        // Aussetzer. `audio_thread` liefert lückenlosen Ton, ffmpeg zählt nur die Samples.
         // Mit Hardware-Encoder braucht ffmpeg kaum CPU, darf aber neben dem Spiel nicht verhungern.
         let priority = if encoder.hardware { NORMAL_PRIORITY_CLASS } else { BELOW_NORMAL_PRIORITY_CLASS };
         let mut child = command(&ffmpeg)
@@ -1063,37 +1201,96 @@ pub async fn install(app: &AppHandle, client: &reqwest::Client) -> Result<(), St
 mod tests {
     use super::*;
 
-    fn clock() -> AudioClock {
-        AudioClock { rate: 1000, written: 0 }
+    fn process(pid: u32, parent: u32, name: &str) -> (u32, u32, String) {
+        (pid, parent, name.into())
     }
 
     #[test]
-    fn late_audio_passes_through_untouched() {
-        // Der Thread hing 500 ms, WASAPI hat alles aufgehoben: nichts einfügen, nichts verwerfen.
-        let mut clock = clock();
-        let mut buffer = vec![7; 2 * 495];
-        clock.align(&mut buffer, 2, Duration::from_millis(500));
-        assert_eq!(buffer, vec![7; 2 * 495]);
-        assert_eq!(clock.written, 495);
+    fn game_sound_is_taken_from_the_tree_that_holds_the_game() {
+        // Zwei FiveM.exe: Zum Spiel gehört die zweite.
+        let two = [process(10, 1, "fivem.exe"), process(20, 1, "fivem.exe"), process(30, 20, "fivem_b3095_gtaprocess.exe")];
+        assert_eq!(audio_root(&two), Some(20));
+        // Der Starter ist schon beendet, seine ID gehört niemandem mehr.
+        let orphan = [process(10, 1, "fivem.exe"), process(30, 99, "fivem_b3095_gtaprocess.exe")];
+        assert_eq!(audio_root(&orphan), Some(30));
+        assert_eq!(audio_root(&[process(10, 1, "fivem.exe")]), Some(10));
+        assert_eq!(audio_root(&[]), None);
+        // Wiederverwendete IDs dürfen keine Endlosschleife ergeben.
+        let circle = [process(1, 2, "fivem_gtaprocess.exe"), process(2, 1, "fivem.exe")];
+        assert!(audio_root(&circle).is_some());
+    }
+
+    /// Spielt `seconds` eines durchgehenden Tons ab. `arrives(t)`: bis wohin der Ton zum
+    /// Zeitpunkt t (Frames) abholbar ist. Liefert die fertige Spur.
+    fn play(seconds: usize, arrives: impl Fn(usize) -> usize) -> Vec<Frame> {
+        let (mut track, mut fed, mut out) = (Track::default(), 0, Vec::new());
+        for now in (0..seconds * RATE).step_by(RATE / 100) {
+            let until = arrives(now);
+            track.queue.extend((fed..until.max(fed)).map(|i| [(i % 20_000 + 1) as i16; 2]));
+            fed = fed.max(until);
+            let due = now.saturating_sub(AUDIO_DELAY + out.len());
+            out.extend(track.pull(due));
+        }
+        out
+    }
+
+    fn gaps(out: &[Frame]) -> usize {
+        let first = out.iter().position(|f| f[0] != 0).unwrap();
+        out[first..].windows(2).filter(|w| w[1][0] as i32 != w[0][0] as i32 % 20_000 + 1).count()
     }
 
     #[test]
-    fn silence_fills_the_gap_before_new_audio() {
-        let mut clock = clock();
-        let mut buffer = vec![7; 2 * 10];
-        clock.align(&mut buffer, 2, Duration::from_millis(1000));
-        assert_eq!(clock.written, 980);
-        assert!(buffer[..2 * 970].iter().all(|b| *b == 0));
-        assert!(buffer[2 * 970..].iter().all(|b| *b == 7));
+    fn late_and_uneven_packets_leave_no_gaps() {
+        // Pakete kommen nur alle 90 ms und damit bis zu 90 ms zu spät.
+        let block = RATE * 9 / 100;
+        assert_eq!(gaps(&play(10, |now| now / block * block)), 0);
     }
 
     #[test]
-    fn audio_running_ahead_is_trimmed() {
-        let mut clock = AudioClock { rate: 1000, written: 1245 };
-        let mut buffer = vec![7; 2 * 10];
-        clock.align(&mut buffer, 2, Duration::from_millis(1000));
-        assert!(buffer.is_empty());
-        assert_eq!(clock.written, 1245);
+    fn sound_stays_in_sync_with_the_picture() {
+        let out = play(3, |now| now);
+        // Frame i der Spur ist der Ton vom Zeitpunkt i.
+        assert_eq!(out[2 * RATE][0] as usize, 2 * RATE % 20_000 + 1);
+    }
+
+    #[test]
+    fn sound_returns_after_a_pause_without_stutter() {
+        let mut track = Track::default();
+        assert_eq!(track.pull(480), vec![[0; 2]; 480]);
+        track.queue.extend(vec![[5; 2]; AUDIO_DELAY - 1]);
+        assert!(track.pull(480).iter().all(|f| f[0] == 0), "erst Vorrat sammeln");
+        track.queue.push_back([5; 2]);
+        assert!(track.pull(480).iter().all(|f| f[0] == 5));
+        track.queue.extend(vec![[5; 2]; RATE]);
+        track.pull(480);
+        assert_eq!(track.queue.len(), AUDIO_DELAY, "zu viel Vorsprung wird aufgeholt");
+    }
+
+    #[test]
+    fn silent_game_process_falls_back_to_the_output_device() {
+        let (silent, loud) = (vec![[0i16; 2]; 480], vec![[900i16; 2]; 480]);
+        let run = |choice: &mut SourceChoice, seconds: usize, game: &[Frame], output: &[Frame]| {
+            for _ in 0..seconds * 100 {
+                choice.update(game, output);
+            }
+        };
+        let mut choice = SourceChoice::default();
+        run(&mut choice, 60, &silent, &silent);
+        assert!(!choice.use_output, "überall still: nichts umschalten");
+        run(&mut choice, 10, &silent, &loud);
+        assert!(choice.use_output);
+        // Ein einzelner Knacks schaltet nicht zurück, echter Spielton schon.
+        choice.update(&loud, &loud);
+        assert!(choice.use_output);
+        run(&mut choice, 5, &loud, &loud);
+        assert!(!choice.use_output);
+    }
+
+    #[test]
+    fn microphone_is_mixed_in_without_overflow() {
+        let sample = |bytes: Vec<u8>| i16::from_le_bytes([bytes[0], bytes[1]]);
+        assert_eq!(sample(mix(&[[100; 2]], &[[100; 2]], &[[50; 2]])), 150);
+        assert_eq!(sample(mix(&[[30_000; 2]], &[[30_000; 2]], &[[30_000; 2]])), i16::MAX);
     }
 
     #[test]
@@ -1203,12 +1400,10 @@ mod tests {
         unsafe {
             let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
             let capture = open_process_loopback(std::process::id()).expect("Prozess-Loopback aktivierbar");
-            assert_eq!(capture.pid, Some(std::process::id()));
             thread::sleep(Duration::from_millis(300));
             let packet = capture.capture.GetNextPacketSize();
             println!("Prozess-Loopback läuft, Paketgröße: {packet:?}");
-            let device = open_device_loopback().expect("Geräte-Loopback aktivierbar");
-            assert_eq!(device.pid, None);
+            open_device(Origin::Output).expect("Geräte-Loopback aktivierbar");
         }
         println!("FiveM-Prozess: {:?}", find_game_pid());
     }
@@ -1223,7 +1418,7 @@ mod tests {
         };
         unsafe {
             let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
-            let capture = if pid == 0 { open_device_loopback().unwrap() } else { open_process_loopback(pid).unwrap() };
+            let capture = if pid == 0 { open_device(Origin::Output).unwrap() } else { open_process_loopback(pid).unwrap() };
             let (mut frames_total, mut sum_sq, mut peak) = (0usize, 0f64, 0i32);
             let until = Instant::now() + Duration::from_secs(2);
             while Instant::now() < until {

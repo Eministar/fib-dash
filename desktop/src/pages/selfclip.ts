@@ -7,7 +7,7 @@ import { toast } from '../ui/toast'
 
 // FIB Self-Clip im Einstellungsdialog: Einrichtung (ffmpeg laden), Status, Qualität.
 
-const DEFAULT_CONFIG: SelfClipConfig = { bufferSeconds: 120, bitrateMbps: 15, fps: 60, audio: true, autoQuality: true, level: 0 }
+const DEFAULT_CONFIG: SelfClipConfig = { bufferSeconds: 120, bitrateMbps: 15, fps: 60, audio: true, microphone: false, autoQuality: true, level: 0 }
 
 let status: SelfClipStatus | null = null
 let installing = false
@@ -41,7 +41,7 @@ function renderStatus() {
     install.textContent = 'Einrichten'
   } else if (status.running) {
     const c = config()
-    const sound = c.audio ? ` · Ton: ${status.audioSource ?? '–'}` : ''
+    const sound = c.audio || c.microphone ? ` · Ton: ${status.audioSource ?? '–'}` : ''
     text.textContent = `Nimmt im Hintergrund auf · ${status.encoder ?? 'Grafikkarte'} · ${status.reduced ? `${status.reduced} (automatisch gesenkt)` : `${c.fps} fps`} · ${minutes(status.bufferedSeconds)} von ${minutes(c.bufferSeconds)} im Puffer${sound}`
   } else {
     text.textContent = status.error ?? 'Aufnahme ist gestoppt.'
@@ -67,6 +67,7 @@ export function renderSelfClip() {
   selectValue($<DropdownElement>('s-selfclip-buffer'), String(c.bufferSeconds))
   selectValue($<DropdownElement>('s-selfclip-quality'), `${c.bitrateMbps}:${c.fps}`)
   ;($('s-selfclip-audio') as HTMLElement & { checked: boolean }).checked = c.audio
+  ;($('s-selfclip-mic') as HTMLElement & { checked: boolean }).checked = c.microphone
   ;($('s-selfclip-auto') as HTMLElement & { checked: boolean }).checked = c.autoQuality
   window.clearInterval(timer)
   if (show) {
@@ -122,6 +123,9 @@ export function initSelfClip() {
     void save({ audio: ($('s-selfclip-audio') as HTMLElement & { checked: boolean }).checked }),
   )
 
+  $('s-selfclip-mic').addEventListener('change', () =>
+    void save({ microphone: ($('s-selfclip-mic') as HTMLElement & { checked: boolean }).checked }),
+  )
   $('s-selfclip-auto').addEventListener('change', () => {
     const autoQuality = ($('s-selfclip-auto') as HTMLElement & { checked: boolean }).checked
     // Wer die Automatik abschaltet, will genau die gewählte Qualität.

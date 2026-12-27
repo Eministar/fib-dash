@@ -145,7 +145,7 @@ fn max_volume(log: &str) -> Option<f64> {
 
 fn sound(app: &AppHandle, settings: &Settings, clip: &Path) -> Outcome {
     if settings.clipper == Clipper::SelfClip && !settings.self_clip.audio {
-        return (State::Warn, "„Spielton aufnehmen“ ist ausgeschaltet. Ihre Clips sind stumm.".into());
+        return (State::Warn, "„Spielton aufnehmen“ ist ausgeschaltet. In Ihren Clips fehlt der Ton aus dem Spiel.".into());
     }
     if !render::has_audio(clip) {
         return (State::Error, "Die Aufnahme hat keine Tonspur.".into());
