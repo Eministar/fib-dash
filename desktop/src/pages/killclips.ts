@@ -44,7 +44,7 @@ const DEFAULT_CONFIG: KillClipConfig = {
 
 let status: KillClipStatus | null = null
 let target: KillClipTarget | null = null
-const TABS = ['detect', 'catalog', 'stats'] as const
+const TABS = ['detect', 'catalog', 'stats', 'settings'] as const
 let tab: (typeof TABS)[number] = 'detect'
 const history: KillClipEvent[] = []
 
@@ -701,7 +701,10 @@ export function initKillClips() {
   })
   $('kc-toggle').addEventListener('click', () => void toggle())
   $('kc-setup').addEventListener('click', () => void openSetup())
-  $('kc-open-settings').addEventListener('click', () => $('nav-settings').click())
+  $('kc-open-settings').addEventListener('click', () => {
+    $('nav-settings').click()
+    $('settings-tab-recording').click()
+  })
   $('kc-folder').addEventListener('click', () => void backend.killClipReveal().catch((e) => toast(errorText(e), 'error')))
   $('kc-marker').addEventListener('change', () => void saveConfig({ useMarker: ($('kc-marker') as HTMLElement & { checked: boolean }).checked }))
   $('kc-padding').addEventListener('change', () => {

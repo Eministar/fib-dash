@@ -330,9 +330,10 @@
 
         <div class="toolbar">
           <fluent-tablist id="kc-tabs" size="small" activeid="kc-tab-detect">
-            <fluent-tab id="kc-tab-detect">Erkennung</fluent-tab>
+            <fluent-tab id="kc-tab-detect">Übersicht</fluent-tab>
             <fluent-tab id="kc-tab-catalog">Katalog</fluent-tab>
             <fluent-tab id="kc-tab-stats">Statistik</fluent-tab>
+            <fluent-tab id="kc-tab-settings">Einstellungen</fluent-tab>
           </fluent-tablist>
         </div>
 
@@ -373,8 +374,13 @@
           <div class="setting-group" id="kc-review-list"></div>
         </div>
 
-        <h2 class="type-body-strong section-title">PC-Check</h2>
+        <h2 class="type-body-strong section-title">Einrichtung</h2>
         <div class="setting-group">
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="screenshot"></i></span>
+            <div class="setting-text"><span>Kill-Feed</span><span class="type-caption muted" id="kc-setup-state">Noch nicht eingerichtet</span></div>
+            <fluent-button id="kc-setup" class="setting-control">Einrichten …</fluent-button>
+          </div>
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="pulse"></i></span>
             <div class="setting-text"><span id="kc-check-state">Klappt alles auf diesem PC?</span><span class="type-caption muted">Testet Aufnahme, Ton, Schnitt, Erkennung und Upload. Am besten, während FiveM läuft. Veröffentlicht wird nichts.</span></div>
@@ -384,35 +390,19 @@
         </div>
         <fluent-message-bar id="kc-check-error" intent="error" hidden></fluent-message-bar>
 
-        <h2 class="type-body-strong section-title">Ziel</h2>
-        <div class="setting-group">
-          <div class="setting-row">
-            <span class="setting-icon"><i data-icon="cloudUpload"></i></span>
-            <div class="setting-text"><span id="kc-channel">Ihr Clips-Kanal</span><span class="type-caption muted" id="kc-limit">Wird abgefragt …</span></div>
-            <fluent-button id="kc-webhook-reset" class="setting-control" hidden>Clips-Kanal verwenden</fluent-button>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon"><i data-icon="link"></i></span>
-            <div class="setting-text"><span>Eigener Webhook</span><span class="type-caption muted">Statt in den Clips-Kanal. Im Katalog erscheinen die Clips trotzdem.</span></div>
-            <div class="setting-control kc-webhook">
-              <fluent-text-input id="kc-webhook" type="password" autocomplete="off" placeholder="Discord-Webhook-Adresse" aria-label="Discord-Webhook-Adresse"></fluent-text-input>
-              <fluent-button id="kc-webhook-save">Speichern</fluent-button>
-            </div>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon"><i data-icon="videoClip"></i></span>
-            <div class="setting-text"><span>Vor dem Hochladen ansehen</span><span class="type-caption muted">Clips warten hier, bis Sie sie hochladen, kürzen oder verwerfen</span></div>
-            <fluent-switch id="kc-preview" class="setting-control" aria-label="Clips vor dem Hochladen ansehen"></fluent-switch>
-          </div>
+        <div class="section-header kc-history-head">
+          <h2 class="type-body-strong">Verlauf</h2>
+          <span class="spacer"></span>
+          <fluent-button id="kc-folder" appearance="subtle" size="small"><i data-icon="folderOpen" slot="start"></i>Ordner öffnen</fluent-button>
+        </div>
+        <div class="card list" id="kc-history"></div>
+        <p class="type-caption muted kc-feed" id="kc-feed" hidden></p>
         </div>
 
-        <h2 class="type-body-strong section-title">Erkennung</h2>
+        <div id="kc-panel-settings" hidden>
+          <details class="setting-fold" name="kc-settings" open>
+            <summary class="type-body-strong">Erkennung</summary>
         <div class="setting-group">
-          <div class="setting-row">
-            <span class="setting-icon"><i data-icon="screenshot"></i></span>
-            <div class="setting-text"><span>Kill-Feed</span><span class="type-caption muted" id="kc-setup-state">Noch nicht eingerichtet</span></div>
-            <fluent-button id="kc-setup" class="setting-control">Einrichten …</fluent-button>
-          </div>
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="target"></i></span>
             <div class="setting-text"><span>Kill-Marker am Fadenkreuz · Türkis oder Rot</span><span class="type-caption muted">Nur ohne Kill-Feed-Bereich aktiv. Mit Kill-Feed zählen ausschließlich bestätigte Kill-Meldungen.</span></div>
@@ -436,8 +426,9 @@
             </fluent-dropdown>
           </div>
         </div>
-
-        <h2 class="type-body-strong section-title">Schnitt</h2>
+          </details>
+          <details class="setting-fold" name="kc-settings">
+            <summary class="type-body-strong">Schnitt</summary>
         <div class="setting-group">
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="cut"></i></span>
@@ -467,20 +458,41 @@
             <div class="setting-text"><span>Originalaufnahme löschen</span><span class="type-caption muted">Nach dem Schneiden bleiben nur die Kill-Clips übrig</span></div>
             <fluent-checkbox id="kc-delete" class="setting-control"></fluent-checkbox>
           </div>
+        </div>
+          </details>
+          <details class="setting-fold" name="kc-settings">
+            <summary class="type-body-strong">Hochladen</summary>
+        <div class="setting-group">
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="cloudUpload"></i></span>
+            <div class="setting-text"><span id="kc-channel">Ihr Clips-Kanal</span><span class="type-caption muted" id="kc-limit">Wird abgefragt …</span></div>
+            <fluent-button id="kc-webhook-reset" class="setting-control" hidden>Clips-Kanal verwenden</fluent-button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="link"></i></span>
+            <div class="setting-text"><span>Eigener Webhook</span><span class="type-caption muted">Statt in den Clips-Kanal. Im Katalog erscheinen die Clips trotzdem.</span></div>
+            <div class="setting-control kc-webhook">
+              <fluent-text-input id="kc-webhook" type="password" autocomplete="off" placeholder="Discord-Webhook-Adresse" aria-label="Discord-Webhook-Adresse"></fluent-text-input>
+              <fluent-button id="kc-webhook-save">Speichern</fluent-button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="videoClip"></i></span>
+            <div class="setting-text"><span>Vor dem Hochladen ansehen</span><span class="type-caption muted">Clips warten hier, bis Sie sie hochladen, kürzen oder verwerfen</span></div>
+            <fluent-switch id="kc-preview" class="setting-control" aria-label="Clips vor dem Hochladen ansehen"></fluent-switch>
+          </div>
+        </div>
+          </details>
+          <details class="setting-fold" name="kc-settings">
+            <summary class="type-body-strong">Aufnahme</summary>
+        <div class="setting-group">
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="videoClip"></i></span>
             <div class="setting-text"><span>Clip-Programm</span><span class="type-caption muted" id="kc-clipper">NVIDIA Instant Replay</span></div>
             <fluent-button id="kc-open-settings" class="setting-control" appearance="subtle">Ändern</fluent-button>
           </div>
         </div>
-
-        <div class="section-header kc-history-head">
-          <h2 class="type-body-strong">Verlauf</h2>
-          <span class="spacer"></span>
-          <fluent-button id="kc-folder" appearance="subtle" size="small"><i data-icon="folderOpen" slot="start"></i>Ordner öffnen</fluent-button>
-        </div>
-        <div class="card list" id="kc-history"></div>
-        <p class="type-caption muted kc-feed" id="kc-feed" hidden></p>
+          </details>
         </div>
       </section>
 
@@ -714,15 +726,50 @@
       <fluent-button slot="close" appearance="transparent" icon-only aria-label="Schließen"><i data-icon="dismiss"></i></fluent-button>
 
       <div class="settings">
-        <h2 class="type-body-strong section-title">Allgemein</h2>
+        <fluent-tablist id="settings-tabs" size="small" activeid="settings-tab-general">
+          <fluent-tab id="settings-tab-general">Allgemein</fluent-tab>
+          <fluent-tab id="settings-tab-recording">Aufnahme</fluent-tab>
+          <fluent-tab id="settings-tab-bodycam">Bodycam</fluent-tab>
+        </fluent-tablist>
+        <fluent-message-bar id="settings-error" intent="error" hidden></fluent-message-bar>
+
+        <div id="settings-panel-general">
+        <h2 class="type-body-strong section-title">App</h2>
         <div class="setting-group">
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="play"></i></span>
             <div class="setting-text"><span>Mit Windows starten</span><span class="type-caption muted" id="s-auto-start-note">Öffnet FIB Desktop automatisch nach Ihrer Windows-Anmeldung.</span></div>
             <fluent-switch id="s-auto-start" class="setting-control" aria-label="Mit Windows starten" aria-describedby="s-auto-start-note"></fluent-switch>
           </div>
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="noteAdd"></i></span>
+            <div class="setting-text"><span>Schnellnotiz-Taste</span><span class="type-caption muted">Öffnet ein kleines Fenster für eine private Notiz – auch im Spiel</span></div>
+            <fluent-text-input id="s-quick-note-hotkey" class="setting-control hotkey" readonly data-hotkey></fluent-text-input>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon"><img src="/src/assets/fib-seal.png" alt="" width="20" height="20"></span>
+            <div class="setting-text"><span>FIB Desktop <span id="version"></span></span><span class="type-caption muted" id="update-status" aria-live="polite"></span></div>
+            <fluent-progress-bar id="update-progress" class="setting-control" hidden></fluent-progress-bar>
+            <fluent-button id="update-check" class="setting-control"><i data-icon="arrowSync" slot="start"></i>Nach Updates suchen</fluent-button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="shieldError"></i></span>
+            <div class="setting-text"><span>Fehlerberichte senden</span><span class="type-caption muted">Abstürze und Fehler anonym melden: Version, letzte Seite, Fehlertext – keine Namen</span></div>
+            <fluent-switch id="s-crash-reports" class="setting-control" aria-label="Fehlerberichte senden"></fluent-switch>
+          </div>
         </div>
-        <h2 class="type-body-strong section-title">Bodycam</h2>
+        <h2 class="type-body-strong section-title">Konto</h2>
+        <div class="setting-group">
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="person"></i></span>
+            <div class="setting-text"><span id="settings-account"></span><span class="type-caption muted">Über Discord angemeldet</span></div>
+            <fluent-button id="logout-button" class="setting-control"><i data-icon="signOut" slot="start"></i>Abmelden</fluent-button>
+          </div>
+        </div>
+        </div>
+
+        <div id="settings-panel-recording" hidden>
+        <h2 class="type-body-strong section-title">Clip-Programm</h2>
         <div class="setting-group">
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="videoClip"></i></span>
@@ -746,6 +793,22 @@
               <fluent-button id="s-selfclip-install" appearance="primary" hidden>Einrichten</fluent-button>
             </div>
           </div>
+          <div class="setting-row" id="s-clipper-hotkey-row">
+            <span class="setting-icon"><i data-icon="keyboard"></i></span>
+            <div class="setting-text"><span>Speichertaste im Programm</span><span class="type-caption muted">Entf setzt sie auf den Standard zurück</span></div>
+            <fluent-text-input id="s-clipper-hotkey" class="setting-control hotkey" readonly data-hotkey data-optional></fluent-text-input>
+          </div>
+          <div class="setting-row">
+            <span class="setting-icon"><i data-icon="folderOpen"></i></span>
+            <div class="setting-text"><span>Clip-Ordner</span><span class="type-caption muted truncate" id="s-clip-dir-label"></span></div>
+            <div class="setting-control">
+              <fluent-button id="s-clip-dir-reset" appearance="subtle" hidden>Standard</fluent-button>
+              <fluent-button id="s-clip-dir-browse">Durchsuchen …</fluent-button>
+            </div>
+          </div>
+        </div>
+        <h2 class="type-body-strong section-title selfclip-only" hidden>Bild</h2>
+        <div class="setting-group">
           <div class="setting-row selfclip-only" hidden>
             <span class="setting-icon"><i data-icon="history"></i></span>
             <div class="setting-text"><span>Rückwirkend speichern</span><span class="type-caption muted">So viel steht beim Speichern zur Verfügung</span></div>
@@ -775,6 +838,9 @@
             <div class="setting-text"><span>Qualität automatisch senken</span><span class="type-caption muted">Wenn der PC beim Aufnehmen nicht mitkommt</span></div>
             <fluent-checkbox id="s-selfclip-auto" class="setting-control"></fluent-checkbox>
           </div>
+        </div>
+        <h2 class="type-body-strong section-title selfclip-only" hidden>Ton</h2>
+        <div class="setting-group">
           <div class="setting-row selfclip-only" hidden>
             <span class="setting-icon"><i data-icon="play"></i></span>
             <div class="setting-text"><span>Spielton aufnehmen</span><span class="type-caption muted">Der Ton direkt aus FiveM. Kommt dort nichts an, alles aus Ihren Lautsprechern oder Ihrem Headset</span></div>
@@ -785,28 +851,16 @@
             <div class="setting-text"><span>Mikrofon aufnehmen</span><span class="type-caption muted">Ihre Stimme ist in allen Clips zu hören, auch ohne Sprechtaste. Nur, solange FiveM läuft.</span></div>
             <fluent-checkbox id="s-selfclip-mic" class="setting-control"></fluent-checkbox>
           </div>
+        </div>
+        </div>
+
+        <div id="settings-panel-bodycam" hidden>
+        <h2 class="type-body-strong section-title">Bodycam</h2>
+        <div class="setting-group">
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="keyboard"></i></span>
             <div class="setting-text"><span>Bodycam-Taste</span><span class="type-caption muted">Speichert den Clip und öffnet den Upload</span></div>
             <fluent-text-input id="s-bodycam-hotkey" class="setting-control hotkey" readonly data-hotkey></fluent-text-input>
-          </div>
-          <div class="setting-row" id="s-clipper-hotkey-row">
-            <span class="setting-icon"><i data-icon="keyboard"></i></span>
-            <div class="setting-text"><span>Speichertaste im Programm</span><span class="type-caption muted">Entf setzt sie auf den Standard zurück</span></div>
-            <fluent-text-input id="s-clipper-hotkey" class="setting-control hotkey" readonly data-hotkey data-optional></fluent-text-input>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon"><i data-icon="noteAdd"></i></span>
-            <div class="setting-text"><span>Schnellnotiz-Taste</span><span class="type-caption muted">Öffnet ein kleines Fenster für eine private Notiz – auch im Spiel</span></div>
-            <fluent-text-input id="s-quick-note-hotkey" class="setting-control hotkey" readonly data-hotkey></fluent-text-input>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon"><i data-icon="folderOpen"></i></span>
-            <div class="setting-text"><span>Clip-Ordner</span><span class="type-caption muted truncate" id="s-clip-dir-label"></span></div>
-            <div class="setting-control">
-              <fluent-button id="s-clip-dir-reset" appearance="subtle" hidden>Standard</fluent-button>
-              <fluent-button id="s-clip-dir-browse">Durchsuchen …</fluent-button>
-            </div>
           </div>
           <div class="setting-row">
             <span class="setting-icon"><i data-icon="cut"></i></span>
@@ -820,30 +874,6 @@
             </fluent-dropdown>
           </div>
         </div>
-        <fluent-message-bar id="settings-error" intent="error" hidden></fluent-message-bar>
-
-        <h2 class="type-body-strong section-title">Konto</h2>
-        <div class="setting-group">
-          <div class="setting-row">
-            <span class="setting-icon"><i data-icon="person"></i></span>
-            <div class="setting-text"><span id="settings-account"></span><span class="type-caption muted">Über Discord angemeldet</span></div>
-            <fluent-button id="logout-button" class="setting-control"><i data-icon="signOut" slot="start"></i>Abmelden</fluent-button>
-          </div>
-        </div>
-
-        <h2 class="type-body-strong section-title">Info</h2>
-        <div class="setting-group">
-          <div class="setting-row">
-            <span class="setting-icon"><img src="/src/assets/fib-seal.png" alt="" width="20" height="20"></span>
-            <div class="setting-text"><span>FIB Desktop <span id="version"></span></span><span class="type-caption muted" id="update-status" aria-live="polite"></span></div>
-            <fluent-progress-bar id="update-progress" class="setting-control" hidden></fluent-progress-bar>
-            <fluent-button id="update-check" class="setting-control"><i data-icon="arrowSync" slot="start"></i>Nach Updates suchen</fluent-button>
-          </div>
-          <div class="setting-row">
-            <span class="setting-icon"><i data-icon="shieldError"></i></span>
-            <div class="setting-text"><span>Fehlerberichte senden</span><span class="type-caption muted">Abstürze und Fehler anonym melden: Version, letzte Seite, Fehlertext – keine Namen</span></div>
-            <fluent-switch id="s-crash-reports" class="setting-control" aria-label="Fehlerberichte senden"></fluent-switch>
-          </div>
         </div>
       </div>
     </fluent-dialog-body>

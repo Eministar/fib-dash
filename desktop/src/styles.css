@@ -502,6 +502,9 @@ button { font: inherit; color: inherit; }
 }
 
 .settings { display: flex; flex-direction: column; gap: 4px; }
+/* Beim Wechsel der Reiter soll der Dialog nicht springen. */
+#settings-dialog .settings { min-height: min(560px, calc(100vh - 180px)); }
+#settings-dialog #settings-tabs { align-self: flex-start; margin-bottom: 4px; }
 .section-title { margin: 16px 0 4px; }
 .section-title:first-child { margin-top: 4px; }
 
@@ -512,6 +515,12 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--card-stroke);
   border-radius: 4px;
 }
+
+/* Aufklappbare Gruppe: immer nur eine offen. */
+.setting-fold { margin-bottom: 8px; border: 1px solid var(--card-stroke); border-radius: var(--radius); background: var(--card); }
+.setting-fold > summary { padding: 14px 16px; cursor: pointer; border-radius: var(--radius); }
+.setting-fold > .setting-group { gap: 0; }
+.setting-fold .setting-row { border-width: 1px 0 0; border-radius: 0; background: none; }
 
 .settings fluent-dropdown.setting-control { min-width: 220px; }
 .settings .hotkey { width: 180px; }

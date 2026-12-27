@@ -157,7 +157,15 @@ async function updateSettings(patch: Partial<Settings>) {
   }
 }
 
+const SETTINGS_TABS = ['general', 'recording', 'bodycam'] as const
+
+function showSettingsTab(tab: (typeof SETTINGS_TABS)[number]) {
+  $('settings-tabs').setAttribute('activeid', `settings-tab-${tab}`)
+  for (const name of SETTINGS_TABS) $(`settings-panel-${name}`).hidden = name !== tab
+}
+
 function bindSettings() {
+  for (const tab of SETTINGS_TABS) $(`settings-tab-${tab}`).addEventListener('click', () => showSettingsTab(tab))
   const dialog = $<DialogElement>('settings-dialog')
   $('nav-settings').addEventListener('click', () => dialog.show())
   $('s-auto-start').addEventListener('change', async () => {
