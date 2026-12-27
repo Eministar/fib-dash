@@ -1,4 +1,5 @@
 import { formatDiscordChannelName } from './channel-names'
+import { componentMessage, markdownPlain, markdownTitle, textDisplay } from './discord-components'
 
 type Overwrite = { id: string; type: number; allow: string; deny: string }
 type Channel = { id: string; type: number; name: string; topic?: string; parent_id?: string | null; position?: number; permission_overwrites?: Overwrite[] }
@@ -75,14 +76,9 @@ async function archive(request: Request, guildId: string, analystRoleId: string,
       const agentName = [agent.firstName, agent.lastName].filter(Boolean).join(' ') || 'Agent'
       await request(`/channels/${channel.id}/messages`, {
         method: 'POST',
-        body: JSON.stringify({
-          embeds: [{
-            title: '❌ Agent gekündigt',
-            description: `${agentName} wurde gekündigt.`,
-            color: 0xE74C3C,
-          }],
-          allowed_mentions: { parse: [] },
-        }),
+        body: JSON.stringify(componentMessage([
+          textDisplay(`${markdownTitle('❌', 'Agent gekündigt')}\n**${markdownPlain(agentName)}** wurde gekündigt.`),
+        ])),
       })
     }
   }

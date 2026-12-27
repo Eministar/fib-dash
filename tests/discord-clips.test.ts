@@ -116,12 +116,9 @@ test('termination archives the channel privately for analysts instead of deletin
   assert.deepEqual(f.messages[0], {
     channelId: archived.id,
     payload: {
-      embeds: [{
-        title: '❌ Agent gekündigt',
-        description: 'Max Müller wurde gekündigt.',
-        color: 0xE74C3C,
-      }],
+      flags: 1 << 15,
       allowed_mentions: { parse: [] },
+      components: [{ type: 17, components: [{ type: 10, content: '# `❌` Agent gekündigt\n**Max Müller** wurde gekündigt.' }] }],
     },
   })
   // Archivierte Channels bekommen bei der Migration keine Mitarbeiter-Rechte zurück.
