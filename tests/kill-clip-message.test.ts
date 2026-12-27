@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
 import { escapeDiscord, killClipMessage, messageVideoUrl, parseKillClipText, type KillClipMessageInput } from '../src/lib/discord/kill-clip-message'
-import { recentWeeks, sumKillsPerWeek } from '../src/lib/kill-clips/kill-clip-stats'
+import { countVotes, recentWeeks, sumKillsPerWeek } from '../src/lib/kill-clips/kill-clip-stats'
 import { parseDiscordWebhookUrl } from '../src/lib/kill-clips/webhook-url'
 
 const startedAt = new Date('2026-10-25T00:59:46Z')
@@ -109,6 +109,18 @@ test('Statistik: Kills je Agent und Woche, Tode zählen nicht als Kill', () => {
   const sums = sumKillsPerWeek([clip('a', 7, 2), clip('a', 13, 1), clip('a', 21, 4, 1), clip('b', 20, 0, 1), clip('b', 6, 9)], weeks)
   assert.deepEqual(sums.get('a'), { kills: [3, 0, 4], total: 7, deaths: 1 })
   assert.deepEqual(sums.get('b'), { kills: [0, 0, 0], total: 0, deaths: 1 })
+})
+
+test('Likes: gezählt je Clip, eigene Stimme erkannt', () => {
+  const votes = countVotes([
+    { clipId: 'a', userId: 'ich', value: -1 },
+    { clipId: 'a', userId: 'x', value: 1 },
+    { clipId: 'a', userId: 'y', value: 1 },
+    { clipId: 'b', userId: 'x', value: 1 },
+  ], 'ich')
+  assert.deepEqual(votes.get('a'), { likes: 2, dislikes: 1, myVote: -1 })
+  assert.deepEqual(votes.get('b'), { likes: 1, dislikes: 0, myVote: 0 })
+  assert.equal(votes.get('c'), undefined)
 })
 
 test('Wochen beginnen auch über die Zeitumstellung um Mitternacht', () => {

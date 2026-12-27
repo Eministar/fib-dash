@@ -64,6 +64,10 @@ import mapIcon from '@fluentui/svg-icons/icons/map_24_regular.svg?raw'
 import zoomIn from '@fluentui/svg-icons/icons/zoom_in_24_regular.svg?raw'
 import zoomOut from '@fluentui/svg-icons/icons/zoom_out_24_regular.svg?raw'
 import homePerson from '@fluentui/svg-icons/icons/home_person_24_regular.svg?raw'
+import thumbLike from '@fluentui/svg-icons/icons/thumb_like_20_regular.svg?raw'
+import thumbLikeOn from '@fluentui/svg-icons/icons/thumb_like_20_filled.svg?raw'
+import thumbDislike from '@fluentui/svg-icons/icons/thumb_dislike_20_regular.svg?raw'
+import thumbDislikeOn from '@fluentui/svg-icons/icons/thumb_dislike_20_filled.svg?raw'
 import shieldTask from '@fluentui/svg-icons/icons/shield_task_24_regular.svg?raw'
 
 export const icons = {
@@ -75,6 +79,7 @@ export const icons = {
   megaphone, chevronDown, arrowDownload, document: documentIcon, sparkle,
   pulse, note, noteAdd, calendar, clipboardTask,
   location, map: mapIcon, zoomIn, zoomOut, homePerson, shieldTask,
+  thumbLike, thumbLikeOn, thumbDislike, thumbDislikeOn,
 }
 
 export type IconName = keyof typeof icons

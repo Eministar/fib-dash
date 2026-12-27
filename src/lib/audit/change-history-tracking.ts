@@ -47,6 +47,8 @@ const EXCLUDED_MODELS = new Set([
   // Enthalten Webhook-Adressen (Geheimnisse).
   'KillClipTarget',
   'KillClip',
+  // Likes gehören nicht in die Änderungshistorie.
+  'KillClipVote',
   'AuditLog',
   'ChangeSet',
   'ChangeSetSnapshot',

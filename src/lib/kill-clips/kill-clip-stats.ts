@@ -1,5 +1,20 @@
 import { startOfWeek } from '@/lib/core/statistics'
 
+export type ClipVotes = { likes: number; dislikes: number; myVote: -1 | 0 | 1 }
+
+/** Stimmen je Clip; Clips ohne Stimme fehlen. */
+export function countVotes(votes: { clipId: string; userId: string; value: number }[], userId: string) {
+  const result = new Map<string, ClipVotes>()
+  for (const vote of votes) {
+    const row = result.get(vote.clipId) ?? { likes: 0, dislikes: 0, myVote: 0 }
+    if (vote.value > 0) row.likes++
+    else row.dislikes++
+    if (vote.userId === userId) row.myVote = vote.value > 0 ? 1 : -1
+    result.set(vote.clipId, row)
+  }
+  return result
+}
+
 export type KillClipWeek = { start: string; label: string }
 export type KillClipStatsRow = {
   agentId: string

@@ -246,6 +246,7 @@ model UserGroup {
 }
 
 model User {
+  killClipVotes          KillClipVote[]
   recordShares           RecordShare[]
   corruptionChecks       CorruptionCheck[] @relation("CorruptionCheckCreator")
   id                     String            @id @default(cuid())
@@ -3504,7 +3505,21 @@ model KillClip {
   /// Falsch, sobald die Nachricht in Discord gelöscht ist: aus dem Katalog raus, zählt aber weiter.
   available  Boolean  @default(true)
   createdAt  DateTime @default(now())
+  votes      KillClipVote[]
 
   @@index([agentId, startedAt])
   @@index([startedAt])
+}
+
+/// „Gefällt mir“ (1) oder „Gefällt mir nicht“ (-1), höchstens eine Stimme je Benutzer und Clip.
+model KillClipVote {
+  clipId    String
+  clip      KillClip @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  value     Int
+  createdAt DateTime @default(now())
+
+  @@id([clipId, userId])
+  @@index([userId])
 }

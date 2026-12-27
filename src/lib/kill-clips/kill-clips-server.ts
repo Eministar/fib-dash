@@ -9,6 +9,7 @@ import {
   listAgentClipChannels,
 } from '@/lib/discord/discord-integration'
 import { messageVideoUrl, parseKillClipText } from '@/lib/discord/kill-clip-message'
+import { countVotes, type ClipVotes } from '@/lib/kill-clips/kill-clip-stats'
 import { hasPermission } from '@/lib/permissions'
 import { prisma } from '@/lib/prisma'
 
@@ -75,6 +76,20 @@ export async function killClipVideoUrl(clip: { id: string; channelId: string; me
     await prisma.killClip.update({ where: { id: clip.id }, data: { available: false } })
     return null
   }
+}
+
+/** Clip aus dem Katalog mit allem, was zum Lesen der Discord-Nachricht nötig ist. */
+export function findCatalogClip(id: string) {
+  return prisma.killClip.findFirst({
+    where: { id, available: true, agent: { status: { not: 'TERMINATED' } } },
+    select: { id: true, channelId: true, messageId: true, webhookUrl: true },
+  })
+}
+
+export async function clipVotes(clipIds: string[], userId: string) {
+  const votes = await prisma.killClipVote.findMany({ where: { clipId: { in: clipIds } }, select: { clipId: true, userId: true, value: true } })
+  const counted = countVotes(votes, userId)
+  return (clipId: string): ClipVotes => counted.get(clipId) ?? { likes: 0, dislikes: 0, myVote: 0 }
 }
 
 type ChannelMessage = { id: string; content?: string; author?: { id: string } }

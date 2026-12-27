@@ -19,6 +19,7 @@ import { icon, icons, type IconName } from '../icons'
 import { countText, hideCatalog, initCatalog, showCatalog } from '../killclips/catalog'
 import { initPcCheck } from '../killclips/pc-check'
 import { initReview, refreshReview } from '../killclips/review'
+import { showStatistics } from '../killclips/statistics'
 import { onStateChange, state } from '../store'
 import { toast } from '../ui/toast'
 import { loadVideoFrame, videoErrorText } from '../ui/video-loading'
@@ -43,7 +44,8 @@ const DEFAULT_CONFIG: KillClipConfig = {
 
 let status: KillClipStatus | null = null
 let target: KillClipTarget | null = null
-let tab: 'detect' | 'catalog' = 'detect'
+const TABS = ['detect', 'catalog', 'stats'] as const
+let tab: (typeof TABS)[number] = 'detect'
 const history: KillClipEvent[] = []
 
 function config(): KillClipConfig {
@@ -667,17 +669,17 @@ async function toggle() {
 
 function renderTab() {
   $('kc-tabs').setAttribute('activeid', `kc-tab-${tab}`)
-  $('kc-panel-detect').hidden = tab !== 'detect'
-  $('kc-panel-catalog').hidden = tab !== 'catalog'
+  for (const name of TABS) $(`kc-panel-${name}`).hidden = tab !== name
   if (tab === 'catalog') showCatalog()
   else hideCatalog()
+  if (tab === 'stats') void showStatistics()
 }
 
 export function initKillClips() {
   initCatalog()
   initPcCheck()
   initReview()
-  for (const next of ['detect', 'catalog'] as const) {
+  for (const next of TABS) {
     $(`kc-tab-${next}`).addEventListener('click', () => {
       tab = next
       renderTab()

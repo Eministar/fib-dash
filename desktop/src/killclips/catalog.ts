@@ -22,6 +22,9 @@ interface CatalogClip {
   link: string | null
   agentName: string
   badge: string | null
+  likes: number
+  dislikes: number
+  myVote: -1 | 0 | 1
 }
 
 interface CatalogPage {
@@ -46,22 +49,89 @@ export function countText(kills: number, deaths: number) {
   return [kills && `${kills} ${kills === 1 ? 'Kill' : 'Kills'}`, deaths && `${deaths} ${deaths === 1 ? 'Tod' : 'Tode'}`].filter(Boolean).join(', ')
 }
 
-function clipHtml(clip: CatalogClip, index: number) {
-  const names = [clip.victims.length && `Getötet: ${clip.victims.join(', ')}`, clip.killers.length && `Getötet von: ${clip.killers.join(', ')}`]
-  const facts = [clip.agentName, formatDateTime(new Date(clip.startedAt)), clip.parts > 1 && `Teil ${clip.part} von ${clip.parts}`, clip.recording]
-  const line = (parts: unknown[]) => escapeHtml(parts.filter(Boolean).join(' · '))
+function voteHtml(clip: CatalogClip, value: 1 | -1) {
+  const on = clip.myVote === value
+  const [name, label, count] = value === 1
+    ? [on ? 'thumbLikeOn' : 'thumbLike', 'Gefällt mir', clip.likes] as const
+    : [on ? 'thumbDislikeOn' : 'thumbDislike', 'Gefällt mir nicht', clip.dislikes] as const
+  return `<button type="button" class="kc-vote" data-vote="${value}" aria-pressed="${on}" aria-label="${label}, ${count}" title="${label}">${icon(name)}<span>${count}</span></button>`
+}
+
+function votesHtml(clip: CatalogClip) {
+  return voteHtml(clip, 1) + voteHtml(clip, -1)
+}
+
+function clipHtml(clip: CatalogClip) {
+  const title = countText(clip.kills, clip.deaths) + (clip.parts > 1 ? ` · Teil ${clip.part} von ${clip.parts}` : '')
+  const names = [clip.victims.length && clip.victims.join(', '), clip.killers.length && `Getötet von ${clip.killers.join(', ')}`].filter(Boolean).join(' · ')
+  const tooltip = [names, clip.recording].filter(Boolean).join('\n')
   return `
-    <div class="kc-event ${clip.kills ? 'kill' : 'death'}">
-      <span class="kc-event-icon">${icon(clip.kills ? 'target' : 'dismiss')}</span>
-      <span class="kc-event-text">
-        <span class="truncate">${line([countText(clip.kills, clip.deaths), ...names])}</span>
-        <span class="type-caption muted truncate">${line(facts)}</span>
-      </span>
-      <span class="row-actions">
-        <fluent-button size="small" data-play="${index}">${icon('play').replace('<i ', '<i slot="start" ')}Ansehen</fluent-button>
-        ${clip.link ? `<fluent-button size="small" appearance="subtle" data-link="${index}">In Discord öffnen</fluent-button>` : ''}
-      </span>
-    </div>`
+    <article class="card kc-tile" data-clip="${escapeHtml(clip.id)}" title="${escapeHtml(tooltip)}">
+      <button type="button" class="kc-thumb" data-play aria-label="${escapeHtml(`${title} von ${clip.agentName} ansehen`)}">
+        ${icon(clip.kills ? 'target' : 'dismiss')}
+        <span class="kc-thumb-play">${icon('play')}</span>
+      </button>
+      <div class="kc-tile-body">
+        <span class="type-body-strong truncate">${escapeHtml(title)}</span>
+        <span class="type-caption truncate">${escapeHtml(names) || '&nbsp;'}</span>
+        <span class="type-caption muted truncate">${escapeHtml(`${clip.agentName} · ${formatDateTime(new Date(clip.startedAt))}`)}</span>
+      </div>
+      <div class="kc-tile-actions">
+        <span class="kc-votes">${votesHtml(clip)}</span>
+        <span class="spacer"></span>
+        ${clip.link ? `<fluent-button size="small" appearance="subtle" icon-only data-link aria-label="In Discord öffnen" title="In Discord öffnen">${icon('open')}</fluent-button>` : ''}
+      </div>
+    </article>`
+}
+
+// ── Vorschaubilder ───────────────────────────────────────────────────
+
+/** Geladene Bilder je Clip; `null` = es gibt keins. */
+const images = new Map<string, string | null>()
+
+function showImage(thumb: HTMLElement, src: string) {
+  thumb.style.backgroundImage = `url("${src}")`
+  thumb.classList.add('loaded')
+}
+
+// Nur laden, was zu sehen ist: Beim ersten Mal muss der Server das Bild erst erzeugen.
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue
+    const thumb = entry.target as HTMLElement
+    observer.unobserve(thumb)
+    const id = thumb.closest<HTMLElement>('[data-clip]')!.dataset.clip!
+    void api.image(`/api/kill-clips/${id}/thumbnail`).then((src) => {
+      images.set(id, src)
+      showImage(thumb, src)
+    }, () => images.set(id, null))
+  }
+}, { rootMargin: '200px' })
+
+function loadImages() {
+  observer.disconnect()
+  for (const tile of document.querySelectorAll<HTMLElement>('#kc-catalog-list [data-clip]')) {
+    const thumb = tile.querySelector<HTMLElement>('.kc-thumb')!
+    const known = images.get(tile.dataset.clip!)
+    if (known) showImage(thumb, known)
+    else if (known === undefined) observer.observe(thumb)
+  }
+}
+
+// ── Likes ────────────────────────────────────────────────────────────
+
+async function vote(clip: CatalogClip, value: 1 | -1, holder: HTMLElement) {
+  const buttons = holder.querySelectorAll<HTMLButtonElement>('button')
+  for (const button of buttons) button.disabled = true
+  try {
+    // Noch einmal auf dieselbe Stimme: zurücknehmen.
+    const votes = await api.put<Pick<CatalogClip, 'likes' | 'dislikes' | 'myVote'>>(`/api/kill-clips/${clip.id}/vote`, { vote: clip.myVote === value ? 0 : value })
+    Object.assign(clip, votes)
+  } catch (error) {
+    toast(errorText(error), 'error')
+  }
+  holder.innerHTML = votesHtml(clip)
+  holder.querySelector<HTMLElement>(`[data-vote="${value}"]`)?.focus()
 }
 
 function renderFilter(page: CatalogPage) {
@@ -83,7 +153,8 @@ function renderFilter(page: CatalogPage) {
 
 function renderList(importing: boolean) {
   const empty = importing ? 'Ältere Clips werden gerade aus Discord geladen …' : 'Hier gibt es noch keine Clips.'
-  $('kc-catalog-list').innerHTML = clips.length ? clips.map(clipHtml).join('') : `<div class="empty small">${empty}</div>`
+  $('kc-catalog-list').innerHTML = clips.length ? clips.map(clipHtml).join('') : `<div class="card empty small">${empty}</div>`
+  loadImages()
   $('kc-catalog-importing').hidden = !importing || !clips.length
   $('kc-catalog-more').hidden = !cursor
 }
@@ -109,7 +180,7 @@ async function load(more = false) {
   } catch (error) {
     if (request !== revision) return
     if (more) toast(errorText(error), 'error')
-    else $('kc-catalog-list').innerHTML = `<div class="empty small">Katalog konnte nicht geladen werden: ${escapeHtml(errorText(error))}</div>`
+    else $('kc-catalog-list').innerHTML = `<div class="card empty small">Katalog konnte nicht geladen werden: ${escapeHtml(errorText(error))}</div>`
   } finally {
     if (request === revision) button.disabled = false
   }
@@ -137,13 +208,15 @@ export function initCatalog() {
   $('kc-catalog-more').addEventListener('click', () => void load(true))
   $('kc-catalog-list').addEventListener('click', (event) => {
     const target = event.target as HTMLElement
-    const play = target.closest<HTMLElement>('[data-play]')
-    const link = target.closest<HTMLElement>('[data-link]')
-    if (play) {
-      const clip = clips[Number(play.dataset.play)]
+    const tile = target.closest<HTMLElement>('[data-clip]')
+    const clip = clips.find((entry) => entry.id === tile?.dataset.clip)
+    if (!clip) return
+    const voted = target.closest<HTMLElement>('[data-vote]')
+    if (voted) void vote(clip, voted.dataset.vote === '1' ? 1 : -1, voted.parentElement!)
+    else if (target.closest('[data-link]')) void backend.killClipOpenLink(clip.link!).catch((e) => toast(errorText(e), 'error'))
+    else if (target.closest('[data-play]')) {
       const title = `${clip.agentName} · ${countText(clip.kills, clip.deaths)}`
       void playClip({ id: clip.id, title, mimeType: 'video/mp4' }, `/api/kill-clips/${clip.id}/stream`)
     }
-    if (link) void backend.killClipOpenLink(clips[Number(link.dataset.link)].link!).catch((e) => toast(errorText(e), 'error'))
   })
 }

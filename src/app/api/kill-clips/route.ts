@@ -3,7 +3,7 @@ import { getCurrentAuth } from '@/lib/auth'
 import { forbidden, success, unauthorized } from '@/lib/api-response'
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 import { routeError } from '@/lib/investigations/investigations-server'
-import { canViewKillClips, ensureOldClipsImported, ownAgent } from '@/lib/kill-clips/kill-clips-server'
+import { canViewKillClips, clipVotes, ensureOldClipsImported, ownAgent } from '@/lib/kill-clips/kill-clips-server'
 import { prisma } from '@/lib/prisma'
 
 export const dynamic = 'force-dynamic'
@@ -45,11 +45,12 @@ export async function GET(req: NextRequest) {
     })
     const clipCount = new Map(counts.map((row) => [row.agentId, row._count._all]))
     const page = rows.slice(0, PAGE_SIZE)
+    const votesOf = await clipVotes(page.map((clip) => clip.id), auth.user.id)
     return success({
       importing,
       ownAgentId: own?.id ?? null,
       agents: agents.map((agent) => ({ id: agent.id, name: `${agent.firstName} ${agent.lastName}`, clips: clipCount.get(agent.id) ?? 0 })),
-      clips: page.map(({ agent, ...clip }) => ({ ...clip, agentName: `${agent.firstName} ${agent.lastName}`, badge: displayBadgeNumber(agent.badgeNumber) })),
+      clips: page.map(({ agent, ...clip }) => ({ ...clip, ...votesOf(clip.id), agentName: `${agent.firstName} ${agent.lastName}`, badge: displayBadgeNumber(agent.badgeNumber) })),
       nextCursor: rows.length > PAGE_SIZE ? page[page.length - 1].id : null,
     })
   } catch (cause) {

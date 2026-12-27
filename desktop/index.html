@@ -332,6 +332,7 @@
           <fluent-tablist id="kc-tabs" size="small" activeid="kc-tab-detect">
             <fluent-tab id="kc-tab-detect">Erkennung</fluent-tab>
             <fluent-tab id="kc-tab-catalog">Katalog</fluent-tab>
+            <fluent-tab id="kc-tab-stats">Statistik</fluent-tab>
           </fluent-tablist>
         </div>
 
@@ -344,8 +345,13 @@
             <span class="spacer"></span>
             <fluent-button id="kc-catalog-refresh" appearance="subtle"><i data-icon="arrowSync" slot="start"></i>Aktualisieren</fluent-button>
           </div>
-          <div class="card list" id="kc-catalog-list"><div class="empty small">Clips werden geladen …</div></div>
+          <div class="kc-tiles" id="kc-catalog-list"><div class="card empty small">Clips werden geladen …</div></div>
           <div class="kc-more"><fluent-button id="kc-catalog-more" hidden>Mehr laden</fluent-button></div>
+        </div>
+
+        <div id="kc-panel-stats" hidden>
+          <p class="type-caption muted kc-stats-note">Kills je Agent und Woche, letzte acht Wochen. Gezählt werden Kills aus veröffentlichten Kill-Clips.</p>
+          <div class="card kc-stats-box" id="kc-stats"><div class="empty small">Statistik wird geladen …</div></div>
         </div>
 
         <div id="kc-panel-detect">
