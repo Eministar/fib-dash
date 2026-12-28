@@ -1,6 +1,5 @@
 import crypto from 'node:crypto'
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import type { CachedMember } from '../discord/cache'
 import { actionRow, Buttons, divider, textDisplay } from '../discord/components'
@@ -175,12 +174,12 @@ export class ActivityCheckModule extends BotModule {
     if (interaction.name !== 'aktivcheck') return
     const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(config, 'Diese Commands funktionieren nur auf einem Server.'))
+      await this.reply(interaction, error('Diese Commands funktionieren nur auf einem Server.'))
       return
     }
     try {
       if (!canManage(this.client, interaction.member, config)) {
-        throw new UserError(config.emojis.markdown('warning') + ' • Dir fehlt die Berechtigung für Aktivitätschecks.')
+        throw new UserError('Dir fehlt die Berechtigung für Aktivitätschecks.')
       }
       switch (interaction.subcommandName) {
         case 'start': await this.startCheck(interaction); break
@@ -191,19 +190,18 @@ export class ActivityCheckModule extends BotModule {
       }
     } catch (exception) {
       if (exception instanceof UserError) {
-        await this.reply(interaction, error(config, exception.message))
+        await this.reply(interaction, error(exception.message))
         return
       }
       this.log.error('Aktivcheck-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
   async onButton(interaction: Interaction) {
     if (!interaction.customId.startsWith(ACK_PREFIX)) return
-    const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(config, 'Dieser Check funktioniert nur auf einem Server.'))
+      await this.reply(interaction, error('Dieser Check funktioniert nur auf einem Server.'))
       return
     }
     try {
@@ -211,23 +209,23 @@ export class ActivityCheckModule extends BotModule {
       const check = await findCheck(interaction.guildId!, checkId)
       if (!check) throw new UserError('Dieser Aktivitätscheck wurde nicht gefunden.')
       if (!isOpen(check) || check.endsAt.getTime() <= Date.now()) {
-        await this.reply(interaction, error(config, 'Dieser Aktivitätscheck ist bereits beendet.'))
+        await this.reply(interaction, error('Dieser Aktivitätscheck ist bereits beendet.'))
         return
       }
       if (!this.hasTargetRole(interaction.member, check)) {
-        await this.reply(interaction, error(config, 'Dieser Check gilt nur für ' + roleMention(check.roleId) + '.'))
+        await this.reply(interaction, error('Dieser Check gilt nur für ' + roleMention(check.roleId) + '.'))
         return
       }
       const added = await addEntry(checkId, interaction.user.id)
       if (added) await this.updateCheckMessage(interaction.guildId!, check)
-      await this.reply(interaction, success(config, added ? 'Danke – du bist als **aktiv** eingetragen.' : 'Du bist bereits als **aktiv** eingetragen.'))
+      await this.reply(interaction, success(added ? 'Danke – du bist als **aktiv** eingetragen.' : 'Du bist bereits als **aktiv** eingetragen.'))
     } catch (exception) {
       if (exception instanceof UserError) {
-        await this.reply(interaction, error(config, exception.message))
+        await this.reply(interaction, error(exception.message))
         return
       }
       this.log.error('Aktivmeldung konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler bei der Aktivmeldung.'))
+      await this.reply(interaction, error('Unerwarteter Fehler bei der Aktivmeldung.'))
     }
   }
 
@@ -262,35 +260,33 @@ export class ActivityCheckModule extends BotModule {
       endedAt: null,
     }
     await insertCheck(check)
-    this.client.sendMessage(channel.id, this.checkMessage(this.config(), check, this.targetMemberIds(check).length, 0, true))
+    this.client.sendMessage(channel.id, this.checkMessage(check, this.targetMemberIds(check).length, 0, true))
       .then((message) => updateCheck({ ...check, messageId: message.id }).catch((exception) => this.log.error('Message-ID des Aktivchecks konnte nicht gespeichert werden.', exception)))
       .catch((err) => this.log.warn('Aktivcheck konnte nicht gepostet werden.', err))
-    await this.reply(interaction, success(this.config(),
-      'Aktivitätscheck `' + checkId + '` für ' + roleMention(role.id) + ' läuft in ' + channelMention(channel.id) + ' bis <t:' + epoch(endsAt) + ':F>.'))
+    await this.reply(interaction, success('Aktivitätscheck `' + checkId + '` für ' + roleMention(role.id) + ' läuft in ' + channelMention(channel.id) + ' bis <t:' + epoch(endsAt) + ':F>.'))
   }
 
   private async endCheck(interaction: Interaction, check: ActivityCheckRecord) {
     if (!isOpen(check)) {
-      await this.reply(interaction, error(this.config(), 'Dieser Aktivitätscheck ist bereits beendet.'))
+      await this.reply(interaction, error('Dieser Aktivitätscheck ist bereits beendet.'))
       return
     }
     const result = await this.finishCheck(interaction.guildId!, check)
-    await this.reply(interaction, success(this.config(), 'Aktivitätscheck `' + check.checkId + '` wurde ausgewertet: `' + result.present.length + '/' + total(result) + '` gemeldet.'))
+    await this.reply(interaction, success('Aktivitätscheck `' + check.checkId + '` wurde ausgewertet: `' + result.present.length + '/' + total(result) + '` gemeldet.'))
   }
 
   private async cancelCheck(interaction: Interaction, check: ActivityCheckRecord) {
     if (!isOpen(check)) {
-      await this.reply(interaction, error(this.config(), 'Dieser Aktivitätscheck ist bereits beendet.'))
+      await this.reply(interaction, error('Dieser Aktivitätscheck ist bereits beendet.'))
       return
     }
     const cancelled: ActivityCheckRecord = { ...check, status: 'CANCELLED', endedAt: new Date() }
     await updateCheck(cancelled)
     await this.updateCheckMessage(interaction.guildId!, cancelled)
-    await this.reply(interaction, success(this.config(), 'Aktivitätscheck `' + check.checkId + '` wurde abgebrochen.'))
+    await this.reply(interaction, success('Aktivitätscheck `' + check.checkId + '` wurde abgebrochen.'))
   }
 
   private async status(interaction: Interaction, check: ActivityCheckRecord) {
-    const config = this.config()
     const result = await this.evaluate(check)
     let body = '**' + cleanInline(check.title) + '**'
       + '\n- **Zielrolle:** ' + roleMention(check.roleId)
@@ -303,19 +299,18 @@ export class ActivityCheckModule extends BotModule {
       body += '\n\n**Offen (`' + result.missing.length + '`)**\n' + blocks[0]
       if (blocks.length > 1) body += '\n-# … gekürzt, die volle Liste kommt bei der Auswertung.'
     }
-    await this.reply(interaction, systemContainer(config, title(config, 'calendar', 'Aktivitätscheck', 'Zwischenstand'), body, 'ACTIVITY'))
+    await this.reply(interaction, systemContainer('fib_check_02', title('Aktivitätscheck', 'Zwischenstand'), body))
   }
 
   private async list(interaction: Interaction) {
-    const config = this.config()
     const checks = await listActiveChecks(interaction.guildId!)
     if (checks.length === 0) {
-      await this.reply(interaction, systemContainer(config, title(config, 'calendar', 'Aktivitätschecks', 'Laufend'), '`keine laufenden Checks`', 'ACTIVITY'))
+      await this.reply(interaction, systemContainer('fib_check_01', title('Aktivitätschecks', 'Laufend'), '`keine laufenden Checks`'))
       return
     }
     const body = [...checks].sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime()).map((check) =>
       '- `' + check.checkId + '` ' + cleanInline(check.title) + ' • ' + roleMention(check.roleId) + ' • endet <t:' + epoch(check.endsAt) + ':R>').join('\n')
-    await this.reply(interaction, systemContainer(config, title(config, 'calendar', 'Aktivitätschecks', 'Laufend'), body, 'ACTIVITY'))
+    await this.reply(interaction, systemContainer('fib_check_01', title('Aktivitätschecks', 'Laufend'), body))
   }
 
   /** Wertet den Check aus, schließt ihn und postet das Ergebnis in den Check-Channel. */
@@ -345,19 +340,19 @@ export class ActivityCheckModule extends BotModule {
   private async announceResult(guildId: string, check: ActivityCheckRecord, result: ActivityCheckResult) {
     const channel = this.messageChannel(guildId, check.channelId)
     if (!channel) return
-    const summary = '🏁 **Aktivitätscheck beendet** – ' + cleanInline(check.title)
+    const summary = '**' + cleanInline(check.title) + '**'
       + '\nGemeldet: `' + result.present.length + '/' + total(result) + '`'
       + ' • Zielrolle: ' + roleMention(check.roleId)
     const head = result.missing.length === 0
-      ? summary + '\n\n✅ Alle haben geklickt.'
-      : summary + '\n\n⚠️ **Nicht geklickt (`' + result.missing.length + '`):**'
-    await this.sendFollowUp(channel, check, head)
-    for (const block of joinChunks(result.missing.map(userMention), ', ', CHUNK_LENGTH)) await this.sendFollowUp(channel, check, block)
+      ? summary + '\n\nAlle haben geklickt.'
+      : summary + '\n\n**Nicht geklickt (`' + result.missing.length + '`):**'
+    await this.sendFollowUp(channel, check, { componentsV2: true, components: [systemContainer('fib_check_03', title('Aktivitätscheck', 'Beendet'), head)] })
+    for (const block of joinChunks(result.missing.map(userMention), ', ', CHUNK_LENGTH)) await this.sendFollowUp(channel, check, { content: block })
   }
 
   /** Ergebnis als Antwort auf die Check-Nachricht – ohne Pings. */
-  private async sendFollowUp(channel: ApiChannel, check: ActivityCheckRecord, content: string) {
-    const message: MessagePayload = { content, allowed_mentions: { parse: [], replied_user: false } }
+  private async sendFollowUp(channel: ApiChannel, check: ActivityCheckRecord, payload: MessagePayload) {
+    const message: MessagePayload = { ...payload, allowed_mentions: { parse: [], replied_user: false } }
     if (check.messageId.trim()) {
       try {
         await this.client.sendMessage(channel.id, { ...message, message_reference: { message_id: check.messageId } })
@@ -369,12 +364,12 @@ export class ActivityCheckModule extends BotModule {
     await this.client.sendMessage(channel.id, message).catch((err) => this.log.warn('Ergebnis-Nachricht konnte nicht gesendet werden.', err))
   }
 
-  private checkContainer(config: BotConfig, check: ActivityCheckRecord, targetCount: number, ackCount: number): ApiComponent {
+  private checkContainer(check: ActivityCheckRecord, targetCount: number, ackCount: number): ApiComponent {
     const open = isOpen(check) && check.endsAt.getTime() > Date.now()
     const state = check.status === 'OPEN' ? (open ? 'Offen' : 'Wird ausgewertet') : check.status === 'ENDED' ? 'Beendet' : 'Abgebrochen'
     const timestamp = epoch(endTimestamp(check))
     const components: ApiComponent[] = [
-      textDisplay(`${heading(config, 'calendar', 'Aktivitätscheck', state)}\n`
+      textDisplay(`${heading('fib_check_01', 'Aktivitätscheck', state)}\n`
         + `## ${cleanInline(check.title)}\n`
         + '\n'
         + `${roleMention(check.roleId)} – bitte meldet euch über den Button, sonst steht ihr nachher auf der Liste.\n`
@@ -388,13 +383,13 @@ export class ActivityCheckModule extends BotModule {
     ]
     if (check.status === 'CANCELLED') components.push(divider(), textDisplay('**Status**\nDieser Aktivitätscheck wurde abgebrochen.'))
     else if (check.status === 'ENDED') components.push(divider(), textDisplay('**Status**\nDieser Aktivitätscheck ist beendet – das Ergebnis steht darunter.'))
-    if (open) components.push(actionRow(Buttons.success(ACK_PREFIX + check.checkId, 'Aktiv melden' + (ackCount > 0 ? ` (${ackCount})` : ''), { name: '✅' })))
-    return container(components, 'ACTIVITY')
+    if (open) components.push(actionRow(Buttons.success(ACK_PREFIX + check.checkId, 'Aktiv melden' + (ackCount > 0 ? ` (${ackCount})` : ''))))
+    return container('fib_check_01', components)
   }
 
-  private checkMessage(config: BotConfig, check: ActivityCheckRecord, targetCount: number, ackCount: number, pingRole: boolean): MessagePayload {
+  private checkMessage(check: ActivityCheckRecord, targetCount: number, ackCount: number, pingRole: boolean): MessagePayload {
     return {
-      components: [this.checkContainer(config, check, targetCount, ackCount)],
+      components: [this.checkContainer(check, targetCount, ackCount)],
       componentsV2: true,
       allowed_mentions: { parse: pingRole ? ['roles'] : [] },
     }
@@ -407,14 +402,14 @@ export class ActivityCheckModule extends BotModule {
     const ackCount = await countEntries(check.checkId)
     const targetCount = this.targetMemberIds(check).length
     try {
-      await this.client.editMessage(channel.id, check.messageId, this.checkMessage(this.config(), check, targetCount, ackCount, false))
+      await this.client.editMessage(channel.id, check.messageId, this.checkMessage(check, targetCount, ackCount, false))
     } catch (err) {
       if (!isDiscordError(err, ErrorCode.UNKNOWN_MESSAGE)) {
         this.log.warn('Aktivcheck-Nachricht konnte nicht aktualisiert werden.', err)
         return
       }
       try {
-        const message = await this.client.sendMessage(channel.id, this.checkMessage(this.config(), check, this.targetMemberIds(check).length, await countEntries(check.checkId), true))
+        const message = await this.client.sendMessage(channel.id, this.checkMessage(check, this.targetMemberIds(check).length, await countEntries(check.checkId), true))
         await updateCheck({ ...check, messageId: message.id }).catch((exception) => this.log.error('Neue Message-ID des Aktivchecks konnte nicht gespeichert werden.', exception))
       } catch (sendError) {
         this.log.warn('Ersatz-Nachricht des Aktivchecks konnte nicht gepostet werden.', sendError)

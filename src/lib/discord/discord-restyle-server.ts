@@ -14,6 +14,9 @@ import {
   syncDiscordAbsenceStatusMessage,
   syncDiscordDutyStatusMessage,
 } from './discord-integration'
+import { resolveDesignEmojis } from './discord-design'
+import { ensureDesignEmojis } from './discord-design-emojis'
+import { parseKillClipText } from './kill-clip-message'
 import { DISCORD_STYLE_VERSION, restyleComponents, restyleDiscordText } from './discord-restyle'
 
 const STYLE_VERSION_KEY = 'discord.styleVersion'
@@ -64,7 +67,8 @@ function restyledBody(message: DiscordMessage): Record<string, unknown> | null {
     const components = restyleComponents(message.components ?? [])
     return components ? { components: editableMedia(components, message.attachments), allowed_mentions: { parse: [] } } : null
   }
-  if (!message.content) return null
+  // Frühere Text-Clips bleiben: Der Katalog liest Datum und Namen aus genau diesem Format.
+  if (!message.content || parseKillClipText(message.content)) return null
   const content = restyleDiscordText(message.content)
   return content !== message.content ? { content, allowed_mentions: { parse: [] } } : null
 }
@@ -154,7 +158,7 @@ async function restyleWebhookMessages(botId: string, stats: Stats) {
         const res = await fetch(`${base}/messages/${message.id}?with_components=true`, {
           method: 'PATCH',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
+          body: resolveDesignEmojis(JSON.stringify(body), null),
         })
         if (res.status === 429) {
           const wait = await res.json().then((data: { retry_after?: number }) => data.retry_after ?? 2).catch(() => 2)
@@ -228,6 +232,8 @@ export function ensureDiscordRestyle() {
     try {
       const stored = await prisma.systemSetting.findUnique({ where: { key: STYLE_VERSION_KEY } })
       if (Number(stored?.value ?? 0) >= DISCORD_STYLE_VERSION) return
+      // Erst wenn die Emojis bereitstehen, sonst fehlten sie in den Titeln dauerhaft.
+      if (!await ensureDesignEmojis().dashboard) return
       const stats = await restyleSentDiscordMessages()
       console.log(`[DiscordRestyle] Style v${DISCORD_STYLE_VERSION}: ${stats.edited} Nachrichten aktualisiert, ${stats.skipped} übersprungen, ${stats.failed} Fehler in ${stats.channels} Channels`)
       if (stats.failed === 0) {

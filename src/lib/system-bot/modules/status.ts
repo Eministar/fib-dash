@@ -8,7 +8,7 @@ import { isConnectivityError } from '../discord/rest'
 import type { ApiChannel, ApiComponent, MessagePayload } from '../discord/types'
 import { ChannelType } from '../discord/types'
 import { BotModule, UserError } from '../module'
-import { container, error, success, systemContainer, title } from '../ui'
+import { container, error, heading, success, systemContainer, title } from '../ui'
 import { channelMention, isBlankId } from '../util/text'
 
 const COMMAND = 'status'
@@ -34,9 +34,9 @@ type HealthResult = {
 type CheckSummary = { ok: number; degraded: number; unconfigured: number; down: number; criticalDown: number }
 
 const STATUS_LEVEL = {
-  OK: { emoji: '✅', label: 'ONLINE', mainStatus: 'erreichbar' },
-  DEGRADED: { emoji: '⚠️', label: 'WARNUNG', mainStatus: 'erreichbar mit Warnung' },
-  DOWN: { emoji: '❌', label: 'OFFLINE', mainStatus: 'nicht erreichbar' },
+  OK: { label: 'ONLINE', mainStatus: 'erreichbar' },
+  DEGRADED: { label: 'WARNUNG', mainStatus: 'erreichbar mit Warnung' },
+  DOWN: { label: 'OFFLINE', mainStatus: 'nicht erreichbar' },
 } as const
 
 function httpLine(result: HealthResult) {
@@ -82,30 +82,6 @@ function healthCode(result: HealthResult) {
   return result.json ? stringValue(result.json, 'code', fallback) : fallback
 }
 
-function codeEmoji(code: string) {
-  switch (code) {
-    case 'OK': return '✅'
-    case 'DEGRADED': return '⚠️'
-    case 'UNCONFIGURED': return '🟡'
-    case 'DOWN': return '❌'
-    default: return '❔'
-  }
-}
-
-function httpEmoji(result: HealthResult) {
-  if (!result.reachable) return '❌'
-  if (result.httpStatus >= 200 && result.httpStatus < 300) return '✅'
-  if (result.httpStatus >= 500) return '❌'
-  return '⚠️'
-}
-
-function durationEmoji(durationMs: number) {
-  if (durationMs < 500) return '⚡'
-  if (durationMs < 1500) return '✅'
-  if (durationMs < 5000) return '⚠️'
-  return '❌'
-}
-
 export function normalizeHealthUrl(value: string) {
   let trimmed = value.trim()
   if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) trimmed = 'https://' + trimmed
@@ -139,8 +115,8 @@ function checksBody(result: HealthResult) {
     const critical = booleanValue(check, 'critical', false)
     const message = cleanInline(stringValue(check, 'message', ''), 120)
     const duration = durationMs < 0 ? '`n/a`' : `\`${durationMs} ms\``
-    let line = `${codeEmoji(code)} \`${cleanInline(name, 50)}\` » \`${code}\` » ${duration}`
-    if (critical) line += ' » 🛡️ `kritisch`'
+    let line = `\`${cleanInline(name, 50)}\` » \`${code}\` » ${duration}`
+    if (critical) line += ' » `kritisch`'
     if (message.trim()) line += '\n» `' + message + '`'
     if (body.length + line.length + 1 > 1000) {
       body += '\n`weitere Checks gekürzt`'
@@ -202,35 +178,35 @@ function createStatusContainer(config: BotConfig, result: HealthResult): ApiComp
   const code = healthCode(result)
   const seconds = Math.floor(result.checkedAt.getTime() / 1000)
   const components: ApiComponent[] = [
-    textDisplay(`## ${level.emoji} Dashboard Status\n`
-      + `${level.emoji} \`Main Status\` » ${level.emoji} \`${level.mainStatus}\`\n`
-      + `${codeEmoji(code)} \`Gesamtzustand\` » \`${level.label}\`\n`),
+    textDisplay(`${heading('fib_dashboard_01', 'Dashboard-Status')}\n`
+      + `\`Main Status\` » \`${level.mainStatus}\`\n`
+      + `\`Gesamtzustand\` » \`${level.label}\`\n`),
     divider(Spacing.LARGE),
     textDisplay('**Übersicht**\n'
-      + `${codeEmoji(code)} \`Health-Code\` » \`${code}\`\n`
-      + `${httpEmoji(result)} \`HTTP\` » \`${httpLine(result)}\`\n`
-      + `${durationEmoji(result.durationMs)} \`Antwortzeit\` » \`${result.durationMs} ms\`\n`
-      + `🕒 \`Letzter Check\` » <t:${seconds}:R>\n`),
+      + `\`Health-Code\` » \`${code}\`\n`
+      + `\`HTTP\` » \`${httpLine(result)}\`\n`
+      + `\`Antwortzeit\` » \`${result.durationMs} ms\`\n`
+      + `\`Letzter Check\` » <t:${seconds}:R>\n`),
     divider(),
     textDisplay('**Check-Summary**\n'
-      + `✅ \`OK\` » \`${summary.ok}\`\n`
-      + `⚠️ \`Warnung\` » \`${summary.degraded}\`\n`
-      + `🟡 \`Unkonfiguriert\` » \`${summary.unconfigured}\`\n`
-      + `❌ \`Down\` » \`${summary.down}\`\n`
-      + `🛡️ \`Kritisch down\` » \`${summary.criticalDown}\`\n`),
+      + `\`OK\` » \`${summary.ok}\`\n`
+      + `\`Warnung\` » \`${summary.degraded}\`\n`
+      + `\`Unkonfiguriert\` » \`${summary.unconfigured}\`\n`
+      + `\`Down\` » \`${summary.down}\`\n`
+      + `\`Kritisch down\` » \`${summary.criticalDown}\`\n`),
   ]
   const checks = checksBody(result)
   if (checks.trim()) {
     components.push(divider(), textDisplay('**Einzelne Checks**\n' + checks))
   }
   if (!result.reachable && result.error) {
-    components.push(divider(), textDisplay('**Fehler**\n❌ `Error` » `' + cleanInline(result.error, 250) + '`'))
+    components.push(divider(), textDisplay('**Fehler**\n`Error` » `' + cleanInline(result.error, 250) + '`'))
   }
   components.push(divider(Spacing.LARGE), textDisplay('**Monitoring**\n'
-    + `📡 \`Endpoint\` » \`${truncate(config.dashboardStatus.healthUrl, 180)}\`\n`
-    + `🔁 \`Intervall\` » \`${Math.max(30, config.dashboardStatus.intervalSeconds)} Sekunden\`\n`
-    + `🕒 \`Aktualisiert\` » <t:${seconds}:F>\n`))
-  return container(components)
+    + `\`Endpoint\` » \`${truncate(config.dashboardStatus.healthUrl, 180)}\`\n`
+    + `\`Intervall\` » \`${Math.max(30, config.dashboardStatus.intervalSeconds)} Sekunden\`\n`
+    + `\`Aktualisiert\` » <t:${seconds}:F>\n`))
+  return container('fib_dashboard_01', components)
 }
 
 function createStatusMessage(config: BotConfig, result: HealthResult): MessagePayload {
@@ -272,21 +248,20 @@ export class StatusModule extends BotModule {
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== COMMAND) return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     try {
       switch (interaction.subcommandName) {
         case 'setup': await this.setup(interaction); break
         case 'refresh': await this.refresh(interaction); break
         case 'show': await this.show(interaction); break
         case 'disable': {
-          const updated = await this.configService.setProperties({ [ENABLED_KEY]: 'false' })
-          await this.reply(interaction, success(updated, updated.emojis.markdown('verified') + ' • Automatische Dashboard-Statusupdates wurden deaktiviert.'))
+          await this.configService.setProperties({ [ENABLED_KEY]: 'false' })
+          await this.reply(interaction, success('Automatische Dashboard-Statusupdates wurden deaktiviert.'))
           break
         }
       }
     } catch (exception) {
       this.log.error('Status-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
@@ -315,14 +290,13 @@ export class StatusModule extends BotModule {
       })
       const message = await this.client.sendMessage(channel.id, createStatusMessage(config, await checkHealth(config.dashboardStatus.healthUrl)))
       config = await this.configService.setProperties({ [MESSAGE_ID_KEY]: message.id })
-      await hook.sendMessage({ componentsV2: true, components: [success(config,
-        `${config.emojis.markdown('verified')} • Dashboard-Status wurde eingerichtet.\n`
-        + `${config.emojis.markdown('folder')} \`Channel:\` ${channelMentionOf(channel)}\n`
-        + `${config.emojis.markdown('settings')} \`Update:\` \`${interval} Sekunden\`\n`
-        + `${config.emojis.markdown('up')} \`Health:\` \`${healthUrl}\`\n`)] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [success(`Dashboard-Status wurde eingerichtet.\n`
+        + `\`Channel:\` ${channelMentionOf(channel)}\n`
+        + `\`Update:\` \`${interval} Sekunden\`\n`
+        + `\`Health:\` \`${healthUrl}\`\n`)] }, true)
     } catch (exception) {
       this.log.error('Dashboard-Status konnte nicht eingerichtet werden.', exception)
-      await hook.sendMessage({ componentsV2: true, components: [error(this.config(), 'Dashboard-Status konnte nicht eingerichtet werden. Prüfe URL, Bot-Rechte und Logs.')] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [error('Dashboard-Status konnte nicht eingerichtet werden. Prüfe URL, Bot-Rechte und Logs.')] }, true)
     }
   }
 
@@ -330,34 +304,33 @@ export class StatusModule extends BotModule {
     const config = this.config()
     const status = config.dashboardStatus
     if (!dashboardStatusConfigured(status)) {
-      await this.reply(interaction, error(config, 'Dashboard-Status ist noch nicht konfiguriert. Nutze `/status setup`.'))
+      await this.reply(interaction, error('Dashboard-Status ist noch nicht konfiguriert. Nutze `/status setup`.'))
       return
     }
     const channel = this.statusChannel(status.channelId)
     if (!channel) {
-      await this.reply(interaction, error(config, 'Der konfigurierte Status-Channel wurde nicht gefunden.'))
+      await this.reply(interaction, error('Der konfigurierte Status-Channel wurde nicht gefunden.'))
       return
     }
     await interaction.deferReply(true)
     const hook = interaction.getHook()
     try {
       await this.refreshStatusMessage(channel, config)
-      await hook.sendMessage({ componentsV2: true, components: [success(this.config(), config.emojis.markdown('verified') + ' • Dashboard-Status wurde aktualisiert.')] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [success('Dashboard-Status wurde aktualisiert.')] }, true)
     } catch (exception) {
       this.log.error('Dashboard-Status konnte nicht aktualisiert werden.', exception)
-      await hook.sendMessage({ componentsV2: true, components: [error(this.config(), 'Dashboard-Status konnte nicht aktualisiert werden.')] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [error('Dashboard-Status konnte nicht aktualisiert werden.')] }, true)
     }
   }
 
   private async show(interaction: Interaction) {
     const config = this.config()
     const status = config.dashboardStatus
-    await this.reply(interaction, systemContainer(config, title(config, 'up', 'Dashboard-Status', 'Konfiguration'),
-      `${config.emojis.markdown('settings')} \`Status:\` \`${status.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-      + `${config.emojis.markdown('up')} \`Health-URL:\` \`${blankLabel(status.healthUrl)}\`\n`
-      + `${config.emojis.markdown('folder')} \`Channel:\` ${channelMention(status.channelId)}\n`
-      + `${config.emojis.markdown('document')} \`Nachricht:\` \`${blankLabel(status.messageId)}\`\n`
-      + `${config.emojis.markdown('calendar')} \`Intervall:\` \`${status.intervalSeconds} Sekunden\`\n`))
+    await this.reply(interaction, systemContainer('fib_dashboard_01', title('Dashboard-Status', 'Konfiguration'), `\`Status:\` \`${status.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+      + `\`Health-URL:\` \`${blankLabel(status.healthUrl)}\`\n`
+      + `\`Channel:\` ${channelMention(status.channelId)}\n`
+      + `\`Nachricht:\` \`${blankLabel(status.messageId)}\`\n`
+      + `\`Intervall:\` \`${status.intervalSeconds} Sekunden\`\n`))
   }
 
   private async refreshConfiguredStatus() {

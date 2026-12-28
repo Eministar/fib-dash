@@ -13,7 +13,7 @@ import {
   isFibUnit, listApplicationUnits, saveApplicationSettings, saveApplicationUnit, UNIT_CATEGORY, UNIT_STATUS, UNIT_STATUS_VALUES, unitStatusFrom,
   type ApplicationSettings, type ApplicationUnit, type ApplicationUnitStatus,
 } from '../storage/applications'
-import { container, error, success, systemContainer, title } from '../ui'
+import { container, error, heading, success, systemContainer, title } from '../ui'
 import { isBlankId, normalizeMultiline, roleMention } from '../util/text'
 import { normalizeText } from './faq'
 
@@ -41,8 +41,8 @@ function compareUnits(first: ApplicationUnit, second: ApplicationUnit) {
   return a < b ? -1 : a > b ? 1 : 0
 }
 
-function renderUnits(config: BotConfig, units: ApplicationUnit[]) {
-  if (units.length === 0) return config.emojis.markdown('warning') + ' **Aktuell sind keine Bewerbungsbereiche eingerichtet.**'
+function renderUnits(units: ApplicationUnit[]) {
+  if (units.length === 0) return '**Aktuell sind keine Bewerbungsbereiche eingerichtet.**'
   const groups = new Map<string, ApplicationUnit[]>()
   for (const unit of [...units].sort(compareUnits)) {
     if (!groups.has(unit.category)) groups.set(unit.category, [])
@@ -62,15 +62,15 @@ function renderUnits(config: BotConfig, units: ApplicationUnit[]) {
 
 const clean = (value: string | null | undefined, fallback: string) => !value || !value.trim() ? fallback : value.trim()
 
-export function applicationPanel(config: BotConfig, settings: ApplicationSettings, units: ApplicationUnit[]): ApiComponent {
-  return container([
-    textDisplay('## ' + clean(settings.panelTitle, 'FIB Bewerbungen') + '\n'
+export function applicationPanel(settings: ApplicationSettings, units: ApplicationUnit[]): ApiComponent {
+  return container('fib_bewerbung_01', [
+    textDisplay(heading('fib_bewerbung_01', clean(settings.panelTitle, 'FIB Bewerbungen')) + '\n'
       + clean(settings.panelDescription, 'Hier siehst du, welche Bewerbungen aktuell geöffnet sind.') + '\n'),
     divider(),
     textDisplay(legend()),
     divider(Spacing.LARGE),
-    textDisplay(renderUnits(config, units)),
-  ], 'APPLICATION')
+    textDisplay(renderUnits(units)),
+  ])
 }
 
 // ---------------------------------------------------------------- Hilfen
@@ -143,9 +143,8 @@ export class ApplicationModule extends BotModule {
 
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== 'bewerbung') return
-    const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(config, 'Diese Commands funktionieren nur auf einem Server.'))
+      await this.reply(interaction, error('Diese Commands funktionieren nur auf einem Server.'))
       return
     }
     try {
@@ -162,7 +161,7 @@ export class ApplicationModule extends BotModule {
       }
     } catch (exception) {
       this.log.error('Bewerbungsstatus-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
@@ -185,7 +184,7 @@ export class ApplicationModule extends BotModule {
   private async requireManage(interaction: Interaction) {
     const config = this.config()
     if (canManage(this.client, interaction.member, config)) return true
-    await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Dir fehlt die Berechtigung für dieses Bot-System.'))
+    await this.reply(interaction, error('Dir fehlt die Berechtigung für dieses Bot-System.'))
     return false
   }
 
@@ -227,17 +226,16 @@ export class ApplicationModule extends BotModule {
     await saveApplicationSettings(settings)
     await this.upsertFibUnit(guildId)
     void this.refreshPanel(guildId)
-    await this.reply(interaction, success(this.config(), 'Bewerbungsstatus wurde konfiguriert. Nutze `/bewerbung panel`, um das Panel zu senden.'))
+    await this.reply(interaction, success('Bewerbungsstatus wurde konfiguriert. Nutze `/bewerbung panel`, um das Panel zu senden.'))
   }
 
   private async sendPanel(interaction: Interaction) {
     if (!(await this.requireManage(interaction))) return
-    const config = this.config()
     const guildId = interaction.guildId!
     const settings = await this.applicationSettings(guildId)
     const channel = interaction.getOption('channel') ? this.requiredMessageChannel(interaction, 'channel') : this.configuredPanelChannel(guildId, settings)
     if (!channel) {
-      await this.reply(interaction, error(config, 'Es ist kein gültiger Panel-Channel gesetzt.'))
+      await this.reply(interaction, error('Es ist kein gültiger Panel-Channel gesetzt.'))
       return
     }
     await interaction.deferReply(true)
@@ -248,48 +246,46 @@ export class ApplicationModule extends BotModule {
       units = await this.applicationUnits(guildId)
     } catch (exception) {
       this.log.error('Bewerbungsstatus-Panel konnte nicht geladen werden.', exception)
-      await send(error(config, 'Die Datenbank konnte das Panel nicht laden.'))
+      await send(error('Die Datenbank konnte das Panel nicht laden.'))
       return
     }
     let messageId: string
     try {
-      messageId = (await this.client.sendMessage(channel.id, { components: [applicationPanel(config, settings, units)], componentsV2: true })).id
+      messageId = (await this.client.sendMessage(channel.id, { components: [applicationPanel(settings, units)], componentsV2: true })).id
     } catch (err) {
       this.log.error('Bewerbungsstatus-Panel konnte nicht gesendet werden.', err)
-      await send(error(config, 'Das Panel konnte nicht gesendet werden.'))
+      await send(error('Das Panel konnte nicht gesendet werden.'))
       return
     }
     try {
       await saveApplicationSettings({ ...settings, panelChannelId: channel.id, panelMessageId: messageId })
-      await send(success(config, 'Bewerbungsstatus-Panel wurde gesendet: ' + channelMentionOf(channel)))
+      await send(success('Bewerbungsstatus-Panel wurde gesendet: ' + channelMentionOf(channel)))
     } catch (exception) {
       this.log.error('Bewerbungsstatus-Panel-ID konnte nicht gespeichert werden.', exception)
-      await send(error(config, 'Panel wurde gesendet, aber nicht gespeichert.'))
+      await send(error('Panel wurde gesendet, aber nicht gespeichert.'))
     }
   }
 
   private async status(interaction: Interaction) {
     if (!(await this.requireManage(interaction))) return
-    const config = this.config()
     const settings = await this.applicationSettings(interaction.guildId!)
     const units = await this.applicationUnits(interaction.guildId!)
-    let body = `${config.emojis.markdown('settings')} \`System:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-      + `${config.emojis.markdown('document')} \`Panel:\` ${channelMention(settings.panelChannelId)}\n`
-      + `${config.emojis.markdown('shield')} \`Bereiche:\` \`${units.length}\`\n`
+    let body = `\`System:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+      + `\`Panel:\` ${channelMention(settings.panelChannelId)}\n`
+      + `\`Bereiche:\` \`${units.length}\`\n`
     for (const unit of units) {
       body += '\n' + UNIT_STATUS[unit.status].marker + ' `' + unit.unitKey + '` **' + unit.name + '** • Kategorie: `' + unit.category
         + '` • Position: `' + unit.position + '` • Manager: ' + roleMentions(unit.managerRoleIds)
     }
-    await this.reply(interaction, systemContainer(config, title(config, 'document', 'Bewerbungen', 'Status'), body, 'APPLICATION'))
+    await this.reply(interaction, systemContainer('fib_bewerbung_01', title('Bewerbungen', 'Status'), body))
   }
 
   private async createUnit(interaction: Interaction) {
     if (!(await this.requireManage(interaction))) return
-    const config = this.config()
     const guildId = interaction.guildId!
     const key = unitKey(interaction.getOption('key')!.getAsString())
     if (key === FIB_KEY) {
-      await this.reply(interaction, error(config, '`fib` ist für Allgemein FIB reserviert. Nutze `/bewerbung unit-status`, um FIB zu öffnen oder zu schließen.'))
+      await this.reply(interaction, error('`fib` ist für Allgemein FIB reserviert. Nutze `/bewerbung unit-status`, um FIB zu öffnen oder zu schließen.'))
       return
     }
     const name = interaction.getOption('name')!.getAsString()
@@ -305,7 +301,7 @@ export class ApplicationModule extends BotModule {
     })
     await saveApplicationUnit(updated)
     void this.refreshPanel(guildId)
-    await this.reply(interaction, success(config, 'Unit `' + updated.unitKey + '` wurde gespeichert.'))
+    await this.reply(interaction, success('Unit `' + updated.unitKey + '` wurde gespeichert.'))
   }
 
   private async editUnit(interaction: Interaction) {
@@ -323,7 +319,7 @@ export class ApplicationModule extends BotModule {
     })
     await saveApplicationUnit(updated)
     void this.refreshPanel(guildId)
-    await this.reply(interaction, success(this.config(), 'Unit `' + updated.unitKey + '` wurde aktualisiert.'))
+    await this.reply(interaction, success('Unit `' + updated.unitKey + '` wurde aktualisiert.'))
   }
 
   private async setUnitStatus(interaction: Interaction) {
@@ -331,14 +327,14 @@ export class ApplicationModule extends BotModule {
     const guildId = interaction.guildId!
     const current = await this.applicationUnit(guildId, this.selectedUnitKey(interaction))
     if (!this.canManageUnit(interaction.member, config, current)) {
-      await this.reply(interaction, error(config, 'Dir fehlt die Berechtigung, diesen Bewerbungsstatus zu verwalten.'))
+      await this.reply(interaction, error('Dir fehlt die Berechtigung, diesen Bewerbungsstatus zu verwalten.'))
       return
     }
     const status = this.optionalStatus(interaction, 'OPEN')
     const unit = { ...current, status }
     await saveApplicationUnit(unit)
     void this.refreshPanel(guildId)
-    await this.reply(interaction, success(config, '`' + unit.name + '` ist jetzt `' + UNIT_STATUS[status].label + '`.'))
+    await this.reply(interaction, success('`' + unit.name + '` ist jetzt `' + UNIT_STATUS[status].label + '`.'))
   }
 
   private async setUnitDisplay(interaction: Interaction) {
@@ -352,7 +348,7 @@ export class ApplicationModule extends BotModule {
     })
     await saveApplicationUnit(unit)
     void this.refreshPanel(guildId)
-    await this.reply(interaction, success(this.config(), '`' + unit.name + '` steht jetzt in `' + unit.category + '` auf Position `' + unit.position + '`.'))
+    await this.reply(interaction, success('`' + unit.name + '` steht jetzt in `' + unit.category + '` auf Position `' + unit.position + '`.'))
   }
 
   private async updateManagerRole(interaction: Interaction, add: boolean) {
@@ -369,7 +365,7 @@ export class ApplicationModule extends BotModule {
     unit = { ...unit, managerRoleIds: roleIds }
     await saveApplicationUnit(unit)
     void this.refreshPanel(guildId)
-    await this.reply(interaction, success(this.config(), roleMentionOf(role) + (add ? ' darf ' : ' darf nicht mehr ') + '`' + unit.name + '`-Status verwalten.'))
+    await this.reply(interaction, success(roleMentionOf(role) + (add ? ' darf ' : ' darf nicht mehr ') + '`' + unit.name + '`-Status verwalten.'))
   }
 
   private async applicationSettings(guildId: string) {
@@ -400,7 +396,7 @@ export class ApplicationModule extends BotModule {
       const channel = this.configuredPanelChannel(guildId, settings)
       if (!channel) return
       const units = await this.applicationUnits(guildId)
-      await this.client.editMessage(channel.id, settings.panelMessageId, { components: [applicationPanel(this.config(), settings, units)], componentsV2: true })
+      await this.client.editMessage(channel.id, settings.panelMessageId, { components: [applicationPanel(settings, units)], componentsV2: true })
     } catch (exception) {
       if (isConnectivityError(exception)) this.log.warn('Bewerbungsstatus-Panel konnte nicht aktualisiert werden — Discord nicht erreichbar.')
       else this.log.warn('Bewerbungsstatus-Panel konnte nicht aktualisiert werden.', exception)

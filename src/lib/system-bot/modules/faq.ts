@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import { actionRow, Buttons, divider, textDisplay } from '../discord/components'
 import { messageJumpUrl } from '../discord/entities'
@@ -132,11 +131,11 @@ export class FaqModule extends BotModule {
     if (interaction.name !== 'faq') return
     const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(config, 'Diese Commands funktionieren nur auf einem Server.'))
+      await this.reply(interaction, error('Diese Commands funktionieren nur auf einem Server.'))
       return
     }
     if (!canManage(this.client, interaction.member, config)) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Dir fehlt die Berechtigung für FAQ-Regeln.'))
+      await this.reply(interaction, error('Dir fehlt die Berechtigung für FAQ-Regeln.'))
       return
     }
     try {
@@ -149,7 +148,7 @@ export class FaqModule extends BotModule {
       }
     } catch (exception) {
       this.log.error('FAQ-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
@@ -164,7 +163,7 @@ export class FaqModule extends BotModule {
       const match = bestMatch(entries, rawContent)
       if (!match || this.onCooldown(message.guild_id, message.channel_id, match.entry.faqKey)) return
       this.rememberCooldown(message.guild_id, message.channel_id, match.entry.faqKey)
-      await this.client.sendMessage(message.channel_id, this.createSuggestionMessage(this.config(), match.entry, match.score, message))
+      await this.client.sendMessage(message.channel_id, this.createSuggestionMessage(match.entry, match.score, message))
     } catch (exception) {
       this.log.error('FAQ-Autoreply konnte nicht verarbeitet werden.', exception)
     }
@@ -180,7 +179,7 @@ export class FaqModule extends BotModule {
       return
     }
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(this.config(), 'Diese FAQ-Aktion funktioniert nur auf einem Server.'))
+      await this.reply(interaction, error('Diese FAQ-Aktion funktioniert nur auf einem Server.'))
       return
     }
     try {
@@ -195,7 +194,7 @@ export class FaqModule extends BotModule {
       await interaction.reply('FAQ-Antwort gesendet.', true)
     } catch (exception) {
       this.log.error('FAQ-Button konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(this.config(), 'Unerwarteter Fehler beim Senden der FAQ.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Senden der FAQ.'))
     }
   }
 
@@ -214,15 +213,15 @@ export class FaqModule extends BotModule {
       createdById: interaction.user.id,
     }
     await saveFaqEntry(entry)
-    await this.reply(interaction, success(this.config(), 'FAQ `' + entry.faqKey + '` wurde gespeichert.'))
+    await this.reply(interaction, success('FAQ `' + entry.faqKey + '` wurde gespeichert.'))
   }
 
   private async delete(interaction: Interaction) {
     const key = faqKey(this.requiredString(interaction, 'name'))
     const deleted = await deleteFaqEntry(interaction.guildId!, key)
     await this.reply(interaction, deleted
-      ? success(this.config(), 'FAQ `' + key + '` wurde gelöscht.')
-      : error(this.config(), 'Diese FAQ wurde nicht gefunden.'))
+      ? success('FAQ `' + key + '` wurde gelöscht.')
+      : error('Diese FAQ wurde nicht gefunden.'))
   }
 
   private async setEnabled(interaction: Interaction) {
@@ -231,39 +230,36 @@ export class FaqModule extends BotModule {
     if (!entry) throw new UserError('Diese FAQ wurde nicht gefunden.')
     const enabled = interaction.getOption('enabled')!.getAsBoolean()
     await saveFaqEntry({ ...entry, enabled })
-    await this.reply(interaction, success(this.config(), 'FAQ `' + key + '` ist jetzt `' + (enabled ? 'aktiv' : 'inaktiv') + '`.'))
+    await this.reply(interaction, success('FAQ `' + key + '` ist jetzt `' + (enabled ? 'aktiv' : 'inaktiv') + '`.'))
   }
 
   private async list(interaction: Interaction) {
-    const config = this.config()
     const entries = await listFaqEntries(interaction.guildId!)
     if (entries.length === 0) {
-      await this.reply(interaction, systemContainer(config, title(config, 'question', 'FAQ', 'Liste'), '`keine FAQs gespeichert`'))
+      await this.reply(interaction, systemContainer('fib_faq_02', title('FAQ', 'Liste'), '`keine FAQs gespeichert`'))
       return
     }
     const body = entries.map((entry) => '- `' + entry.faqKey + '` ' + cleanInline(entry.title)
       + ' • `' + (entry.enabled ? 'aktiv' : 'inaktiv') + '`'
       + ' • Keywords: `' + cleanInline(entry.keywords) + '`').join('\n')
-    await this.reply(interaction, systemContainer(config, title(config, 'question', 'FAQ', 'Liste'), body))
+    await this.reply(interaction, systemContainer('fib_faq_02', title('FAQ', 'Liste'), body))
   }
 
   private async test(interaction: Interaction) {
-    const config = this.config()
     const entries = (await listFaqEntries(interaction.guildId!)).filter((entry) => entry.enabled)
     const match = bestMatch(entries, this.requiredString(interaction, 'text'))
     if (!match) {
-      await this.reply(interaction, error(config, 'Kein FAQ-Treffer gefunden.'))
+      await this.reply(interaction, error('Kein FAQ-Treffer gefunden.'))
       return
     }
-    await this.reply(interaction, systemContainer(config, title(config, 'question', 'FAQ-Test', match.entry.faqKey),
-      `**Treffer:** \`${cleanInline(match.entry.title)}\`\n**Score:** \`${match.score}\`\n**Antwort:**\n${quote(match.entry.answer)}\n`))
+    await this.reply(interaction, systemContainer('fib_faq_01', title('FAQ-Test', match.entry.faqKey), `**Treffer:** \`${cleanInline(match.entry.title)}\`\n**Score:** \`${match.score}\`\n**Antwort:**\n${quote(match.entry.answer)}\n`))
   }
 
-  private createSuggestionMessage(config: BotConfig, entry: FaqEntry, matchScore: number, sourceMessage: ApiMessage): MessagePayload {
+  private createSuggestionMessage(entry: FaqEntry, matchScore: number, sourceMessage: ApiMessage): MessagePayload {
     return {
       componentsV2: true,
-      components: [container([
-        textDisplay(`${heading(config, 'question', 'FAQ-Vorschlag', entry.faqKey)}\n`
+      components: [container('fib_faq_01', [
+        textDisplay(`${heading('fib_faq_01', 'FAQ-Vorschlag', entry.faqKey)}\n`
           + `**Treffer:** \`${cleanInline(entry.title)}\`\n`
           + `**Score:** \`${matchScore}\`\n`
           + `**Auslöser:** ${messageJumpUrl(sourceMessage.guild_id, sourceMessage.channel_id, sourceMessage.id)}\n`
@@ -272,8 +268,8 @@ export class FaqModule extends BotModule {
           + `${quote(entry.answer)}\n`),
         divider(),
         actionRow(
-          Buttons.success(BUTTON_SEND_PREFIX + entry.faqKey, 'Senden', config.emojis.emoji('success')),
-          Buttons.secondary(BUTTON_IGNORE, 'Ignorieren', config.emojis.emoji('closed')),
+          Buttons.success(BUTTON_SEND_PREFIX + entry.faqKey, 'Senden'),
+          Buttons.secondary(BUTTON_IGNORE, 'Ignorieren'),
         ),
       ])],
     }

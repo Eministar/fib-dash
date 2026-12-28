@@ -171,13 +171,13 @@ function pickWinners(entries: string[], winnerCount: number, exclude: string[]) 
   return pool.slice(0, Math.min(Math.max(1, winnerCount), pool.length))
 }
 
-function giveawayContainer(config: BotConfig, giveaway: GiveawayRecord, entryCount: number): ApiComponent {
+function giveawayContainer(giveaway: GiveawayRecord, entryCount: number): ApiComponent {
   const open = giveaway.status === 'OPEN' && giveaway.endsAt.getTime() > Date.now()
   const state = giveaway.status === 'OPEN' ? (open ? 'Offen' : 'Wird ausgewertet') : giveaway.status === 'ENDED' ? 'Beendet' : 'Abgebrochen'
   const timestamp = epoch(giveaway.status === 'OPEN' ? giveaway.endsAt : endTimestamp(giveaway))
   const components: ApiComponent[] = [
-    textDisplay(`${heading(config, 'booster', 'Giveaway', state)}\n`
-      + `## 🎁 ${cleanInline(giveaway.prize)}\n`
+    textDisplay(`${heading('fib_giveaway_01', 'Giveaway', state)}\n`
+      + `## ${cleanInline(giveaway.prize)}\n`
       + '\n'
       + '**Details**\n'
       + `- **Veranstalter:** ${userMention(giveaway.hostId)}\n`
@@ -191,16 +191,16 @@ function giveawayContainer(config: BotConfig, giveaway: GiveawayRecord, entryCou
     components.push(divider())
     if (giveaway.status === 'CANCELLED') components.push(textDisplay('**Status**\nDieses Giveaway wurde abgebrochen.'))
     else if (winnerIdList(giveaway).length === 0) components.push(textDisplay('**Ergebnis**\nKeine gültigen Teilnahmen – es gibt keinen Gewinner.'))
-    else components.push(textDisplay('**🏆 Gewinner**\n' + userMentions(winnerIdList(giveaway))))
+    else components.push(textDisplay('**Gewinner**\n' + userMentions(winnerIdList(giveaway))))
   }
   if (open) {
-    components.push(actionRow(Buttons.success(JOIN_PREFIX + giveaway.giveawayId, 'Teilnehmen' + (entryCount > 0 ? ` (${entryCount})` : ''), { name: '🎉' })))
+    components.push(actionRow(Buttons.success(JOIN_PREFIX + giveaway.giveawayId, 'Teilnehmen' + (entryCount > 0 ? ` (${entryCount})` : ''))))
   }
-  return container(components)
+  return container('fib_giveaway_01', components)
 }
 
-function giveawayMessage(config: BotConfig, giveaway: GiveawayRecord, entryCount: number): MessagePayload {
-  return { components: [giveawayContainer(config, giveaway, entryCount)], componentsV2: true, allowed_mentions: { parse: [] } }
+function giveawayMessage(giveaway: GiveawayRecord, entryCount: number): MessagePayload {
+  return { components: [giveawayContainer(giveaway, entryCount)], componentsV2: true, allowed_mentions: { parse: [] } }
 }
 
 // ---------------------------------------------------------------- Modul
@@ -256,7 +256,7 @@ export class GiveawayModule extends BotModule {
     if (interaction.name !== 'giveaway') return
     const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(config, 'Diese Commands funktionieren nur auf einem Server.'))
+      await this.reply(interaction, error('Diese Commands funktionieren nur auf einem Server.'))
       return
     }
     try {
@@ -281,44 +281,43 @@ export class GiveawayModule extends BotModule {
       }
     } catch (exception) {
       if (exception instanceof UserError) {
-        await this.reply(interaction, error(config, exception.message))
+        await this.reply(interaction, error(exception.message))
         return
       }
       this.log.error('Giveaway-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
   async onButton(interaction: Interaction) {
     if (!interaction.customId.startsWith(JOIN_PREFIX)) return
-    const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(config, 'Dieses Giveaway funktioniert nur auf einem Server.'))
+      await this.reply(interaction, error('Dieses Giveaway funktioniert nur auf einem Server.'))
       return
     }
     try {
       const giveaway = await findGiveaway(interaction.guildId!, interaction.customId.substring(JOIN_PREFIX.length))
       if (!giveaway) throw new Error('Dieses Giveaway wurde nicht gefunden.')
       if (giveaway.status !== 'OPEN') {
-        await this.reply(interaction, error(config, 'Dieses Giveaway ist bereits beendet.'))
+        await this.reply(interaction, error('Dieses Giveaway ist bereits beendet.'))
         return
       }
       if (giveaway.endsAt.getTime() <= Date.now()) {
-        await this.reply(interaction, error(config, 'Dieses Giveaway ist abgelaufen und wird gerade ausgewertet.'))
+        await this.reply(interaction, error('Dieses Giveaway ist abgelaufen und wird gerade ausgewertet.'))
         return
       }
       if (!this.canEnter(interaction.member, giveaway)) {
-        await this.reply(interaction, error(config, 'Dir fehlt eine erforderliche Rolle, um teilzunehmen.'))
+        await this.reply(interaction, error('Dir fehlt eine erforderliche Rolle, um teilzunehmen.'))
         return
       }
       const joined = await toggleGiveawayEntry(giveaway.giveawayId, interaction.user.id)
       await this.updateGiveawayMessage(interaction.guildId!, giveaway)
-      await this.reply(interaction, success(config, joined
+      await this.reply(interaction, success(joined
         ? 'Du nimmst jetzt am Giveaway um **' + cleanInline(giveaway.prize) + '** teil. Viel Glück!'
         : 'Deine Teilnahme am Giveaway wurde entfernt.'))
     } catch (exception) {
       this.log.error('Giveaway-Teilnahme konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler bei der Teilnahme.'))
+      await this.reply(interaction, error('Unerwarteter Fehler bei der Teilnahme.'))
     }
   }
 
@@ -358,56 +357,56 @@ export class GiveawayModule extends BotModule {
       winnerIds: '',
     }
     await insertGiveaway(giveaway)
-    this.client.sendMessage(channel.id, giveawayMessage(this.config(), giveaway, 0))
+    this.client.sendMessage(channel.id, giveawayMessage(giveaway, 0))
       .then((message) => updateGiveaway({ ...giveaway, messageId: message.id }).catch((exception) => this.log.error('Giveaway-Message-ID konnte nicht gespeichert werden.', exception)))
       .catch((err) => this.log.warn('Giveaway konnte nicht gepostet werden.', err))
-    await this.reply(interaction, success(this.config(), 'Giveaway `' + giveawayId + '` um **' + cleanInline(prize) + '** wurde in ' + channelMention(channel.id) + ' gestartet.'))
+    await this.reply(interaction, success('Giveaway `' + giveawayId + '` um **' + cleanInline(prize) + '** wurde in ' + channelMention(channel.id) + ' gestartet.'))
   }
 
   private async endGiveaway(interaction: Interaction, giveaway: GiveawayRecord) {
     if (giveaway.status !== 'OPEN') {
-      await this.reply(interaction, error(this.config(), 'Dieses Giveaway ist bereits beendet.'))
+      await this.reply(interaction, error('Dieses Giveaway ist bereits beendet.'))
       return
     }
     const result = await this.drawAndClose(interaction.guildId!, giveaway, giveaway.winnerCount, [], true)
     const winners = winnerIdList(result)
-    await this.reply(interaction, success(this.config(), winners.length === 0
+    await this.reply(interaction, success(winners.length === 0
       ? 'Giveaway `' + giveaway.giveawayId + '` wurde beendet, es gab keine gültigen Teilnahmen.'
       : 'Giveaway `' + giveaway.giveawayId + '` wurde beendet. Gewinner: ' + userMentions(winners)))
   }
 
   private async cancelGiveaway(interaction: Interaction, giveaway: GiveawayRecord) {
     if (giveaway.status !== 'OPEN') {
-      await this.reply(interaction, error(this.config(), 'Dieses Giveaway ist bereits beendet.'))
+      await this.reply(interaction, error('Dieses Giveaway ist bereits beendet.'))
       return
     }
     const cancelled = ended(giveaway, 'CANCELLED', new Date(), [])
     await updateGiveaway(cancelled)
     await this.updateGiveawayMessage(interaction.guildId!, cancelled)
-    await this.reply(interaction, success(this.config(), 'Giveaway `' + giveaway.giveawayId + '` wurde abgebrochen.'))
+    await this.reply(interaction, success('Giveaway `' + giveaway.giveawayId + '` wurde abgebrochen.'))
   }
 
   private async reroll(interaction: Interaction, giveaway: GiveawayRecord) {
     if (giveaway.status !== 'ENDED') {
-      await this.reply(interaction, error(this.config(), 'Nur beendete Giveaways können neu gezogen werden. Nutze `/giveaway end` zuerst.'))
+      await this.reply(interaction, error('Nur beendete Giveaways können neu gezogen werden. Nutze `/giveaway end` zuerst.'))
       return
     }
     const amount = interaction.getOption('anzahl')?.getAsLong() ?? giveaway.winnerCount
     const winners = pickWinners(await listGiveawayEntries(giveaway.giveawayId), amount, winnerIdList(giveaway))
     if (winners.length === 0) {
-      await this.reply(interaction, error(this.config(), 'Es gibt keine weiteren gültigen Teilnehmer für einen Reroll.'))
+      await this.reply(interaction, error('Es gibt keine weiteren gültigen Teilnehmer für einen Reroll.'))
       return
     }
     const updated = ended(giveaway, 'ENDED', giveaway.endedAt ?? new Date(), winners)
     await updateGiveaway(updated)
     await this.updateGiveawayMessage(interaction.guildId!, updated)
     void this.announceWinners(interaction.guildId!, updated, winners, true)
-    await this.reply(interaction, success(this.config(), 'Neue Gewinner für `' + giveaway.giveawayId + '`: ' + userMentions(winners)))
+    await this.reply(interaction, success('Neue Gewinner für `' + giveaway.giveawayId + '`: ' + userMentions(winners)))
   }
 
   private async editGiveaway(interaction: Interaction, giveaway: GiveawayRecord) {
     if (giveaway.status !== 'OPEN') {
-      await this.reply(interaction, error(this.config(), 'Nur laufende Giveaways können bearbeitet werden.'))
+      await this.reply(interaction, error('Nur laufende Giveaways können bearbeitet werden.'))
       return
     }
     const updated: GiveawayRecord = {
@@ -419,39 +418,36 @@ export class GiveawayModule extends BotModule {
     }
     await updateGiveaway(updated)
     await this.updateGiveawayMessage(interaction.guildId!, updated)
-    await this.reply(interaction, success(this.config(), 'Giveaway `' + giveaway.giveawayId + '` wurde aktualisiert.'))
+    await this.reply(interaction, success('Giveaway `' + giveaway.giveawayId + '` wurde aktualisiert.'))
   }
 
   private async entries(interaction: Interaction, giveaway: GiveawayRecord) {
-    const config = this.config()
     const userIds = await listGiveawayEntries(giveaway.giveawayId)
     let body = '**Preis:** ' + cleanInline(giveaway.prize) + '\n**Teilnehmer:** `' + userIds.length + '`'
     if (userIds.length) {
       body += '\n\n' + userMentions(userIds.length > 50 ? userIds.slice(0, 50) : userIds)
       if (userIds.length > 50) body += ' … und `' + (userIds.length - 50) + '` weitere'
     }
-    await this.reply(interaction, systemContainer(config, title(config, 'booster', 'Giveaway', 'Teilnehmer'), body))
+    await this.reply(interaction, systemContainer('fib_giveaway_03', title('Giveaway', 'Teilnehmer'), body))
   }
 
   private async list(interaction: Interaction) {
-    const config = this.config()
     const giveaways = await listActiveGiveaways(interaction.guildId!)
     if (giveaways.length === 0) {
-      await this.reply(interaction, systemContainer(config, title(config, 'booster', 'Giveaways', 'Laufend'), '`keine laufenden Giveaways`'))
+      await this.reply(interaction, systemContainer('fib_giveaway_01', title('Giveaways', 'Laufend'), '`keine laufenden Giveaways`'))
       return
     }
     const body = [...giveaways].sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime()).map((giveaway) =>
       '- `' + giveaway.giveawayId + '` ' + cleanInline(giveaway.prize)
       + ' • `' + giveaway.winnerCount + '` Gewinner'
       + ' • endet <t:' + epoch(giveaway.endsAt) + ':R>').join('\n')
-    await this.reply(interaction, systemContainer(config, title(config, 'booster', 'Giveaways', 'Laufend'), body))
+    await this.reply(interaction, systemContainer('fib_giveaway_01', title('Giveaways', 'Laufend'), body))
   }
 
   private async history(interaction: Interaction) {
-    const config = this.config()
     const giveaways = await listEndedGiveaways(interaction.guildId!, HISTORY_LIMIT)
     if (giveaways.length === 0) {
-      await this.reply(interaction, systemContainer(config, title(config, 'booster', 'Giveaways', 'Verlauf'), '`keine beendeten Giveaways`'))
+      await this.reply(interaction, systemContainer('fib_giveaway_04', title('Giveaways', 'Verlauf'), '`keine beendeten Giveaways`'))
       return
     }
     const body = giveaways.map((giveaway) => {
@@ -461,7 +457,7 @@ export class GiveawayModule extends BotModule {
       if (giveaway.status === 'ENDED' && winnerIdList(giveaway).length) line += '\n  ↳ ' + userMentions(winnerIdList(giveaway))
       return line
     }).join('\n')
-    await this.reply(interaction, systemContainer(config, title(config, 'booster', 'Giveaways', 'Verlauf'), body))
+    await this.reply(interaction, systemContainer('fib_giveaway_04', title('Giveaways', 'Verlauf'), body))
   }
 
   private async drawAndClose(guildId: string, giveaway: GiveawayRecord, winnerCount: number, exclude: string[], announce: boolean) {
@@ -476,9 +472,12 @@ export class GiveawayModule extends BotModule {
   private async announceWinners(guildId: string, giveaway: GiveawayRecord, winners: string[], reroll: boolean) {
     const channel = this.messageChannel(guildId, giveaway.channelId)
     if (!channel) return
-    const text = (reroll ? '🎉 **Reroll!** Neue Gewinner für ' : '🎉 **Giveaway beendet!** Herzlichen Glückwunsch ')
-      + userMentions(winners) + ' – ihr habt **' + cleanInline(giveaway.prize) + '** gewonnen!'
-    const message: MessagePayload = { content: text, allowed_mentions: { parse: ['users'], replied_user: false } }
+    const text = (reroll ? 'Neu ausgelost: ' : 'Herzlichen Glückwunsch ') + userMentions(winners) + ' – ihr habt **' + cleanInline(giveaway.prize) + '** gewonnen!'
+    const message: MessagePayload = {
+      componentsV2: true,
+      components: [systemContainer('fib_giveaway_02', title('Giveaway', reroll ? 'Neue Gewinner' : 'Gewinner'), text)],
+      allowed_mentions: { parse: ['users'], replied_user: false },
+    }
     if (giveaway.messageId.trim()) {
       try {
         await this.client.sendMessage(channel.id, { ...message, message_reference: { message_id: giveaway.messageId } })
@@ -496,14 +495,14 @@ export class GiveawayModule extends BotModule {
     if (!channel) return
     const entryCount = await countGiveawayEntries(giveaway.giveawayId)
     try {
-      await this.client.editMessage(channel.id, giveaway.messageId, giveawayMessage(this.config(), giveaway, entryCount))
+      await this.client.editMessage(channel.id, giveaway.messageId, giveawayMessage(giveaway, entryCount))
     } catch (err) {
       if (!isDiscordError(err, ErrorCode.UNKNOWN_MESSAGE)) {
         this.log.warn('Giveaway-Nachricht konnte nicht aktualisiert werden.', err)
         return
       }
       try {
-        const message = await this.client.sendMessage(channel.id, giveawayMessage(this.config(), giveaway, await countGiveawayEntries(giveaway.giveawayId)))
+        const message = await this.client.sendMessage(channel.id, giveawayMessage(giveaway, await countGiveawayEntries(giveaway.giveawayId)))
         await updateGiveaway({ ...giveaway, messageId: message.id }).catch((exception) => this.log.error('Neue Giveaway-Message-ID konnte nicht gespeichert werden.', exception))
       } catch (sendError) {
         this.log.warn('Ersatz-Giveaway-Nachricht konnte nicht gepostet werden.', sendError)
@@ -551,7 +550,7 @@ export class GiveawayModule extends BotModule {
 
   private requireManage(interaction: Interaction, config: BotConfig) {
     if (!canManage(this.client, interaction.member, config)) {
-      throw new UserError(config.emojis.markdown('warning') + ' • Dir fehlt die Berechtigung für Giveaways.')
+      throw new UserError('Dir fehlt die Berechtigung für Giveaways.')
     }
   }
 

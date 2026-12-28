@@ -1,4 +1,3 @@
-import type { BotConfig } from '../config'
 import { actionRow, Buttons, disabled, divider, entitySelect, EntitySelectTarget, selectOption, Spacing, stringSelect, textDisplay, walkComponents } from '../discord/components'
 import type { ApiComponent } from '../discord/types'
 import { ComponentType } from '../discord/types'
@@ -10,20 +9,20 @@ import { formatZoned } from '../util/time-formats'
 
 // ---------------------------------------------------------------- Kategorien
 
-export type TicketCategory = { id: string; key: string; label: string; channelPrefix: string; emojiKey: string; description: string }
+export type TicketCategory = { id: string; key: string; label: string; channelPrefix: string; description: string }
 
 export const TICKET_CATEGORIES: TicketCategory[] = [
-  { id: 'APPLICATION', key: 'bewerbungen', label: 'Allgemeine Bewerbung', channelPrefix: 'bewerbung', emojiKey: 'document', description: 'Allgemeine Bewerbungen, Rückfragen zum Status oder Nachreichungen.' },
-  { id: 'FIB_APPLICATION', key: 'fib-bewerbung', label: 'FIB-Bewerbung', channelPrefix: 'fib-bewerbung', emojiKey: 'staff', description: 'Bewerbungen für den regulären FIB-Dienst.' },
-  { id: 'UNIT_APPLICATION', key: 'unit-bewerbung', label: 'Unit-Bewerbung', channelPrefix: 'unit-bewerbung', emojiKey: 'shield', description: 'Bewerbungen für Units, Abteilungen oder Spezialeinheiten.' },
-  { id: 'APPOINTMENT', key: 'termine', label: 'Termine', channelPrefix: 'termin', emojiKey: 'calendar', description: 'Terminvereinbarungen oder Änderungen für Gespräche, Prüfungen oder Trainings.' },
-  { id: 'REPORT', key: 'beschwerde', label: 'Beschwerde / Meldung', channelPrefix: 'beschwerde', emojiKey: 'viral', description: 'Beschwerden oder Meldungen zu Spielern, Fraktionen oder FIB-Mitgliedern.' },
-  { id: 'UNIT_AFFAIRS', key: 'unit-angelegenheiten', label: 'Unit-Angelegenheiten', channelPrefix: 'unit', emojiKey: 'shield', description: 'Anliegen zu Units, Abteilungen, Zuständigkeiten oder internen Unit-Themen.' },
-  { id: 'AGENCY_AFFAIRS', key: 'behoerdenangelegenheiten', label: 'Behördenangelegenheiten', channelPrefix: 'behoerde', emojiKey: 'partner', description: 'Anliegen mit anderen Behörden, Freigaben, Akten oder Kooperationen.' },
-  { id: 'LEADERSHIP', key: 'leitungsanliegen', label: 'Leitungsebene', channelPrefix: 'leitung', emojiKey: 'owner', description: 'Anliegen für Ausbilder, Abteilungsleitung oder FIB-Leitung.' },
-  { id: 'CHIEF_LEVEL', key: 'leadership-ebene', label: 'Leadership-Ebene', channelPrefix: 'leadership', emojiKey: 'owner', description: 'Vertrauliche Anliegen für die Leadership-Ebene oder den Command-Stab.' },
-  { id: 'PROMOTION', key: 'befoerderung', label: 'Beförderung / Dienstgrad', channelPrefix: 'dienstgrad', emojiKey: 'booster', description: 'Anträge und Rückfragen zu Beförderungen, Dienstgrad oder Laufbahn.' },
-  { id: 'TRANSFER', key: 'versetzungsantrag', label: 'Versetzungsantrag', channelPrefix: 'versetzung', emojiKey: 'transfer', description: 'Anträge auf Versetzung in eine andere Behörde.' },
+  { id: 'APPLICATION', key: 'bewerbungen', label: 'Allgemeine Bewerbung', channelPrefix: 'bewerbung', description: 'Allgemeine Bewerbungen, Rückfragen zum Status oder Nachreichungen.' },
+  { id: 'FIB_APPLICATION', key: 'fib-bewerbung', label: 'FIB-Bewerbung', channelPrefix: 'fib-bewerbung', description: 'Bewerbungen für den regulären FIB-Dienst.' },
+  { id: 'UNIT_APPLICATION', key: 'unit-bewerbung', label: 'Unit-Bewerbung', channelPrefix: 'unit-bewerbung', description: 'Bewerbungen für Units, Abteilungen oder Spezialeinheiten.' },
+  { id: 'APPOINTMENT', key: 'termine', label: 'Termine', channelPrefix: 'termin', description: 'Terminvereinbarungen oder Änderungen für Gespräche, Prüfungen oder Trainings.' },
+  { id: 'REPORT', key: 'beschwerde', label: 'Beschwerde / Meldung', channelPrefix: 'beschwerde', description: 'Beschwerden oder Meldungen zu Spielern, Fraktionen oder FIB-Mitgliedern.' },
+  { id: 'UNIT_AFFAIRS', key: 'unit-angelegenheiten', label: 'Unit-Angelegenheiten', channelPrefix: 'unit', description: 'Anliegen zu Units, Abteilungen, Zuständigkeiten oder internen Unit-Themen.' },
+  { id: 'AGENCY_AFFAIRS', key: 'behoerdenangelegenheiten', label: 'Behördenangelegenheiten', channelPrefix: 'behoerde', description: 'Anliegen mit anderen Behörden, Freigaben, Akten oder Kooperationen.' },
+  { id: 'LEADERSHIP', key: 'leitungsanliegen', label: 'Leitungsebene', channelPrefix: 'leitung', description: 'Anliegen für Ausbilder, Abteilungsleitung oder FIB-Leitung.' },
+  { id: 'CHIEF_LEVEL', key: 'leadership-ebene', label: 'Leadership-Ebene', channelPrefix: 'leadership', description: 'Vertrauliche Anliegen für die Leadership-Ebene oder den Command-Stab.' },
+  { id: 'PROMOTION', key: 'befoerderung', label: 'Beförderung / Dienstgrad', channelPrefix: 'dienstgrad', description: 'Anträge und Rückfragen zu Beförderungen, Dienstgrad oder Laufbahn.' },
+  { id: 'TRANSFER', key: 'versetzungsantrag', label: 'Versetzungsantrag', channelPrefix: 'versetzung', description: 'Anträge auf Versetzung in eine andere Behörde.' },
 ]
 
 export const categoryById = (id: string) => TICKET_CATEGORIES.find((category) => category.id === id)!
@@ -106,46 +105,46 @@ export const JOBCHECK_DECLINE_PREFIX = 'ticket:jobcheck:no:'
 export const jobCheckAppliesTo = (category: TicketCategory) => category.id === 'APPLICATION' || category.id === 'FIB_APPLICATION'
 export const dependsOnGeneralStatus = jobCheckAppliesTo
 
-export function jobCheckQuestion(config: BotConfig, category: TicketCategory) {
-  return container([
-    textDisplay(`### ${config.emojis.markdown('question')} Kurze Rückfrage vor deiner ${category.label}\n`
+export function jobCheckQuestion(category: TicketCategory) {
+  return container('fib_ticket_04', [
+    textDisplay(heading('fib_ticket_04', `Kurze Rückfrage vor deiner ${category.label}`) + '\n'
       + '**Hast du dir die Stellenausschreibungen sicher genau durchgelesen?**\n\n'
       + 'Dort steht, welche Voraussetzungen du mitbringen musst und was wir in deiner Bewerbung sehen wollen. '
       + 'Bewerbungen, die daran vorbeigehen, können wir leider nicht berücksichtigen.\n'),
     divider(),
     actionRow(
-      Buttons.success(JOBCHECK_CONFIRM_PREFIX + category.key, 'Ja, habe ich gelesen', config.emojis.emoji('verified')),
-      Buttons.secondary(JOBCHECK_DECLINE_PREFIX + category.key, 'Nein, noch nicht', config.emojis.emoji('document')),
+      Buttons.success(JOBCHECK_CONFIRM_PREFIX + category.key, 'Ja, habe ich gelesen'),
+      Buttons.secondary(JOBCHECK_DECLINE_PREFIX + category.key, 'Nein, noch nicht'),
     ),
-  ], 'APPLICATION')
+  ])
 }
 
-export function jobCheckDeclined(config: BotConfig, category: TicketCategory, postingsChannelId: string | null | undefined) {
+export function jobCheckDeclined(category: TicketCategory, postingsChannelId: string | null | undefined) {
   const where = !postingsChannelId || !postingsChannelId.trim() ? 'im Bewerbungsbereich des Servers' : `in <#${postingsChannelId}>`
-  return container([
-    textDisplay(`### ${config.emojis.markdown('closed')} Kein Ticket erstellt\n`
+  return container('fib_ticket_04', [
+    textDisplay(heading('fib_ticket_04', 'Kein Ticket erstellt') + '\n'
       + `Bitte lies dir zuerst die Stellenausschreibungen ${where} in Ruhe durch.\n\n`
       + 'Achte besonders auf die **Voraussetzungen** und darauf, **welche Unit** gerade sucht.\n'
       + `Wenn du alles gelesen hast, wähle die Kategorie **${category.label}** im Ticket-Panel einfach erneut aus.\n`),
-  ], 'APPLICATION')
+  ])
 }
 
-export function closedButConfirmed(config: BotConfig, postingsChannelId: string | null | undefined) {
+export function closedButConfirmed(postingsChannelId: string | null | undefined) {
   const where = !postingsChannelId || !postingsChannelId.trim() ? 'im Bewerbungsstatus' : `in <#${postingsChannelId}>`
-  return container([
-    textDisplay(`### ${config.emojis.markdown('error')} Glaube ich nicht!\n`
+  return container('fib_ticket_04', [
+    textDisplay(heading('fib_ticket_04', 'Glaube ich nicht!') + '\n'
       + 'Dann hättest du das Ticket ja nicht aufgemacht – die **allgemeinen FIB-Bewerbungen sind aktuell geschlossen**.\n\n'
       + `Den aktuellen Stand siehst du ${where}. Sobald wieder geöffnet ist, kannst du dich hier bewerben.\n`),
-  ], 'APPLICATION')
+  ])
 }
 
-export function unitRequiresStaff(config: BotConfig) {
-  return container([
-    textDisplay(`### ${config.emojis.markdown('closed')} Unit-Bewerbungen nur für Mitarbeiter\n`
+export function unitRequiresStaff() {
+  return container('fib_ticket_04', [
+    textDisplay(heading('fib_ticket_04', 'Unit-Bewerbungen nur für Mitarbeiter') + '\n'
       + 'Für eine Unit kannst du dich **nur bewerben, wenn du bereits Mitarbeiter im FIB bist**.\n\n'
       + 'Bewirb dich zuerst über **FIB-Bewerbung** für den regulären Dienst. '
       + 'Sobald du Mitarbeiter bist, steht dir auch die Unit-Bewerbung offen.\n'),
-  ], 'APPLICATION')
+  ])
 }
 
 // ---------------------------------------------------------------- Panels
@@ -169,16 +168,16 @@ function categoryGroups(categories: TicketCategory[]) {
   return result
 }
 
-function ticketSelectMenu(config: BotConfig, categorySettings: Map<string, TicketCategorySettings>) {
-  let options = activeCategories(categorySettings).map((category) => selectOption(category.label, category.key, category.description, config.emojis.emoji(category.emojiKey)))
+function ticketSelectMenu(categorySettings: Map<string, TicketCategorySettings>) {
+  let options = activeCategories(categorySettings).map((category) => selectOption(category.label, category.key, category.description))
   const none = options.length === 0
-  if (none) options = [selectOption('Keine Kategorie aktiv', 'disabled', 'Das Ticketsystem ist aktuell nicht freigegeben.', config.emojis.emoji('warning'))]
+  if (none) options = [selectOption('Keine Kategorie aktiv', 'disabled', 'Das Ticketsystem ist aktuell nicht freigegeben.')]
   return stringSelect('ticket:open', options, { placeholder: 'Wähle eine Ticket-Kategorie aus', min: 1, max: 1, disabled: none })
 }
 
-export function ticketPanelContainer(config: BotConfig, panelTitle: string, panelDescription: string, categorySettings: Map<string, TicketCategorySettings>, waitLine: string | null): ApiComponent {
+export function ticketPanelContainer(panelTitle: string, panelDescription: string, categorySettings: Map<string, TicketCategorySettings>, waitLine: string | null): ApiComponent {
   const components: ApiComponent[] = [
-    textDisplay(`## ${panelTitle.trim() ? panelTitle.trim() : 'Ticketsystem'}\n\n`
+    textDisplay(`${heading('fib_ticket_01', panelTitle.trim() || 'Ticketsystem')}\n\n`
       + `${panelDescription.trim() ? panelDescription.trim() : 'Wähle unten die passende Kategorie aus, damit dein Anliegen direkt beim richtigen Team landet.'}\n`),
   ]
   if (waitLine) components.push(textDisplay('-# ' + waitLine))
@@ -190,24 +189,24 @@ export function ticketPanelContainer(config: BotConfig, panelTitle: string, pane
   for (const group of groups) {
     components.push(divider())
     // Fette Zeile statt eigener Überschrift pro Kategorie.
-    components.push(textDisplay(group.map((category) => config.emojis.markdown(category.emojiKey) + ' **' + category.label + '**\n-# ' + category.description).join('\n')))
+    components.push(textDisplay(group.map((category) => '**' + category.label + '**\n-# ' + category.description).join('\n')))
   }
   if (!groups.length) {
     components.push(divider())
     components.push(textDisplay('**Aktuell ist keine Ticket-Kategorie freigeschaltet.**'))
   }
   components.push(divider(Spacing.LARGE))
-  components.push(actionRow(ticketSelectMenu(config, categorySettings)))
-  return container(components, 'TICKET')
+  components.push(actionRow(ticketSelectMenu(categorySettings)))
+  return container('fib_ticket_01', components)
 }
 
-export function ticketControlRows(config: BotConfig): ApiComponent[] {
+export function ticketControlRows(): ApiComponent[] {
   return [
     actionRow(
-      Buttons.primary('ticket:claim', 'Claim', config.emojis.emoji('user')),
-      Buttons.secondary('ticket:rename', 'Umbenennen', config.emojis.emoji('settings')),
-      Buttons.secondary('ticket:transcript', 'Transkript', config.emojis.emoji('document')),
-      Buttons.danger('ticket:close', 'Schließen', config.emojis.emoji('closed')),
+      Buttons.primary('ticket:claim', 'Claim'),
+      Buttons.secondary('ticket:rename', 'Umbenennen'),
+      Buttons.secondary('ticket:transcript', 'Transkript'),
+      Buttons.danger('ticket:close', 'Schließen'),
     ),
     actionRow(
       Buttons.secondary('ticket:status:' + STATUS_WAITING.key, STATUS_WAITING.label, { name: STATUS_WAITING.emoji }),
@@ -218,32 +217,32 @@ export function ticketControlRows(config: BotConfig): ApiComponent[] {
   ]
 }
 
-export function ticketContainer(config: BotConfig, category: TicketCategory, ticket: TicketRecord, description: string): ApiComponent {
-  return container([
-    textDisplay(`${heading(config, category.emojiKey, category.label, 'Ticket')}\n`
+export function ticketContainer(category: TicketCategory, ticket: TicketRecord, description: string): ApiComponent {
+  return container('fib_ticket_02', [
+    textDisplay(`${heading('fib_ticket_02', category.label, 'Ticket')}\n`
       + `**Ersteller:** ${userMention(ticket.ownerId)}\n`
       + `**Kategorie:** \`${category.label}\`\n`
       + `**Betreff:** \`${ticket.subject}\`\n\n`
       + '**Beschreibung**\n'
       + `${quote(description)}\n`),
     divider(),
-    ...ticketControlRows(config),
+    ...ticketControlRows(),
     actionRow(entitySelect(EntitySelectTarget.USER, 'ticket:user:add', { placeholder: 'Person zum Ticket hinzufügen', min: 1, max: 1 })),
     actionRow(entitySelect(EntitySelectTarget.USER, 'ticket:user:remove', { placeholder: 'Person aus dem Ticket entfernen', min: 1, max: 1 })),
-  ], 'TICKET')
+  ])
 }
 
-export function closedTicketContainer(config: BotConfig, ticket: TicketRecord): ApiComponent {
+export function closedTicketContainer(ticket: TicketRecord): ApiComponent {
   const reason = !ticket.closeReason || !ticket.closeReason.trim() ? '`kein Grund angegeben`' : quote(ticket.closeReason)
-  return container([
-    textDisplay(`${heading(config, 'closed', 'Ticket geschlossen', 'System')}\n**Geschlossen von:** ${userMention(ticket.closedById)}\n**Grund:** ${reason}\n`),
+  return container('fib_ticket_03', [
+    textDisplay(`${heading('fib_ticket_03', 'Ticket geschlossen', 'System')}\n**Geschlossen von:** ${userMention(ticket.closedById)}\n**Grund:** ${reason}\n`),
     divider(),
     actionRow(
-      Buttons.secondary('ticket:transcript', 'Transkript', config.emojis.emoji('document')),
-      Buttons.success('ticket:reopen', 'Wieder öffnen', config.emojis.emoji('open')),
-      Buttons.danger('ticket:delete', 'Löschen', config.emojis.emoji('delete')),
+      Buttons.secondary('ticket:transcript', 'Transkript'),
+      Buttons.success('ticket:reopen', 'Wieder öffnen'),
+      Buttons.danger('ticket:delete', 'Löschen'),
     ),
-  ], 'TICKET')
+  ])
 }
 
 /** Tauscht in empfangenen Komponenten den Claim-Button gegen Claim/Unclaim (Java: TicketClaimButtons). */
@@ -264,7 +263,7 @@ export function updateClaimButtons(components: ApiComponent[], claimed: boolean)
 }
 
 /** Upgrade an old creation panel in place, retaining its text, selects and banner. */
-export function upgradeTicketControls(config: BotConfig, components: ApiComponent[], claimed: boolean) {
+export function upgradeTicketControls(components: ApiComponent[], claimed: boolean) {
   const copy = structuredClone(components)
   const ids = new Set<string>()
   walkComponents(copy, (component) => { if (component.custom_id) ids.add(String(component.custom_id)) })
@@ -277,7 +276,7 @@ export function upgradeTicketControls(config: BotConfig, components: ApiComponen
         const childIds = new Set((child.components as ApiComponent[] ?? []).map((item) => item.custom_id))
         return ['ticket:rename', 'ticket:transcript', 'ticket:close'].every((id) => childIds.has(id))
       })
-      if (index >= 0) children.splice(index, 1, ...ticketControlRows(config))
+      if (index >= 0) children.splice(index, 1, ...ticketControlRows())
     })
   }
   return updateClaimButtons(copy, claimed)

@@ -76,8 +76,8 @@ async function archive(request: Request, guildId: string, analystRoleId: string,
       const agentName = [agent.firstName, agent.lastName].filter(Boolean).join(' ') || 'Agent'
       await request(`/channels/${channel.id}/messages`, {
         method: 'POST',
-        body: JSON.stringify(componentMessage([
-          textDisplay(`${markdownTitle('❌', 'Agent gekündigt')}\n**${markdownPlain(agentName)}** wurde gekündigt.`),
+        body: JSON.stringify(componentMessage('fib_kanaele_01', [
+          textDisplay(`${markdownTitle('fib_kanaele_01', 'Agent gekündigt')}\n**${markdownPlain(agentName)}** wurde gekündigt.`),
         ])),
       })
     }

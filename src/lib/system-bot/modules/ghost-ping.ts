@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import type { MessageBulkDeleteEvent, MessageDeleteEvent } from '../discord/client'
 import { memberEffectiveName, userEffectiveName } from '../discord/entities'
@@ -79,7 +78,6 @@ export class GhostPingModule extends BotModule {
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== 'ghostping') return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     try {
       const guildId = interaction.guildId!
       if (interaction.subcommandName === 'setup') {
@@ -89,13 +87,13 @@ export class GhostPingModule extends BotModule {
         const logChannelOption = interaction.getOption('log-channel')
         if (logChannelOption) settings = { ...settings, logChannelId: logChannelOption.getAsChannel().id }
         await saveSettings(settings)
-        await this.reply(interaction, this.statusContainer(config, settings))
+        await this.reply(interaction, this.statusContainer(settings))
       } else if (interaction.subcommandName === 'status') {
-        await this.reply(interaction, this.statusContainer(config, await findSettings(guildId)))
+        await this.reply(interaction, this.statusContainer(await findSettings(guildId)))
       }
     } catch (exception) {
       this.log.error('Ghost-Ping-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
@@ -132,7 +130,7 @@ export class GhostPingModule extends BotModule {
       const target = this.messageChannel(guildId, isBlankId(settings.logChannelId) ? sourceChannelId : settings.logChannelId)
       if (!target) return
       await this.client.sendMessage(target.id, {
-        components: [this.logContainer(this.config(), cached)],
+        components: [this.logContainer(cached)],
         componentsV2: true,
         allowed_mentions: { parse: [] },
       }).catch((err) => this.log.warn('Ghost-Ping-Meldung konnte nicht gesendet werden.', err))
@@ -141,25 +139,23 @@ export class GhostPingModule extends BotModule {
     }
   }
 
-  private logContainer(config: BotConfig, message: CachedGhostPing) {
+  private logContainer(message: CachedGhostPing) {
     const attachments = message.attachments.length === 0
       ? ''
-      : '\n' + config.emojis.markdown('folder') + ' `Anhänge:` ' + inlineValue(message.attachments.join(', '))
-    return systemContainer(config, title(config, 'warning', 'Ghost Ping', 'Nachricht gelöscht'),
-      `${config.emojis.markdown('folder')} \`Channel:\` ${channelMention(message.channelId)}\n`
-      + `${config.emojis.markdown('user')} \`Autor:\` ${inlineValue(message.authorName + ' (' + message.authorId + ')')}\n`
-      + `${config.emojis.markdown('ticket')} \`Gepingt:\` ${inlineValue(message.mentionSummary)}\n`
-      + `${config.emojis.markdown('document')} \`Gesendet:\` ${discordRelative(message.createdAt)}\n`
-      + `${config.emojis.markdown('settings')} \`Message-ID:\` \`${message.messageId}\`\n`
+      : '\n' + '`Anhänge:` ' + inlineValue(message.attachments.join(', '))
+    return systemContainer('fib_ghost_01', title('Ghost Ping', 'Nachricht gelöscht'), `\`Channel:\` ${channelMention(message.channelId)}\n`
+      + `\`Autor:\` ${inlineValue(message.authorName + ' (' + message.authorId + ')')}\n`
+      + `\`Gepingt:\` ${inlineValue(message.mentionSummary)}\n`
+      + `\`Gesendet:\` ${discordRelative(message.createdAt)}\n`
+      + `\`Message-ID:\` \`${message.messageId}\`\n`
       + '\n'
-      + `${config.emojis.markdown('warning')} \`Inhalt:\`\n`
+      + `\`Inhalt:\`\n`
       + `${quoteBlock(message.content)}${attachments}\n`)
   }
 
-  private statusContainer(config: BotConfig, settings: GhostPingSettings) {
-    return systemContainer(config, title(config, 'warning', 'Ghost Ping', 'Status'),
-      `${config.emojis.markdown('settings')} \`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-      + `${config.emojis.markdown('folder')} \`Meldungen:\` ${isBlankId(settings.logChannelId) ? '`im betroffenen Channel`' : channelMention(settings.logChannelId)}\n`)
+  private statusContainer(settings: GhostPingSettings) {
+    return systemContainer('fib_ghost_02', title('Ghost Ping', 'Status'), `\`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+      + `\`Meldungen:\` ${isBlankId(settings.logChannelId) ? '`im betroffenen Channel`' : channelMention(settings.logChannelId)}\n`)
   }
 
   private hasGhostPingTarget(message: ApiMessage) {

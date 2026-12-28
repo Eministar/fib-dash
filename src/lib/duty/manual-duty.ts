@@ -14,7 +14,6 @@ import {
   resolveDutyActivityCheck,
   sendDutyActivityCheck,
 } from '@/lib/discord/discord-integration'
-import { iconLine } from '@/lib/discord/discord-components'
 import { formatDuration } from '@/lib/duty/duty-times'
 import { runAgentStatusAutomation } from '@/lib/agents/absence-status'
 
@@ -98,17 +97,17 @@ async function closeOpenSession(agentId: string, source: 'dashboard' | 'discord'
 }
 
 export async function clockOut(agentId: string, source: 'dashboard' | 'discord') {
-  return closeOpenSession(agentId, source, '✅ Sie haben sich selbst ausgestempelt.')
+  return closeOpenSession(agentId, source, 'Sie haben sich selbst ausgestempelt.')
 }
 
 /** Leitung stempelt einen anderen Agent aus, z. B. wenn er das Ausstempeln vergessen hat. */
 export async function clockOutByAdmin(agentId: string, actorName: string) {
   const agent = await prisma.agent.findUnique({ where: { id: agentId }, select: { firstName: true, lastName: true } })
   if (!agent) throw new DutyClockError('Agent nicht gefunden.', 404)
-  const closed = await closeOpenSession(agentId, 'admin', `⏹️ Sie wurden von ${actorName} ausgestempelt.`)
+  const closed = await closeOpenSession(agentId, 'admin', `Sie wurden von ${actorName} ausgestempelt.`)
   if (!closed) throw new DutyClockError(`${agentName(agent)} ist aktuell nicht eingestempelt.`, 409)
   const duration = formatDuration(closed.clockOutAt.getTime() - closed.clockInAt.getTime())
-  await postDutyAdminLog(iconLine('⏹️', `**${agentName(agent)}** wurde von **${actorName}** nach \`${duration}\` ausgestempelt.`))
+  await postDutyAdminLog(`**${agentName(agent)}** wurde von **${actorName}** nach \`${duration}\` ausgestempelt.`)
   return closed
 }
 
@@ -128,7 +127,7 @@ export async function confirmDutyActivity(sessionId: string, agentId: string) {
     data: { activityConfirmedAt: now, activityCheckSentAt: null, activityCheckChannelId: null, activityCheckMessageId: null },
   })
   if (count === 0) throw new DutyClockError('Sie wurden bereits automatisch ausgestempelt. Bitte stempeln Sie erneut ein.', 409)
-  void resolveDutyActivityCheck(session.activityCheckChannelId, session.activityCheckMessageId, '✅ Bestätigt. Sie bleiben eingestempelt.')
+  void resolveDutyActivityCheck(session.activityCheckChannelId, session.activityCheckMessageId, 'Bestätigt. Sie bleiben eingestempelt.')
   return session
 }
 
@@ -210,8 +209,8 @@ async function clockOutUnanswered(now: Date) {
     changed = true
     const duration = formatDuration(sentAt.getTime() - session.clockInAt.getTime())
     await resolveDutyActivityCheck(session.activityCheckChannelId, session.activityCheckMessageId,
-      `⏹️ Keine Antwort erhalten – Sie wurden automatisch ausgestempelt (Dienstzeit ${duration}). Stempeln Sie sich erneut ein, wenn Ihr Dienst noch läuft.`)
-    await postDutyAdminLog(iconLine('⏹️', `**${agentName(session.agent)}** wurde nach \`${duration}\` automatisch ausgestempelt (Aktivitätsabfrage unbeantwortet).`))
+      `Keine Antwort erhalten – Sie wurden automatisch ausgestempelt (Dienstzeit ${duration}). Stempeln Sie sich erneut ein, wenn Ihr Dienst noch läuft.`)
+    await postDutyAdminLog(`**${agentName(session.agent)}** wurde nach \`${duration}\` automatisch ausgestempelt (Aktivitätsabfrage unbeantwortet).`)
   }
   return changed
 }

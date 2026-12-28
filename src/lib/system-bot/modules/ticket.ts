@@ -47,11 +47,11 @@ export class TicketModule extends BotModule {
   private categorySettings(guildId: string, key: string) { return db.findTicketCategorySettings(guildId, key).then((s) => s ?? db.defaultCategorySettings(guildId, key)) }
   private value(i: Interaction, name: string) { return i.getValue(name)?.getAsString().trim() ?? '' }
   private option(i: Interaction, name: string) { return i.getOption(name)?.getAsString() ?? '' }
-  private async ok(i: Interaction, text: string) { await this.reply(i, success(this.config(), text)) }
+  private async ok(i: Interaction, text: string) { await this.reply(i, success(text)) }
   private async run(i: Interaction, action: () => Promise<void>) {
     try { await action() } catch (exception) {
       if (!(exception instanceof UserError)) this.log.error('Ticket-Aktion fehlgeschlagen', exception)
-      await this.reply(i, error(this.config(), exception instanceof UserError ? exception.message : 'Die Ticket-Aktion konnte nicht abgeschlossen werden. Bitte erneut versuchen.'))
+      await this.reply(i, error(exception instanceof UserError ? exception.message : 'Die Ticket-Aktion konnte nicht abgeschlossen werden. Bitte erneut versuchen.'))
     }
   }
   private async exclusive(key: string, action: () => Promise<void>) {
@@ -87,7 +87,7 @@ export class TicketModule extends BotModule {
     const channelId = override || settings.panelChannelId
     if (!channelId) throw new UserError('Bitte zuerst `/ticket setup` nutzen.')
     const categories = new Map((await db.listTicketCategorySettings(guildId)).map((s) => [s.categoryKey, s]))
-    const payload = { components: [ui.ticketPanelContainer(this.config(), settings.panelTitle, settings.panelDescription, categories, ui.waitTimeLine(await db.listAnsweredTickets(guildId, ui.RESPONSE_SAMPLE_SIZE)))], componentsV2: true, allowed_mentions: { parse: [] as never[] } }
+    const payload = { components: [ui.ticketPanelContainer(settings.panelTitle, settings.panelDescription, categories, ui.waitTimeLine(await db.listAnsweredTickets(guildId, ui.RESPONSE_SAMPLE_SIZE)))], componentsV2: true, allowed_mentions: { parse: [] as never[] } }
     const existing = settings.panelMessageId && channelId === settings.panelChannelId ? await this.client.fetchMessageOrNull(channelId, settings.panelMessageId) : null
     const message = existing ? await this.client.editMessage(channelId, existing.id, payload) : await this.client.sendMessage(channelId, payload)
     await db.saveTicketSettings({ ...settings, panelChannelId: channelId, panelMessageId: message.id })
@@ -111,7 +111,7 @@ export class TicketModule extends BotModule {
             const claimed = !!await db.findTicketClaim(channel.id)
             for (const message of await this.client.fetchMessages(channel.id, { limit: 100 })) {
               if (message.author.id !== this.client.selfUser?.id || !message.components?.length) continue
-              const components = ui.upgradeTicketControls(this.config(), message.components, claimed)
+              const components = ui.upgradeTicketControls(message.components, claimed)
               if (JSON.stringify(components) !== JSON.stringify(message.components)) await this.client.editMessage(channel.id, message.id, { components: sanitizeReceivedComponents(components), componentsV2: true })
             }
           } catch (exception) { this.log.warn(`Ticket ${ticket.channelId} konnte beim Start nicht aktualisiert werden`, exception) }
@@ -150,7 +150,7 @@ export class TicketModule extends BotModule {
     }
     if (command === 'panel') { await this.panel(guildId, this.option(i, 'channel')); await this.ok(i, 'Das Ticket-Panel wurde gesendet.'); return }
     if (command === 'status') {
-      await this.reply(i, systemContainer(this.config(), 'Ticketsystem', `**Status:** ${settings.enabled ? 'aktiv' : 'deaktiviert'}\n**Panel:** <#${settings.panelChannelId}>\n**Ticket-Kategorie:** <#${settings.ticketParentChannelId}>\n**Geschlossene Tickets:** <#${settings.closedTicketParentChannelId}>\n**Logs:** <#${settings.logChannelId}>\n**Transkripte:** <#${settings.transcriptChannelId || settings.logChannelId}>`)); return
+      await this.reply(i, systemContainer('fib_ticket_01', 'Ticketsystem', `**Status:** ${settings.enabled ? 'aktiv' : 'deaktiviert'}\n**Panel:** <#${settings.panelChannelId}>\n**Ticket-Kategorie:** <#${settings.ticketParentChannelId}>\n**Geschlossene Tickets:** <#${settings.closedTicketParentChannelId}>\n**Logs:** <#${settings.logChannelId}>\n**Transkripte:** <#${settings.transcriptChannelId || settings.logChannelId}>`)); return
     }
     if (command.startsWith('snippet-')) { await this.configureSnippets(i, command); return }
     const selected = ui.categoryFromKey(this.option(i, 'category'))
@@ -160,7 +160,7 @@ export class TicketModule extends BotModule {
         const s = await this.categorySettings(guildId, category.key)
         lines.push(`**${category.label}** (${s.enabled ? 'aktiv' : 'deaktiviert'})\nRollen: ${s.viewerRoleIds.map((id) => `<@&${id}>`).join(', ') || 'keine'}\nPersonen: ${s.viewerUserIds.map((id) => `<@${id}>`).join(', ') || 'keine'}`)
       }
-      await this.reply(i, systemContainer(this.config(), 'Ticket-Kategorien', lines.join('\n\n'))); return
+      await this.reply(i, systemContainer('fib_ticket_01', 'Ticket-Kategorien', lines.join('\n\n'))); return
     }
     if (!selected) throw new UserError('Unbekannte Ticket-Kategorie.')
     const categorySettings = await this.categorySettings(guildId, selected.key)
@@ -220,7 +220,7 @@ export class TicketModule extends BotModule {
     if (i.customId !== 'ticket:open') return
     await this.run(i, async () => {
       const category = await this.checkCategory(i, i.values[0])
-      if (ui.jobCheckAppliesTo(category)) await this.reply(i, ui.jobCheckQuestion(this.config(), category))
+      if (ui.jobCheckAppliesTo(category)) await this.reply(i, ui.jobCheckQuestion(category))
       else await i.replyModal(this.createModal(category))
     })
   }
@@ -231,9 +231,9 @@ export class TicketModule extends BotModule {
         const confirm = i.customId.startsWith(ui.JOBCHECK_CONFIRM_PREFIX)
         const category = await this.checkCategory(i, i.customId.slice((confirm ? ui.JOBCHECK_CONFIRM_PREFIX : ui.JOBCHECK_DECLINE_PREFIX).length))
         const application = await findApplicationSettings(i.guildId!)
-        if (!confirm) { await i.editMessage({ components: [ui.jobCheckDeclined(this.config(), category, application?.panelChannelId)], componentsV2: true }); return }
+        if (!confirm) { await i.editMessage({ components: [ui.jobCheckDeclined(category, application?.panelChannelId)], componentsV2: true }); return }
         const general = await findApplicationUnit(i.guildId!, 'fib')
-        if (ui.dependsOnGeneralStatus(category) && general?.status === 'CLOSED') { await i.editMessage({ components: [ui.closedButConfirmed(this.config(), application?.panelChannelId)], componentsV2: true }); return }
+        if (ui.dependsOnGeneralStatus(category) && general?.status === 'CLOSED') { await i.editMessage({ components: [ui.closedButConfirmed(application?.panelChannelId)], componentsV2: true }); return }
         await i.replyModal(this.createModal(category)); return
       }
       const action = i.customId.slice(7)
@@ -273,15 +273,15 @@ export class TicketModule extends BotModule {
       const channel = await this.client.createChannel(i.guildId!, { name: composeTicketName(false, ui.STATUS_WAITING, category.channelPrefix + '-' + i.user.username), type: 0, parent_id: categorySettings.parentChannelId || settings.ticketParentChannelId || null, topic: `Ticket von ${i.user.username} • ${category.label} • ${subject}`.slice(0, 1024), permission_overwrites: this.overwrites(i.guildId!, categorySettings, i.user.id) })
       const ticket = db.openTicket(i.guildId!, channel.id, i.user.id, key, subject)
       try { await db.insertTicket(ticket) } catch (exception) { await this.client.deleteChannel(channel.id, 'Ticket konnte nicht gespeichert werden').catch(() => {}); throw exception }
-      await this.client.sendMessage(channel.id, { components: [ui.ticketContainer(this.config(), category, ticket, description)], componentsV2: true, allowed_mentions: { parse: [] } })
+      await this.client.sendMessage(channel.id, { components: [ui.ticketContainer(category, ticket, description)], componentsV2: true, allowed_mentions: { parse: [] } })
       const roles = categorySettings.viewerRoleIds.filter((id) => this.client.cache.role(i.guildId!, id))
       if (roles.length) await this.client.sendMessage(channel.id, { content: roles.map((id) => `<@&${id}>`).join(' '), allowed_mentions: { roles, parse: [] } })
       if (categorySettings.autoSnippetKey) {
         const snippet = await db.findTicketSnippet(i.guildId!, categorySettings.autoSnippetKey)
-        if (snippet && db.snippetAppliesTo(snippet, key)) await this.sendSnippet(channel.id, ticket, category, snippet, this.client.selfUser!.id)
+        if (snippet && db.snippetAppliesTo(snippet, key)) await this.sendSnippet(channel.id, category, snippet, this.client.selfUser!.id)
       }
       await this.logTicket(ticket, 'erstellt')
-      await this.ok(i, `🎫 • Dein Ticket wurde erstellt: <#${channel.id}>`)
+      await this.ok(i, `Dein Ticket wurde erstellt: <#${channel.id}>`)
     })
   }
   private async action(i: Interaction, action: string) {
@@ -329,7 +329,7 @@ export class TicketModule extends BotModule {
         await db.updateTicket(closed)
         let archive = ''
         try { archive = await this.archive(i, { ...context, ticket: closed }, false) } catch (exception) { this.log.error('Ticket geschlossen, Transkript fehlgeschlagen', exception) }
-        await this.client.sendMessage(channel.id, { components: [ui.closedTicketContainer(this.config(), closed)], componentsV2: true })
+        await this.client.sendMessage(channel.id, { components: [ui.closedTicketContainer(closed)], componentsV2: true })
         await this.logTicket(closed, 'geschlossen', archive)
         await this.ok(i, archive ? 'Ticket wurde geschlossen. Transkript: ' + archive : 'Ticket wurde geschlossen. Das Transkript konnte nicht archiviert werden.'); return
       } else if (action === 'reopen') {
@@ -341,7 +341,7 @@ export class TicketModule extends BotModule {
         await db.updateTicket(db.reopenedTicket(ticket))
         actionText = 'Ticket wieder geöffnet.'
         replyText = 'Ticket wurde wieder geöffnet.'
-        await this.client.sendMessage(channel.id, { components: [success(this.config(), replyText)], componentsV2: true })
+        await this.client.sendMessage(channel.id, { components: [success(replyText)], componentsV2: true })
       } else if (action === 'delete') {
         if (ticket.status !== 'CLOSED') throw new UserError('Nur geschlossene Tickets können gelöscht werden.')
         await this.ok(i, 'Ticket wird in wenigen Sekunden gelöscht.')
@@ -375,7 +375,7 @@ export class TicketModule extends BotModule {
       } else if (action === 'snippet-send') {
         const snippet = await db.findTicketSnippet(ticket.guildId, sanitizeChannelName(this.option(i, 'name')).slice(0, 64))
         if (!snippet || !db.snippetAppliesTo(snippet, ticket.categoryKey)) throw new UserError('Dieses Snippet passt nicht zu diesem Ticket.')
-        await this.sendSnippet(channel.id, ticket, category, snippet, i.user.id, this.option(i, 'note'))
+        await this.sendSnippet(channel.id, category, snippet, i.user.id, this.option(i, 'note'))
         await this.ok(i, 'Snippet wurde im Ticket gesendet.'); return
       } else throw new UserError('Unbekannte Ticket-Aktion.')
       await this.logTicket(ticket, actionText + ' von <@' + i.user.id + '>')
@@ -400,7 +400,7 @@ export class TicketModule extends BotModule {
     const mention = `${role ? '<@&' : '<@'}${id}>`
     const text = mention + (add ? ' wurde zum Ticket hinzugefügt.' : ' wurde aus dem Ticket entfernt.')
     await this.logTicket(ticket, (role ? 'Rolle' : 'Person') + (add ? ' hinzugefügt' : ' entfernt'))
-    await this.client.sendMessage(ticket.channelId, { content: add && !role ? `👤 ${mention} wurde von <@${i.user.id}> zum Ticket hinzugefügt.` : `<@${i.user.id}> • ${text}`, allowed_mentions: { parse: [], ...(add && !role ? { users: [id] } : {}) } })
+    await this.client.sendMessage(ticket.channelId, { content: add && !role ? `${mention} wurde von <@${i.user.id}> zum Ticket hinzugefügt.` : `<@${i.user.id}> • ${text}`, allowed_mentions: { parse: [], ...(add && !role ? { users: [id] } : {}) } })
     await this.ok(i, text)
   }
   private async archive(i: Interaction, context: Context, respond: boolean) {
@@ -428,19 +428,18 @@ export class TicketModule extends BotModule {
     const archiveChannel = settings.transcriptChannelId || settings.logChannelId
     if (archiveChannel) {
       try {
-        const config = this.config()
-        const body = `${config.emojis.markdown(category.emojiKey)} \`Kategorie:\` \`${category.label}\`\n📁 \`Ticket:\` <#${ticket.channelId}>\n👤 \`Ersteller:\` <@${ticket.ownerId}>\n📄 \`Betreff:\` \`${ticket.subject.replaceAll('`', "'") || 'kein Betreff'}\`\n🎫 \`Nachrichten:\` \`${transcript.messageCount}\`${link ? '\n🔺 `Online-Transkript:` ' + link : ''}`
-        const message = await this.client.sendMessage(archiveChannel, { components: [systemContainer(config, title(config, 'document', 'Ticket-Transkript', 'Archiv'), body, 'TICKET')], componentsV2: true, files: [file], allowed_mentions: { parse: [] } })
+        const body = `\`Kategorie:\` \`${category.label}\`\n\`Ticket:\` <#${ticket.channelId}>\n\`Ersteller:\` <@${ticket.ownerId}>\n\`Betreff:\` \`${ticket.subject.replaceAll('`', "'") || 'kein Betreff'}\`\n\`Nachrichten:\` \`${transcript.messageCount}\`${link ? '\n🔺 `Online-Transkript:` ' + link : ''}`
+        const message = await this.client.sendMessage(archiveChannel, { components: [systemContainer('fib_ticket_07', title('Ticket-Transkript', 'Archiv'), body)], componentsV2: true, files: [file], allowed_mentions: { parse: [] } })
         link ||= message.attachments?.find((attachment) => attachment.filename === file.name)?.url || `https://discord.com/channels/${ticket.guildId}/${archiveChannel}/${message.id}`
       } catch (exception) { this.log.warn('Transkript-Archiv konnte nicht gesendet werden', exception) }
     }
-    if (respond || !link) await i.getHook().sendMessage({ components: [success(this.config(), `📄 \`HTML-Datei:\` \`${transcript.fileName}\`\n🎫 \`Nachrichten:\` \`${transcript.messageCount}\`${transcript.limited ? '\n⚠️ `Hinweis:` Das Transkript ist auf die letzten 1000 Nachrichten begrenzt.' : ''}${link ? '\n🔺 `Link:` ' + link : ''}`)], componentsV2: true, files: [file] }, true)
+    if (respond || !link) await i.getHook().sendMessage({ components: [success(`\`HTML-Datei:\` \`${transcript.fileName}\`\n\`Nachrichten:\` \`${transcript.messageCount}\`${transcript.limited ? '\n`Hinweis:` Das Transkript ist auf die letzten 1000 Nachrichten begrenzt.' : ''}${link ? '\n🔺 `Link:` ' + link : ''}`)], componentsV2: true, files: [file] }, true)
     return link
   }
   private async logTicket(ticket: db.TicketRecord, action: string, link = '') {
     const settings = await this.settings(ticket.guildId)
     if (!settings.logChannelId) return
-    await this.client.sendMessage(settings.logChannelId, { components: [systemContainer(this.config(), '🎫 Ticket ' + action, `**Ticket:** <#${ticket.channelId}>\n**Ersteller:** <@${ticket.ownerId}>\n**Kategorie:** ${ticket.categoryKey}\n**Betreff:** ${ticket.subject}${link ? '\n**Transkript:** ' + link : ''}`)], componentsV2: true, allowed_mentions: { parse: [] } }).catch((e) => this.log.warn('Ticket-Log fehlgeschlagen', e))
+    await this.client.sendMessage(settings.logChannelId, { components: [systemContainer('fib_ticket_06', 'Ticket ' + action, `**Ticket:** <#${ticket.channelId}>\n**Ersteller:** <@${ticket.ownerId}>\n**Kategorie:** ${ticket.categoryKey}\n**Betreff:** ${ticket.subject}${link ? '\n**Transkript:** ' + link : ''}`)], componentsV2: true, allowed_mentions: { parse: [] } }).catch((e) => this.log.warn('Ticket-Log fehlgeschlagen', e))
   }
   async onMessageReceived(message: ApiMessage) {
     if (!message.guild_id || message.author.bot || message.webhook_id) return
@@ -472,12 +471,11 @@ export class TicketModule extends BotModule {
       await this.ok(i, 'Standard-Snippets wurden angelegt.'); return
     }
     const snippets = (await db.listTicketSnippets(i.guildId!)).filter((s) => !this.option(i, 'category') || db.snippetAppliesTo(s, this.option(i, 'category')))
-    await this.reply(i, systemContainer(this.config(), 'Ticket-Snippets', snippets.map((s) => `**${s.title}** • \`${s.snippetKey}\` • ${s.categoryKey || 'global'}`).join('\n').slice(0, 3400) || 'Keine Snippets gespeichert.'))
+    await this.reply(i, systemContainer('fib_ticket_05', 'Ticket-Snippets', snippets.map((s) => `**${s.title}** • \`${s.snippetKey}\` • ${s.categoryKey || 'global'}`).join('\n').slice(0, 3400) || 'Keine Snippets gespeichert.'))
   }
-  private async sendSnippet(channelId: string, ticket: db.TicketRecord, category: ui.TicketCategory, snippet: db.TicketSnippet, actorId: string, note = '') {
-    const config = this.config()
-    const body = `${config.emojis.markdown('document')} \`Snippet:\` \`${snippet.snippetKey}\`\n${config.emojis.markdown(snippet.categoryKey ? category.emojiKey : 'ticket')} \`Kategorie:\` \`${snippet.categoryKey ? category.label : 'Alle Tickets'}\`\n${config.emojis.markdown('ticket')} \`Ticket:\` <#${channelId}>\n${config.emojis.markdown('user')} \`Gesendet von:\` <@${actorId}>${note ? '\n⚠️ `Hinweis:` `' + note.replaceAll('`', "'") + '`' : ''}\n\n${snippet.body}`
-    await this.client.sendMessage(channelId, { components: [systemContainer(config, title(config, 'document', snippet.title, 'Ticket-Snippet'), body, 'TICKET')], componentsV2: true, allowed_mentions: { parse: [] } })
+  private async sendSnippet(channelId: string, category: ui.TicketCategory, snippet: db.TicketSnippet, actorId: string, note = '') {
+    const body = `\`Snippet:\` \`${snippet.snippetKey}\`\n\`Kategorie:\` \`${snippet.categoryKey ? category.label : 'Alle Tickets'}\`\n\`Ticket:\` <#${channelId}>\n\`Gesendet von:\` <@${actorId}>${note ? '\n`Hinweis:` `' + note.replaceAll('`', "'") + '`' : ''}\n\n${snippet.body}`
+    await this.client.sendMessage(channelId, { components: [systemContainer('fib_ticket_05', title(snippet.title, 'Ticket-Snippet'), body)], componentsV2: true, allowed_mentions: { parse: [] } })
   }
   async onAutocomplete(i: Interaction) {
     if (i.name !== 'ticket') return

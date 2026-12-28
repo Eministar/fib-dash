@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { designBanner } from '../src/lib/discord/discord-design'
 import assert from 'node:assert/strict'
 import { clipChannelPositions, grantEmployeeClipAccess, syncAgentClipChannel } from '../src/lib/discord/discord-clips'
 
@@ -118,7 +119,7 @@ test('termination archives the channel privately for analysts instead of deletin
     payload: {
       flags: 1 << 15,
       allowed_mentions: { parse: [] },
-      components: [{ type: 17, components: [{ type: 10, content: '# `❌` Agent gekündigt\n**Max Müller** wurde gekündigt.' }] }],
+      components: [{ type: 17, components: [designBanner('fib_kanaele_01'), { type: 10, content: '# :fib_kanaele_01: Agent gekündigt\n**Max Müller** wurde gekündigt.' }] }],
     },
   })
   // Archivierte Channels bekommen bei der Migration keine Mitarbeiter-Rechte zurück.

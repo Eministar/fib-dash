@@ -1,70 +1,57 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { restyleComponents, restyleDiscordText } from '../src/lib/discord/discord-restyle'
+import { designBannerUrl } from '../src/lib/discord/discord-design'
+import { designForMessage, restyleComponents, restyleDiscordText } from '../src/lib/discord/discord-restyle'
 
-test('alte Abmeldung bekommt großen Titel, Agent-Zeile und Zeilen mit `emoji` ›', () => {
-  const old = [
-    '## 📝 Abmeldung · Agent Bearchen',
-    '<@123456789012345678> · `[101]` · <@&223456789012345678>',
-  ].join('\n')
-  assert.equal(restyleDiscordText(old), [
+test('frühere Emojis verschwinden aus Titeln, Zeilen, Listen und Kleintext', () => {
+  assert.equal(restyleDiscordText([
     '# `📝` Abmeldung · Agent Bearchen',
     '`👤` › <@123456789012345678> · `🪪` › `[101]` · `🎖️` › <@&223456789012345678>',
+    '> `🏁` › Rückkehr morgen',
+    '### `🟢` › Aktuell im Dienst',
+    '-# 🗂️ Einsatzakte `ERM-1`',
+    '`01`  `👤` › **Max**  ·  `⏱️` › `2 Std.`',
+    '`☠️` › Aki · Max',
+  ].join('\n')), [
+    '# Abmeldung · Agent Bearchen',
+    '<@123456789012345678> · `[101]` · <@&223456789012345678>',
+    '> Rückkehr morgen',
+    '### Aktuell im Dienst',
+    '-# Einsatzakte `ERM-1`',
+    '`01`  **Max**  ·  `2 Std.`',
+    '**Ausgeschaltet:** Aki · Max',
   ].join('\n'))
-
-  const rows = '> Für den genannten Zeitraum liegt eine Abmeldung vor.\n\n🏁 **Bis:** 26.10.26, 00:59\n📝 **Grund:** auswahllehrgang'
-  assert.equal(
-    restyleDiscordText(rows),
-    '> Für den genannten Zeitraum liegt eine Abmeldung vor.\n\n`🏁` › **Bis:** 26.10.26, 00:59\n`📝` › **Grund:** auswahllehrgang',
-  )
 })
 
-test('Umwandlung ist idempotent', () => {
-  const old = '## 📝 Titel\n**Max Muster** · `[7]`\n▫️ **Pfad:** /agents\n### 🟢 Aktuell im Dienst\n> 🏁 Rückkehr morgen'
-  const once = restyleDiscordText(old)
-  assert.equal(restyleDiscordText(once), once)
-  assert.match(once, /^`👤` › \*\*Max Muster\*\* · `🪪` › `\[7\]`$/m)
-  assert.match(once, /^### `🟢` › Aktuell im Dienst$/m)
-  assert.match(once, /^> `🏁` › Rückkehr morgen$/m)
+test('Code-Blöcke, Fließtext und normale Werte bleiben unverändert', () => {
+  for (const text of ['```\n📝 bleibt\n```', 'Guten Tag, bitte prüfen.', '### Ohne Emoji', '`01` › Text', '3 Akten', '#1 Punkt', '-# © Firma'.replace('© ', '')]) {
+    assert.equal(restyleDiscordText(text), text)
+  }
 })
 
-test('Zwischenüberschriften, Kleintext, Code-Blöcke und Fließtext bleiben sinnvoll', () => {
-  assert.equal(restyleDiscordText('### `👥` Familien & Leitungen'), '### `👥` › Familien & Leitungen')
-  assert.equal(restyleDiscordText('-# 🗂️ Einsatzakte `ERM-1`'), '-# 🗂️ Einsatzakte `ERM-1`')
-  assert.equal(restyleDiscordText('```\n📝 bleibt\n```'), '```\n📝 bleibt\n```')
-  assert.equal(restyleDiscordText('Guten Tag, bitte prüfen.'), 'Guten Tag, bitte prüfen.')
-  assert.equal(restyleDiscordText('### Ohne Emoji'), '### Ohne Emoji')
+test('das Motiv wird am Titel erkannt, Unbekanntes bleibt ohne Banner', () => {
+  assert.equal(designForMessage('# `✅` Neueinstellung · Max'), 'fib_hr_01')
+  assert.equal(designForMessage('# `🔼` Beförderung · Max\n-# Erfasst von X'), 'fib_hr_02')
+  assert.equal(designForMessage('# `📝` Rufname · Max\n-# Erfasst von X'), 'fib_hr_07')
+  assert.equal(designForMessage('# `📝` Ihr Arbeitsvertrag'), 'fib_vertrag_01')
+  assert.equal(designForMessage('# Fall Vagos\n-# 🗂️ Einsatzakte `ERM-1` · angelegt'), 'fib_akten_01')
+  assert.equal(designForMessage('# `❌` Discord-Login fehlgeschlagen\n-# Fehler · Quelle: `auth`'), 'fib_system_01')
+  assert.equal(designForMessage('<@1>\n## ⚠️ Auffällige Lagerentnahme'), 'fib_lager_01')
+  assert.equal(designForMessage('`⏹️` › **Max** wurde nach `1 Std.` automatisch ausgestempelt'), 'fib_dienst_05')
+  assert.equal(designForMessage('# Irgendetwas'), null)
+  assert.equal(designForMessage('> Fortsetzung'), null)
 })
 
-test('mehrere Angaben in einer Zeile werden einzeln umgestellt', () => {
-  assert.equal(
-    restyleDiscordText('🟢 **Offen**　🔴 Priorität Hoch'),
-    '`🟢` › **Offen**　`🔴` › Priorität Hoch',
-  )
-  assert.equal(
-    restyleDiscordText('`01`  👤 **Max**  ·  🎖️ `Agent`'),
-    '`01`  `👤` › **Max**  ·  `🎖️` › `Agent`',
-  )
-})
-
-test('Verlaufsmeldungen im Forum: Zeilen wie markdownRows', () => {
-  assert.equal(
-    restyleDiscordText('### 🤝 Fallführung übergeben\n**Von** A\n**Ort** Pier 4'),
-    '### `🤝` › Fallführung übergeben\n`📅` › **Von:** A\n`📍` › **Ort:** Pier 4',
-  )
-})
-
-test('bekannte Abschnitte und Familienregister bekommen ihr Symbol', () => {
-  assert.equal(restyleDiscordText('**Meiste Dienstzeit**'), '`🏆` › **Meiste Dienstzeit**')
-  assert.equal(restyleDiscordText('<#111> · 3 Akten'), '`📁` › <#111> · 3 Akten')
-})
-
-test('Component-Baum: nur Text-Displays werden geändert, sonst null', () => {
-  const tree = [{ type: 17, components: [{ type: 10, content: '## ⚠️ Titel' }, { type: 1, components: [{ type: 2, label: '## bleibt' }] }] }]
-  const result = restyleComponents(tree) as typeof tree
-  assert.equal((result[0].components[0] as { content: string }).content, '# `⚠️` Titel')
-  assert.equal(restyleDiscordText('# 📊 Wochenbericht'), '# `📊` Wochenbericht')
-  assert.equal(restyleDiscordText('## Einsatzakte ohne Emoji'), '# Einsatzakte ohne Emoji')
-  assert.equal((result[0].components[1] as { components: { label: string }[] }).components[0].label, '## bleibt')
+test('Container bekommt Banner und Emoji genau einmal, Anhänge und Buttons bleiben', () => {
+  const video = { type: 12, items: [{ media: { url: 'https://cdn.discordapp.com/a.mp4' } }] }
+  const row = { type: 1, components: [{ type: 2, label: '## bleibt' }] }
+  const tree = [{ type: 17, accent_color: 5, components: [{ type: 10, content: '# `🎯` Kill-Clip · 1 Kill\n`👤` › **A**' }, video, row] }]
+  const result = restyleComponents(tree) as Array<{ accent_color: number; components: Array<Record<string, unknown>> }>
+  const [banner, title, ...rest] = result[0].components
+  assert.equal(result[0].accent_color, 5)
+  assert.equal((banner.items as Array<{ media: { url: string } }>)[0].media.url, designBannerUrl('fib_clips_01'))
+  assert.equal(title.content, '# :fib_clips_01: Kill-Clip · 1 Kill\n**A**')
+  assert.deepEqual(rest, [video, row])
   assert.equal(restyleComponents(result), null)
+  assert.equal(restyleComponents([{ type: 17, components: [{ type: 10, content: 'Text' }] }]), null)
 })

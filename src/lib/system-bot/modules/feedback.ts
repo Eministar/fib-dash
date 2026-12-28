@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import { textDisplay } from '../discord/components'
 import type { Interaction } from '../discord/interaction'
@@ -7,7 +6,7 @@ import { ErrorCode, isDiscordError } from '../discord/rest'
 import type { ApiComponent, ApiMessage, MessagePayload } from '../discord/types'
 import { ChannelType } from '../discord/types'
 import { BotModule, UserError } from '../module'
-import { container, error, success, systemContainer, title } from '../ui'
+import { container, error, heading, success, systemContainer, title } from '../ui'
 import { channelMention, isBlankId } from '../util/text'
 
 const COMMAND = 'feedback'
@@ -29,9 +28,9 @@ async function saveSettings(settings: FeedbackSettings) {
   await prisma.botFeedbackSettings.upsert({ where: { guildId: settings.guildId }, create: { guildId: settings.guildId, ...data }, update: data })
 }
 
-export function feedbackPanelContainer(config: BotConfig): ApiComponent {
-  return container([
-    textDisplay('### `💬` Feedback an das FIB\n'
+export function feedbackPanelContainer(): ApiComponent {
+  return container('fib_feedback_01', [
+    textDisplay(heading('fib_feedback_01', 'Feedback an das FIB') + '\n'
       + 'Lob oder Kritik? Erwähne den Agenten mit `@Name` (oder nenne Dienstnummer/Datum), '
       + 'beschreib kurz die Situation und bleib sachlich.\n'
       + '```text\n'
@@ -39,13 +38,13 @@ export function feedbackPanelContainer(config: BotConfig): ApiComponent {
       + 'Datum / Situation:\n'
       + 'Was war gut / was kann besser werden:\n'
       + '```\n'
-      + `-# ${config.emojis.markdown('warning')} Beschwerden gehören in ein Ticket unter **Beschwerde / Meldung**.\n`),
-  ], 'FEEDBACK')
+      + '-# Beschwerden gehören in ein Ticket unter **Beschwerde / Meldung**.\n'),
+  ])
 }
 
-export function feedbackPanelMessage(config: BotConfig): MessagePayload {
+export function feedbackPanelMessage(): MessagePayload {
   // Die Beispiel-Erwähnung in der Anleitung darf niemanden pingen.
-  return { components: [feedbackPanelContainer(config)], componentsV2: true, allowed_mentions: { parse: [] } }
+  return { components: [feedbackPanelContainer()], componentsV2: true, allowed_mentions: { parse: [] } }
 }
 
 export class FeedbackModule extends BotModule {
@@ -76,20 +75,19 @@ export class FeedbackModule extends BotModule {
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== COMMAND) return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     try {
       switch (interaction.subcommandName) {
         case 'setup': await this.setup(interaction); break
         case 'panel': await this.refresh(interaction); break
-        case 'status': await this.reply(interaction, statusContainer(config, await findSettings(interaction.guildId!))); break
+        case 'status': await this.reply(interaction, statusContainer(await findSettings(interaction.guildId!))); break
       }
     } catch (exception) {
       if (exception instanceof UserError) {
-        await this.reply(interaction, error(config, exception.message))
+        await this.reply(interaction, error(exception.message))
         return
       }
       this.log.error('Feedback-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
@@ -124,18 +122,17 @@ export class FeedbackModule extends BotModule {
       }
     }
     if (active(settings)) void this.moveToBottom(guildId, settings)
-    await this.reply(interaction, statusContainer(this.config(), settings))
+    await this.reply(interaction, statusContainer(settings))
   }
 
   private async refresh(interaction: Interaction) {
-    const config = this.config()
     const settings = await findSettings(interaction.guildId!)
     if (!active(settings)) {
-      await this.reply(interaction, error(config, 'Der Feedback-Sticky ist nicht eingerichtet oder deaktiviert. Nutze `/feedback setup`.'))
+      await this.reply(interaction, error('Der Feedback-Sticky ist nicht eingerichtet oder deaktiviert. Nutze `/feedback setup`.'))
       return
     }
     void this.moveToBottom(interaction.guildId!, settings)
-    await this.reply(interaction, success(config, 'Feedback-Anleitung wurde neu ans Ende gesetzt.'))
+    await this.reply(interaction, success('Feedback-Anleitung wurde neu ans Ende gesetzt.'))
   }
 
   private async moveToBottom(guildId: string, settings: FeedbackSettings) {
@@ -157,7 +154,7 @@ export class FeedbackModule extends BotModule {
         }
       }
       try {
-        const message = await this.client.sendMessage(channel.id, feedbackPanelMessage(this.config()))
+        const message = await this.client.sendMessage(channel.id, feedbackPanelMessage())
         try {
           await saveSettings({ ...settings, channelId: channel.id, messageId: message.id })
         } catch (exception) {
@@ -183,10 +180,8 @@ export class FeedbackModule extends BotModule {
   }
 }
 
-function statusContainer(config: BotConfig, settings: FeedbackSettings) {
-  return systemContainer(config, title(config, 'document', 'Feedback', 'Status'),
-    `${config.emojis.markdown('settings')} \`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-    + `${config.emojis.markdown('folder')} \`Channel:\` ${channelMention(settings.channelId)}\n`
-    + `${config.emojis.markdown('document')} \`Anleitung:\` \`${isBlankId(settings.messageId) ? 'nicht gesetzt' : settings.messageId}\`\n`,
-    'FEEDBACK')
+function statusContainer(settings: FeedbackSettings) {
+  return systemContainer('fib_feedback_01', title('Feedback', 'Status'), `\`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+    + `\`Channel:\` ${channelMention(settings.channelId)}\n`
+    + `\`Anleitung:\` \`${isBlankId(settings.messageId) ? 'nicht gesetzt' : settings.messageId}\`\n`)
 }

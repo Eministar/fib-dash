@@ -1,4 +1,3 @@
-import type { BotConfig } from '../config'
 import { choices, opt, slash, sub, type SlashCommand } from '../commands'
 import type { CachedMember } from '../discord/cache'
 import { actionRow, Buttons, disabled, divider, textDisplay } from '../discord/components'
@@ -8,7 +7,7 @@ import { errorText } from '../discord/rest'
 import type { ApiComponent, ApiRole } from '../discord/types'
 import { isThreadType } from '../discord/types'
 import { BotModule } from '../module'
-import { container, error, success } from '../ui'
+import { container, error, heading, success } from '../ui'
 
 const COMMAND = 'mod'
 const MASSROLE_REFRESH_MS = 3_000
@@ -105,26 +104,17 @@ export class MassRoleJob {
     }
   }
 
-  private stateEmoji() {
-    switch (this.state) {
-      case 'LOADING': case 'RUNNING': return '`⏳`'
-      case 'DONE': return '`✅`'
-      case 'CANCELLED': return '`⏹️`'
-      default: return '`⛔`'
-    }
-  }
-
-  render(config: BotConfig): ApiComponent {
+  render(): ApiComponent {
     const done = this.processed
     const all = this.total
-    let body = `${config.emojis.markdown('shield')} \`Rolle:\` ${this.roleMention}  •  \`${this.add ? 'hinzufügen' : 'entfernen'}\`\n`
-      + `${config.emojis.markdown('user')} \`Gestartet von:\` <@${this.startedById}>\n`
+    let body = `\`Rolle:\` ${this.roleMention}  •  \`${this.add ? 'hinzufügen' : 'entfernen'}\`\n`
+      + `\`Gestartet von:\` <@${this.startedById}>\n`
     if (this.state === 'LOADING') {
       body += '\n-# Mitgliederliste wird geladen …'
     } else {
       body += `\n\`${bar(done, all)}\` **${done} / ${all}** (${percent(done, all)} %)\n`
-      body += `${config.emojis.markdown('verified')} \`Geändert:\` \`${this.changed}\`  •  ${config.emojis.markdown('warning')} \`Fehlgeschlagen:\` \`${this.failed}\`\n`
-      body += `${config.emojis.markdown('calendar')} \`Laufzeit:\` \`${formatDuration(this.elapsed())}\``
+      body += `\`Geändert:\` \`${this.changed}\`  •  \`Fehlgeschlagen:\` \`${this.failed}\`\n`
+      body += `\`Laufzeit:\` \`${formatDuration(this.elapsed())}\``
       if (this.state === 'RUNNING' && done > 0 && done < all) {
         body += `  •  \`Restzeit:\` \`~${formatDuration(Math.floor(this.elapsed() * (all - done) / done))}\``
       }
@@ -132,14 +122,14 @@ export class MassRoleJob {
     if (this.lastError.trim()) body += '\n-# Letzter Fehler: ' + this.lastError.replaceAll('`', "'")
     if (this.state === 'CANCELLED' && this.cancelledBy.trim()) body += '\n-# Abgebrochen von <@' + this.cancelledBy + '>'
     const children: ApiComponent[] = [
-      textDisplay(`### ${this.stateEmoji()} Massenrolle • ${this.stateLabel()}`),
+      textDisplay(heading('fib_masse_01', 'Massenrolle', this.stateLabel())),
       divider(),
       textDisplay(body.trim()),
     ]
     if (!this.finished()) {
-      children.push(actionRow(disabled(Buttons.danger(BUTTON_CANCEL_PREFIX + this.guildId, this.cancel ? 'Wird abgebrochen …' : 'Abbrechen', config.emojis.emoji('error')), this.cancel)))
+      children.push(actionRow(disabled(Buttons.danger(BUTTON_CANCEL_PREFIX + this.guildId, this.cancel ? 'Wird abgebrochen …' : 'Abbrechen'), this.cancel)))
     }
-    return container(children)
+    return container('fib_masse_01', children)
   }
 }
 
@@ -190,13 +180,12 @@ export class ModerationModule extends BotModule {
     const id = interaction.customId
     if (!id.startsWith(BUTTON_CANCEL_PREFIX) || !interaction.isFromGuild()) return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     const job = this.massRoleJobs.get(id.substring(BUTTON_CANCEL_PREFIX.length))
     if (!job || !job.requestCancel(interaction.user.id)) {
-      await this.reply(interaction, error(config, 'Diese Massenaktion läuft nicht mehr.'))
+      await this.reply(interaction, error('Diese Massenaktion läuft nicht mehr.'))
       return
     }
-    await interaction.editMessage({ components: [job.render(config)], componentsV2: true, allowed_mentions: { parse: [] } })
+    await interaction.editMessage({ components: [job.render()], componentsV2: true, allowed_mentions: { parse: [] } })
   }
 
   private optionString(interaction: Interaction, key: string, fallback: string) {
@@ -205,16 +194,15 @@ export class ModerationModule extends BotModule {
   }
 
   private async massRole(interaction: Interaction, add: boolean) {
-    const config = this.config()
     const guildId = interaction.guildId!
     const role = interaction.getOption('rolle')!.getAsRole()
     const self = this.client.selfMember(guildId)
     if (role.managed || role.id === guildId) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Diese Rolle kann nicht über Massenaktionen vergeben werden.'))
+      await this.reply(interaction, error('Diese Rolle kann nicht über Massenaktionen vergeben werden.'))
       return
     }
     if (!self || !this.client.canInteractRole(self, role)) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Die Rolle steht über meiner höchsten Rolle. Verschiebe meine Bot-Rolle nach oben.'))
+      await this.reply(interaction, error('Die Rolle steht über meiner höchsten Rolle. Verschiebe meine Bot-Rolle nach oben.'))
       return
     }
     const scope = this.optionString(interaction, 'ziel', 'alle')
@@ -230,7 +218,7 @@ export class ModerationModule extends BotModule {
 
     const previous = this.massRoleJobs.get(guildId)
     if (previous && !previous.finished()) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Auf diesem Server läuft bereits eine Massenaktion. Den Stand siehst du mit `/mod massrole-status`.'))
+      await this.reply(interaction, error('Auf diesem Server läuft bereits eine Massenaktion. Den Stand siehst du mit `/mod massrole-status`.'))
       return
     }
     const job = new MassRoleJob(guildId, `<@&${role.id}>`, add, interaction.user.id)
@@ -273,13 +261,12 @@ export class ModerationModule extends BotModule {
   }
 
   private async massRoleStatus(interaction: Interaction) {
-    const config = this.config()
     const job = this.massRoleJobs.get(interaction.guildId!)
     if (!job) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Seit dem Start des Bots lief hier noch keine Massenaktion.'))
+      await this.reply(interaction, error('Seit dem Start des Bots lief hier noch keine Massenaktion.'))
       return
     }
-    await interaction.reply({ components: [job.render(config)], componentsV2: true, allowed_mentions: { parse: [] } }, true)
+    await interaction.reply({ components: [job.render()], componentsV2: true, allowed_mentions: { parse: [] } }, true)
     if (!job.finished()) this.watchMassRole(job, interaction)
   }
 
@@ -294,7 +281,7 @@ export class ModerationModule extends BotModule {
       const key = job.snapshotKey()
       if (!expired && key !== lastShown) {
         lastShown = key
-        hook.editOriginal({ components: [job.render(this.config())], componentsV2: true, allowed_mentions: { parse: [] } }).catch(() => undefined)
+        hook.editOriginal({ components: [job.render()], componentsV2: true, allowed_mentions: { parse: [] } }).catch(() => undefined)
       }
       if (expired || finished) clearInterval(timer)
     }
@@ -304,107 +291,101 @@ export class ModerationModule extends BotModule {
   }
 
   /** Prüft Ziel, Bot-Hierarchie und Moderator-Hierarchie. */
-  private async guardTarget(interaction: Interaction, config: BotConfig, target: CachedMember | null): Promise<boolean> {
+  private async guardTarget(interaction: Interaction, target: CachedMember | null): Promise<boolean> {
     if (!target) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Mitglied nicht gefunden (evtl. nicht mehr auf dem Server).'))
+      await this.reply(interaction, error('Mitglied nicht gefunden (evtl. nicht mehr auf dem Server).'))
       return false
     }
     if (this.client.isOwner(target)) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Der Server-Owner kann nicht moderiert werden.'))
+      await this.reply(interaction, error('Der Server-Owner kann nicht moderiert werden.'))
       return false
     }
     const self = this.client.selfMember(target.guildId)
     if (!self || !this.client.canInteract(self, target)) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Dieses Mitglied steht über mir in der Rollenhierarchie.'))
+      await this.reply(interaction, error('Dieses Mitglied steht über mir in der Rollenhierarchie.'))
       return false
     }
     const moderator = interaction.member
     if (moderator && !this.client.isOwner(moderator) && !this.client.canInteract(moderator, target)) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Dieses Mitglied steht über dir in der Rollenhierarchie.'))
+      await this.reply(interaction, error('Dieses Mitglied steht über dir in der Rollenhierarchie.'))
       return false
     }
     return true
   }
 
   private async kick(interaction: Interaction) {
-    const config = this.config()
     const member = interaction.getOption('user')!.getAsMember()
     const reason = this.optionString(interaction, 'grund', 'Kein Grund angegeben')
-    if (!(await this.guardTarget(interaction, config, member))) return
+    if (!(await this.guardTarget(interaction, member))) return
     try {
       await this.client.kick(member!.guildId, member!.user.id, reason)
-      await this.reply(interaction, success(config, `${config.emojis.markdown('verified')} • <@${member!.user.id}> wurde gekickt.\n${config.emojis.markdown('document')} \`Grund:\` \`${reason}\``))
+      await this.reply(interaction, success(`<@${member!.user.id}> wurde gekickt.\n\`Grund:\` \`${reason}\``))
     } catch (err) {
-      await this.reply(interaction, error(config, 'Kick fehlgeschlagen: `' + errorText(err) + '`'))
+      await this.reply(interaction, error('Kick fehlgeschlagen: `' + errorText(err) + '`'))
     }
   }
 
   private async ban(interaction: Interaction) {
-    const config = this.config()
     const option = interaction.getOption('user')!
     const member = option.getAsMember()
     const user = option.getAsUser()
     const reason = this.optionString(interaction, 'grund', 'Kein Grund angegeben')
     const deleteDays = interaction.getOption('loeschtage')?.getAsInt() ?? 0
-    if (member && !(await this.guardTarget(interaction, config, member))) return
+    if (member && !(await this.guardTarget(interaction, member))) return
     try {
       await this.client.ban(interaction.guildId!, user.id, deleteDays * 86_400, reason)
-      await this.reply(interaction, success(config, `${config.emojis.markdown('verified')} • <@${user.id}> wurde gebannt.\n${config.emojis.markdown('document')} \`Grund:\` \`${reason}\``))
+      await this.reply(interaction, success(`<@${user.id}> wurde gebannt.\n\`Grund:\` \`${reason}\``))
     } catch (err) {
-      await this.reply(interaction, error(config, 'Ban fehlgeschlagen: `' + errorText(err) + '`'))
+      await this.reply(interaction, error('Ban fehlgeschlagen: `' + errorText(err) + '`'))
     }
   }
 
   private async unban(interaction: Interaction) {
-    const config = this.config()
     const userId = this.optionString(interaction, 'user-id', '').replace(/[^0-9]/g, '')
     const reason = this.optionString(interaction, 'grund', 'Kein Grund angegeben')
     if (!userId.trim()) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Ungültige User-ID.'))
+      await this.reply(interaction, error('Ungültige User-ID.'))
       return
     }
     try {
       await this.client.unban(interaction.guildId!, userId, reason)
-      await this.reply(interaction, success(config, `${config.emojis.markdown('verified')} • Bann für \`${userId}\` wurde aufgehoben.`))
+      await this.reply(interaction, success(`Bann für \`${userId}\` wurde aufgehoben.`))
     } catch (err) {
-      await this.reply(interaction, error(config, 'Unban fehlgeschlagen: `' + errorText(err) + '`'))
+      await this.reply(interaction, error('Unban fehlgeschlagen: `' + errorText(err) + '`'))
     }
   }
 
   private async timeout(interaction: Interaction) {
-    const config = this.config()
     const member = interaction.getOption('user')!.getAsMember()
     const minutes = interaction.getOption('minuten')!.getAsInt()
     const reason = this.optionString(interaction, 'grund', 'Kein Grund angegeben')
-    if (!(await this.guardTarget(interaction, config, member))) return
+    if (!(await this.guardTarget(interaction, member))) return
     try {
       await this.client.timeout(member!.guildId, member!.user.id, new Date(Date.now() + minutes * 60_000), reason)
-      await this.reply(interaction, success(config, `${config.emojis.markdown('verified')} • <@${member!.user.id}> wurde für \`${minutes} Minuten\` stummgeschaltet.\n${config.emojis.markdown('document')} \`Grund:\` \`${reason}\``))
+      await this.reply(interaction, success(`<@${member!.user.id}> wurde für \`${minutes} Minuten\` stummgeschaltet.\n\`Grund:\` \`${reason}\``))
     } catch (err) {
-      await this.reply(interaction, error(config, 'Timeout fehlgeschlagen: `' + errorText(err) + '`'))
+      await this.reply(interaction, error('Timeout fehlgeschlagen: `' + errorText(err) + '`'))
     }
   }
 
   private async untimeout(interaction: Interaction) {
-    const config = this.config()
     const member = interaction.getOption('user')!.getAsMember()
     if (!member) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Mitglied nicht gefunden.'))
+      await this.reply(interaction, error('Mitglied nicht gefunden.'))
       return
     }
     try {
       await this.client.timeout(member.guildId, member.user.id, null)
-      await this.reply(interaction, success(config, `${config.emojis.markdown('verified')} • Timeout für <@${member.user.id}> wurde aufgehoben.`))
+      await this.reply(interaction, success(`Timeout für <@${member.user.id}> wurde aufgehoben.`))
     } catch (err) {
-      await this.reply(interaction, error(config, 'Aktion fehlgeschlagen: `' + errorText(err) + '`'))
+      await this.reply(interaction, error('Aktion fehlgeschlagen: `' + errorText(err) + '`'))
     }
   }
 
   private async clear(interaction: Interaction) {
-    const config = this.config()
     const channel = this.messageChannel(interaction.guildId, interaction.channelId)
     if (!channel) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Nur in Text-Channels möglich.'))
+      await this.reply(interaction, error('Nur in Text-Channels möglich.'))
       return
     }
     const amount = interaction.getOption('anzahl')!.getAsInt()
@@ -419,57 +400,55 @@ export class ModerationModule extends BotModule {
         .filter((message) => new Date(message.timestamp).getTime() > cutoff)
         .slice(0, amount)
       if (toDelete.length === 0) {
-        await hook.sendMessage({ components: [error(config, config.emojis.markdown('warning') + ' • Keine passenden Nachrichten (max. 14 Tage alt) gefunden.')], componentsV2: true }, true)
+        await hook.sendMessage({ components: [error('Keine passenden Nachrichten (max. 14 Tage alt) gefunden.')], componentsV2: true }, true)
         return
       }
       // JDA purgeMessages: Massenlöschung, bei einer Nachricht einzeln.
       this.client.bulkDelete(channel.id, toDelete.map((message) => message.id)).catch((err) => this.log.warn('Nachrichten konnten nicht gelöscht werden.', err))
-      await hook.sendMessage({ components: [success(config, `${config.emojis.markdown('verified')} • \`${toDelete.length}\` Nachrichten gelöscht.`)], componentsV2: true }, true)
+      await hook.sendMessage({ components: [success(`\`${toDelete.length}\` Nachrichten gelöscht.`)], componentsV2: true }, true)
     } catch (err) {
-      await hook.sendMessage({ components: [error(config, 'Löschen fehlgeschlagen: `' + errorText(err) + '`')], componentsV2: true }, true)
+      await hook.sendMessage({ components: [error('Löschen fehlgeschlagen: `' + errorText(err) + '`')], componentsV2: true }, true)
     }
   }
 
   private async slowmode(interaction: Interaction) {
-    const config = this.config()
     const option = interaction.getOption('channel')
     const channel = (option ? this.messageChannel(interaction.guildId, option.getAsChannel().id) : null)
       ?? this.messageChannel(interaction.guildId, interaction.channelId)
     if (!channel) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Kein gültiger Text-Channel.'))
+      await this.reply(interaction, error('Kein gültiger Text-Channel.'))
       return
     }
     if (!(channel.type === 0 || channel.type === 5 || channel.type === 2 || channel.type === 13 || isThreadType(channel.type))) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Dieser Channel-Typ unterstützt keinen Slowmode.'))
+      await this.reply(interaction, error('Dieser Channel-Typ unterstützt keinen Slowmode.'))
       return
     }
     const seconds = interaction.getOption('sekunden')!.getAsInt()
     try {
       await this.client.modifyChannel(channel.id, { rate_limit_per_user: seconds })
-      await this.reply(interaction, success(config, `${config.emojis.markdown('verified')} • Slowmode in ${channelMentionOf(channel)} auf \`${seconds} Sekunden\` gesetzt.`))
+      await this.reply(interaction, success(`Slowmode in ${channelMentionOf(channel)} auf \`${seconds} Sekunden\` gesetzt.`))
     } catch (err) {
-      await this.reply(interaction, error(config, 'Slowmode fehlgeschlagen: `' + errorText(err) + '`'))
+      await this.reply(interaction, error('Slowmode fehlgeschlagen: `' + errorText(err) + '`'))
     }
   }
 
   private async nick(interaction: Interaction) {
-    const config = this.config()
     const member = interaction.getOption('user')!.getAsMember()
     if (!member) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Mitglied nicht gefunden.'))
+      await this.reply(interaction, error('Mitglied nicht gefunden.'))
       return
     }
     const self = this.client.selfMember(member.guildId)
     if (!self || !this.client.canInteract(self, member)) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Ich kann diesen Nickname nicht ändern (Rollenhierarchie).'))
+      await this.reply(interaction, error('Ich kann diesen Nickname nicht ändern (Rollenhierarchie).'))
       return
     }
     const name = this.optionString(interaction, 'name', '')
     try {
       await this.client.modifyMember(member.guildId, member.user.id, { nick: name.trim() ? name : null })
-      await this.reply(interaction, success(config, `${config.emojis.markdown('verified')} • Nickname von <@${member.user.id}> wurde ${name.trim() ? 'auf `' + name + '` gesetzt' : 'zurückgesetzt'}.`))
+      await this.reply(interaction, success(`Nickname von <@${member.user.id}> wurde ${name.trim() ? 'auf `' + name + '` gesetzt' : 'zurückgesetzt'}.`))
     } catch (err) {
-      await this.reply(interaction, error(config, 'Nickname fehlgeschlagen: `' + errorText(err) + '`'))
+      await this.reply(interaction, error('Nickname fehlgeschlagen: `' + errorText(err) + '`'))
     }
   }
 }

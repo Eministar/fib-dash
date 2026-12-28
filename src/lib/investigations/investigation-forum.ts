@@ -349,7 +349,7 @@ export async function postInvestigationForumEvent(event: {
 }
 
 function galleryOnly(files: DiscordUploadFile[]) {
-  return componentMessage([mediaGallery(files.map((file) => `attachment://${file.name}`))])
+  return componentMessage(null, [mediaGallery(files.map((file) => `attachment://${file.name}`))])
 }
 
 async function loadEntry(entryId: string) {

@@ -90,11 +90,11 @@ test('Verlaufsmeldung: Titel, Werte ohne leere Zeilen, Notiz als Zitat', () => {
 
 test('Meldung mit Anhängen bettet Bilder und Videos als Galerie ein', () => {
   const message = forumEventMessage({ type: 'photos', rows: [], media: ['a.png', 'clip.mp4'] }) as unknown as { components: { components: { type: number; items?: { media: { url: string } }[] }[] }[] }
-  const gallery = message.components[0].components.find((component) => component.type === 12)
+  const gallery = message.components[0].components.filter((component) => component.type === 12)[1]
   assert.ok(gallery)
   assert.deepEqual(gallery.items?.map((item) => item.media.url), ['attachment://a.png', 'attachment://clip.mp4'])
   const plain = forumEventMessage({ type: 'status', rows: [] }) as unknown as { components: { components: { type: number }[] }[] }
-  assert.ok(!plain.components[0].components.some((component) => component.type === 12))
+  assert.equal(plain.components[0].components.filter((component) => component.type === 12).length, 1, 'nur das Banner')
 })
 
 test('Chronologie-Eintrag zeigt Art, Titel, Ort, Text und das Datum des Eintrags', () => {

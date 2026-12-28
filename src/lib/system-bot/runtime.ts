@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import mariadb from 'mariadb'
 import { ConfigService, systemBotToken } from './config'
+import { ensureDesignEmojis } from '../discord/discord-design-emojis'
 import { DiscordClient } from './discord/client'
 import { registerModules } from './registry'
 
@@ -55,7 +56,10 @@ async function start(): Promise<Runtime | null> {
     connection.on('error', () => { void stop() })
     process.once('SIGTERM', () => { void stop() })
     process.once('SIGINT', () => { void stop() })
-    client.start({ name: '🕵️ ' + config.activity, type: 3 })
+    // Beim allerersten Start warten, bis die Emojis hochgeladen sind: Die Panels werden gleich nach
+    // dem Verbinden geschrieben. Danach dauert der Abgleich nur einen Augenblick.
+    void Promise.race([ensureDesignEmojis().system, new Promise((resolve) => setTimeout(resolve, 180_000).unref?.())])
+      .then(() => { if (!stopped) client.start({ name: '🕵️ ' + config.activity, type: 3 }) })
     console.log('[SystemBot] TypeScript-Bot gestartet (Warteliste ausgenommen).')
     return { client, stop }
   } catch (error) { await connection.end().catch(() => {}); throw error }

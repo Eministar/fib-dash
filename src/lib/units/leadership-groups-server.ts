@@ -2,6 +2,7 @@ import { detachTerminatedAgent, isTerminatedGroupUser } from '../agents/terminat
 import { Prisma } from '@/generated/prisma'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { resolveDesignEmojis } from '../discord/discord-design'
 import { prisma } from '../prisma'
 import { getConfidentialUser } from '../auth'
 import { getDiscordConfig } from '../discord/discord-integration'
@@ -168,7 +169,7 @@ async function discord<T>(path: string, method = 'GET', body?: unknown): Promise
   if (!token) throw new GroupError('Discord Bot-Token fehlt.')
   const response = await fetch(`https://discord.com/api/v10${path}`, {
     method, headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' },
-    ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(10_000), cache: 'no-store',
+    ...(body ? { body: resolveDesignEmojis(JSON.stringify(body), 'dashboard') } : {}), signal: AbortSignal.timeout(10_000), cache: 'no-store',
   })
   if (!response.ok) throw new GroupError('Discord-Synchronisierung ausstehend. Bot-Konfiguration und Kanalrechte prüfen.')
   return response.status === 204 ? undefined as T : response.json()

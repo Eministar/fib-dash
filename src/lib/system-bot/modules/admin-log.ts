@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import type { ChannelUpdateEvent, MemberRemoveEvent, MemberRoleEvent, MessageBulkDeleteEvent, MessageDeleteEvent, RoleUpdateEvent } from '../discord/client'
 import type { CachedMember, GuildState } from '../discord/cache'
@@ -11,6 +10,7 @@ import { Permission, permissionDisplayName, permissionNames, hasBits } from '../
 import type { ApiAuditLogEntry, ApiAuditLog, ApiChannel, ApiMessage, ApiRole, ApiUser } from '../discord/types'
 import { ChannelType, isThreadType } from '../discord/types'
 import { BotModule } from '../module'
+import type { DesignId } from '../../discord/discord-design'
 import { error, success, systemContainer, title } from '../ui'
 import { channelMention, isBlankId, userMention } from '../util/text'
 import { snowflakeTime } from '../util/time-formats'
@@ -35,12 +35,12 @@ const ACTION_NAMES: Record<number, string> = Object.fromEntries(Object.entries(A
 
 type AdminLogType = 'GENERAL' | 'ROLES' | 'MEMBERS' | 'CHANNELS' | 'MESSAGES'
 const LOG_TYPES: AdminLogType[] = ['GENERAL', 'ROLES', 'MEMBERS', 'CHANNELS', 'MESSAGES']
-const TYPE_INFO: Record<AdminLogType, { threadName: string; label: string; emojiKey: string }> = {
-  GENERAL: { threadName: 'allgemein-logs', label: 'Allgemein / Admin', emojiKey: 'developer' },
-  ROLES: { threadName: 'rollen-logs', label: 'Rollen', emojiKey: 'shield' },
-  MEMBERS: { threadName: 'mitglieder-logs', label: 'Mitglieder', emojiKey: 'user' },
-  CHANNELS: { threadName: 'channel-logs', label: 'Channel', emojiKey: 'designer' },
-  MESSAGES: { threadName: 'nachrichten-logs', label: 'Nachrichten', emojiKey: 'editor' },
+const TYPE_INFO: Record<AdminLogType, { threadName: string; label: string; design: DesignId }> = {
+  GENERAL: { threadName: 'allgemein-logs', label: 'Allgemein / Admin', design: 'fib_admin_05' },
+  ROLES: { threadName: 'rollen-logs', label: 'Rollen', design: 'fib_admin_02' },
+  MEMBERS: { threadName: 'mitglieder-logs', label: 'Mitglieder', design: 'fib_admin_01' },
+  CHANNELS: { threadName: 'channel-logs', label: 'Channel', design: 'fib_admin_03' },
+  MESSAGES: { threadName: 'nachrichten-logs', label: 'Nachrichten', design: 'fib_admin_04' },
 }
 
 type AdminLogSettings = {
@@ -206,24 +206,22 @@ export class AdminLogModule extends BotModule {
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== 'admin') return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     try {
       switch (interaction.subcommandName) {
         case 'logs-setup': await this.setupLogs(interaction); break
         case 'logs-status':
-          await this.reply(interaction, this.statusContainer(config, await findSettings(interaction.guildId!)))
+          await this.reply(interaction, this.statusContainer(await findSettings(interaction.guildId!)))
           this.sendAdminCommandLog(interaction)
           break
         case 'logs-threads': await this.repairThreads(interaction); break
       }
     } catch (exception) {
       this.log.error('Admin-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
   private async setupLogs(interaction: Interaction) {
-    const config = this.config()
     const guild = interaction.guild!
     const channel = this.client.cache.channel(interaction.getOption('channel')?.getAsChannel().id)
     if (!channel || ![ChannelType.GUILD_TEXT, ChannelType.GUILD_ANNOUNCEMENT, ChannelType.GUILD_FORUM, ChannelType.GUILD_MEDIA].includes(channel.type as 0)) {
@@ -231,11 +229,11 @@ export class AdminLogModule extends BotModule {
     }
     const self = this.client.selfMember(guild.id)
     if (!self || !hasBits(this.client.memberChannelPermissions(self, channel), ...REQUIRED_LOG_PERMISSIONS)) {
-      await this.reply(interaction, error(config, 'Dem Bot fehlen im Log-Channel Rechte für Nachrichten, öffentliche Threads oder Forum-Posts.'))
+      await this.reply(interaction, error('Dem Bot fehlen im Log-Channel Rechte für Nachrichten, öffentliche Threads oder Forum-Posts.'))
       return
     }
     if (this.isForum(channel) && this.tagRequired(channel) && !channel.available_tags?.length) {
-      await this.reply(interaction, error(config, 'Der Forum-Channel verlangt Tags, hat aber keinen verfügbaren Tag. Lege im Forum mindestens einen Tag an oder deaktiviere die Tag-Pflicht.'))
+      await this.reply(interaction, error('Der Forum-Channel verlangt Tags, hat aber keinen verfügbaren Tag. Lege im Forum mindestens einen Tag an oder deaktiviere die Tag-Pflicht.'))
       return
     }
     const enabledOption = interaction.getOption('enabled')
@@ -243,7 +241,7 @@ export class AdminLogModule extends BotModule {
     const createThreadsOption = interaction.getOption('create-threads')
     if (createThreadsOption && !createThreadsOption.getAsBoolean()) {
       await saveSettings(settings)
-      await this.reply(interaction, this.setupContainer(config, settings))
+      await this.reply(interaction, this.setupContainer(settings))
       this.sendAdminCommandLog(interaction)
       return
     }
@@ -254,25 +252,24 @@ export class AdminLogModule extends BotModule {
       updated = await this.ensureThreads(guild, settings)
     } catch (err) {
       this.log.error('Admin-Log-Threads konnten nicht erstellt werden.', err)
-      await hook.sendMessage({ components: [error(config, 'Die Log-Threads konnten nicht erstellt werden.')], componentsV2: true }, true)
+      await hook.sendMessage({ components: [error('Die Log-Threads konnten nicht erstellt werden.')], componentsV2: true }, true)
       return
     }
     try {
       await saveSettings(updated)
-      await hook.sendMessage({ components: [this.setupContainer(config, updated)], componentsV2: true }, true)
+      await hook.sendMessage({ components: [this.setupContainer(updated)], componentsV2: true }, true)
       this.sendAdminCommandLog(interaction)
     } catch (exception) {
       this.log.error('Admin-Log-Konfiguration konnte nicht gespeichert werden.', exception)
-      await hook.sendMessage({ components: [error(config, 'Die Log-Konfiguration konnte nicht gespeichert werden.')], componentsV2: true }, true)
+      await hook.sendMessage({ components: [error('Die Log-Konfiguration konnte nicht gespeichert werden.')], componentsV2: true }, true)
     }
   }
 
   private async repairThreads(interaction: Interaction) {
-    const config = this.config()
     const guild = interaction.guild!
     const settings = await findSettings(guild.id)
     if (isBlankId(settings.logChannelId)) {
-      await this.reply(interaction, error(config, 'Es ist kein Log-Channel gesetzt. Nutze zuerst `/admin logs-setup`.'))
+      await this.reply(interaction, error('Es ist kein Log-Channel gesetzt. Nutze zuerst `/admin logs-setup`.'))
       return
     }
     await interaction.deferReply(true)
@@ -282,24 +279,23 @@ export class AdminLogModule extends BotModule {
       updated = await this.ensureThreads(guild, settings)
     } catch (err) {
       this.log.error('Admin-Log-Threads konnten nicht repariert werden.', err)
-      await hook.sendMessage({ components: [error(config, 'Die Log-Threads konnten nicht repariert werden.')], componentsV2: true }, true)
+      await hook.sendMessage({ components: [error('Die Log-Threads konnten nicht repariert werden.')], componentsV2: true }, true)
       return
     }
     try {
       await saveSettings(updated)
-      await hook.sendMessage({ components: [success(config, config.emojis.markdown('settings') + ' • Log-Threads wurden geprüft und gespeichert.')], componentsV2: true }, true)
+      await hook.sendMessage({ components: [success('Log-Threads wurden geprüft und gespeichert.')], componentsV2: true }, true)
       this.sendAdminCommandLog(interaction)
     } catch (exception) {
       this.log.error('Admin-Log-Threads konnten nicht gespeichert werden.', exception)
-      await hook.sendMessage({ components: [error(config, 'Die Log-Threads konnten nicht gespeichert werden.')], componentsV2: true }, true)
+      await hook.sendMessage({ components: [error('Die Log-Threads konnten nicht gespeichert werden.')], componentsV2: true }, true)
     }
   }
 
   private sendAdminCommandLog(interaction: Interaction) {
-    const emojis = this.config().emojis
     void this.sendLog(interaction.guild!, 'GENERAL', 'Admin-Command ausgeführt',
-      `${emojis.markdown('settings')} \`Command:\` \`/${interaction.name} ${interaction.subcommandName}\`\n`
-      + `${emojis.markdown('user')} \`Ausgeführt von:\` ${memberLine(interaction.member)}\n`)
+      `\`Command:\` \`/${interaction.name} ${interaction.subcommandName}\`\n`
+      + `\`Ausgeführt von:\` ${memberLine(interaction.member)}\n`)
   }
 
   // ------------------------------------------------------------- Threads
@@ -341,12 +337,11 @@ export class AdminLogModule extends BotModule {
     if (existing) return this.activateThread(existing)
     if (this.isForum(container)) {
       if (this.tagRequired(container) && !container.available_tags?.length) throw new Error('Forum-Channel verlangt Tags, hat aber keinen verfügbaren Tag.')
-      const config = this.config()
       const extra: Record<string, unknown> = { auto_archive_duration: 10080 }
       if (this.tagRequired(container) && container.available_tags?.length) extra.applied_tags = [container.available_tags[0].id]
       const post = await this.client.createForumPost(container.id, info.threadName, {
         componentsV2: true,
-        components: [systemContainer(config, title(config, info.emojiKey, info.label, 'Admin-Logs'), 'Dieser Forum-Post sammelt automatisch alle Logs dieser Kategorie.')],
+        components: [systemContainer(info.design, title(info.label, 'Admin-Logs'), 'Dieser Forum-Post sammelt automatisch alle Logs dieser Kategorie.')],
       }, extra)
       this.client.cache.upsertChannel({ ...post, guild_id: guild.id })
       return this.activateThread(post)
@@ -373,7 +368,6 @@ export class AdminLogModule extends BotModule {
   }
 
   private async sendToThread(thread: ApiChannel, type: AdminLogType, heading: string, body: string) {
-    const config = this.config()
     if (thread.thread_metadata?.archived) {
       try {
         await this.activateThread(thread)
@@ -385,7 +379,7 @@ export class AdminLogModule extends BotModule {
     await this.client.sendMessage(thread.id, {
       componentsV2: true,
       allowed_mentions: { parse: [] },
-      components: [systemContainer(config, title(config, TYPE_INFO[type].emojiKey, heading, TYPE_INFO[type].label), body)],
+      components: [systemContainer(TYPE_INFO[type].design, title(heading, TYPE_INFO[type].label), body)],
     }).catch((err) => this.log.warn(`Admin-Log konnte nicht in Thread ${thread.id} gesendet werden.`, err))
   }
 
@@ -461,20 +455,18 @@ export class AdminLogModule extends BotModule {
 
   private auditBlock(entry: ApiAuditLogEntry | null, log: ApiAuditLog) {
     if (!entry) return this.auditUnavailable('Kein passender Audit-Log-Eintrag in den letzten ' + AUDIT_LOOKUP_SECONDS + ' Sekunden gefunden.')
-    const emojis = this.config().emojis
     const user = log.users.find((candidate) => candidate.id === entry.user_id) ?? this.client.cache.user(entry.user_id ?? '')
     const reason = entry.reason
     const reasonText = !reason || !reason.trim() ? '*kein Grund angegeben*' : '`' + cleanInline(truncate(reason)) + '`'
-    return `${emojis.markdown('user')} \`Ausgeführt von:\` ${user ? userLine(user) : userMention(entry.user_id) + ' (`' + entry.user_id + '`)'}\n`
-      + `${emojis.markdown('settings')} \`Audit-Aktion:\` \`${ACTION_NAMES[entry.action_type] ?? 'UNKNOWN'}\`\n`
-      + `${emojis.markdown('document')} \`Audit-ID:\` \`${entry.id}\`\n`
-      + `${emojis.markdown('document')} \`Zeit:\` <t:${Math.floor(snowflakeTime(entry.id).getTime() / 1000)}:F>\n`
-      + `${emojis.markdown('warning')} \`Grund:\` ${reasonText}\n`
+    return `\`Ausgeführt von:\` ${user ? userLine(user) : userMention(entry.user_id) + ' (`' + entry.user_id + '`)'}\n`
+      + `\`Audit-Aktion:\` \`${ACTION_NAMES[entry.action_type] ?? 'UNKNOWN'}\`\n`
+      + `\`Audit-ID:\` \`${entry.id}\`\n`
+      + `\`Zeit:\` <t:${Math.floor(snowflakeTime(entry.id).getTime() / 1000)}:F>\n`
+      + `\`Grund:\` ${reasonText}\n`
   }
 
   private auditUnavailable(reason: string) {
-    const emojis = this.config().emojis
-    return `${emojis.markdown('user')} \`Ausgeführt von:\` \`nicht ermittelbar\`\n${emojis.markdown('warning')} \`Hinweis:\` \`${cleanInline(reason)}\`\n`
+    return `\`Ausgeführt von:\` \`nicht ermittelbar\`\n\`Hinweis:\` \`${cleanInline(reason)}\`\n`
   }
 
   // ------------------------------------------------------------- Rollen
@@ -500,12 +492,11 @@ export class AdminLogModule extends BotModule {
   private roleChange(event: MemberRoleEvent, heading: string, labelText: string, remainingLabel: string) {
     const guild = this.client.cache.guild(event.guildId)
     if (!guild) return
-    const emojis = this.config().emojis
     const roles = [...event.roles].sort(compareRoles)
     void this.sendLogWithAudit(guild, 'ROLES', heading,
-      `${emojis.markdown('user')} \`Mitglied:\` ${memberLine(event.member)}\n`
-      + `${emojis.markdown('shield')} \`${labelText}:\` ${roles.length ? roles.map(roleLine).join(', ') : '`keine`'}\n`
-      + `${emojis.markdown('document')} \`${remainingLabel}\` \`(${this.memberRoleList(event.member).length})\`\n`
+      `\`Mitglied:\` ${memberLine(event.member)}\n`
+      + `\`${labelText}:\` ${roles.length ? roles.map(roleLine).join(', ') : '`keine`'}\n`
+      + `\`${remainingLabel}\` \`(${this.memberRoleList(event.member).length})\`\n`
       + `${this.memberRolesBlock(event.member)}\n`,
       ActionType.MEMBER_ROLE_UPDATE, event.member.user.id, null)
   }
@@ -527,18 +518,17 @@ export class AdminLogModule extends BotModule {
   }
 
   private roleBody(guildId: string, role: ApiRole) {
-    const emojis = this.config().emojis
     const flags: string[] = []
     if (role.hoist) flags.push('separat angezeigt')
     if (role.mentionable) flags.push('erwähnbar')
     if (role.managed) flags.push('verwaltet')
     if (role.id === guildId) flags.push('@everyone')
-    return `${emojis.markdown('shield')} \`Rolle:\` ${roleLine(role)}\n`
-      + `${emojis.markdown('document')} \`ID:\` \`${role.id}\`\n`
-      + `${emojis.markdown('settings')} \`Position:\` \`${this.rolePosition(guildId, role)}\`\n`
-      + `${emojis.markdown('settings')} \`Farbe:\` \`${roleColor(role)}\`\n`
-      + `${emojis.markdown('settings')} \`Eigenschaften:\` ${flags.length ? '`' + cleanInline(flags.join(', ')) + '`' : '`keine`'}\n`
-      + `${emojis.markdown('document')} \`Rechte:\` ${permissionsLine(role.permissions)}\n`
+    return `\`Rolle:\` ${roleLine(role)}\n`
+      + `\`ID:\` \`${role.id}\`\n`
+      + `\`Position:\` \`${this.rolePosition(guildId, role)}\`\n`
+      + `\`Farbe:\` \`${roleColor(role)}\`\n`
+      + `\`Eigenschaften:\` ${flags.length ? '`' + cleanInline(flags.join(', ')) + '`' : '`keine`'}\n`
+      + `\`Rechte:\` ${permissionsLine(role.permissions)}\n`
   }
 
   onRoleCreate(guildId: string, role: ApiRole) {
@@ -567,14 +557,13 @@ export class AdminLogModule extends BotModule {
     if (before.permissions !== after.permissions) changes.push(['permission', permissionSet(before.permissions), permissionSet(after.permissions)])
     if (before.position !== after.position) changes.push(['position', before.position, after.position])
     if ((before.icon ?? null) !== (after.icon ?? null) || (before.unicode_emoji ?? null) !== (after.unicode_emoji ?? null)) changes.push(['icon', before.icon ?? before.unicode_emoji ?? null, after.icon ?? after.unicode_emoji ?? null])
-    const emojis = this.config().emojis
     for (const [field, oldValue, newValue] of changes) {
       void this.sendLogWithAudit(guild, 'ROLES', 'Rolle bearbeitet',
-        `${emojis.markdown('shield')} \`Rolle:\` ${roleLine(after)}\n`
-        + `${emojis.markdown('settings')} \`Feld:\` \`${field}\`\n`
-        + `${emojis.markdown('down')} \`Alt:\` ${inlineValue(oldValue)}\n`
-        + `${emojis.markdown('up')} \`Neu:\` ${inlineValue(newValue)}\n`
-        + `${emojis.markdown('document')} \`Aktuelle Rechte:\` ${permissionsLine(after.permissions)}\n`,
+        `\`Rolle:\` ${roleLine(after)}\n`
+        + `\`Feld:\` \`${field}\`\n`
+        + `\`Alt:\` ${inlineValue(oldValue)}\n`
+        + `\`Neu:\` ${inlineValue(newValue)}\n`
+        + `\`Aktuelle Rechte:\` ${permissionsLine(after.permissions)}\n`,
         ActionType.ROLE_UPDATE, after.id, null)
     }
   }
@@ -584,22 +573,20 @@ export class AdminLogModule extends BotModule {
   onGuildMemberJoin(member: CachedMember) {
     const guild = this.client.cache.guild(member.guildId)
     if (!guild) return
-    const emojis = this.config().emojis
     void this.sendLog(guild, 'MEMBERS', 'Mitglied beigetreten',
-      `${emojis.markdown('user')} \`Mitglied:\` ${memberLine(member)}\n`
-      + `${emojis.markdown('document')} \`Account erstellt:\` \`${javaInstantString(snowflakeTime(member.user.id))}\`\n`
-      + `${emojis.markdown('up')} \`Server beigetreten:\` \`${member.joined_at ? javaInstantString(new Date(member.joined_at)) : 'unbekannt'}\`\n`
-      + `${emojis.markdown('shield')} \`Rollen:\` ${this.memberRoles(member)}\n`)
+      `\`Mitglied:\` ${memberLine(member)}\n`
+      + `\`Account erstellt:\` \`${javaInstantString(snowflakeTime(member.user.id))}\`\n`
+      + `\`Server beigetreten:\` \`${member.joined_at ? javaInstantString(new Date(member.joined_at)) : 'unbekannt'}\`\n`
+      + `\`Rollen:\` ${this.memberRoles(member)}\n`)
   }
 
   onGuildMemberRemove(event: MemberRemoveEvent) {
     const guild = this.client.cache.guild(event.guildId)
     if (!guild) return
-    const emojis = this.config().emojis
     void this.sendLogWithAudit(guild, 'MEMBERS', 'Mitglied verlassen',
-      `${emojis.markdown('user')} \`Mitglied:\` ${event.member ? memberLine(event.member) : userLine(event.user)}\n`
-      + `${emojis.markdown('shield')} \`Rollen beim Verlassen:\` ${event.member ? this.memberRoles(event.member) : '`nicht im Cache`'}\n`
-      + `${emojis.markdown('document')} \`Account erstellt:\` \`${javaInstantString(snowflakeTime(event.user.id))}\`\n`,
+      `\`Mitglied:\` ${event.member ? memberLine(event.member) : userLine(event.user)}\n`
+      + `\`Rollen beim Verlassen:\` ${event.member ? this.memberRoles(event.member) : '`nicht im Cache`'}\n`
+      + `\`Account erstellt:\` \`${javaInstantString(snowflakeTime(event.user.id))}\`\n`,
       ActionType.KICK, event.user.id, null)
   }
 
@@ -623,11 +610,10 @@ export class AdminLogModule extends BotModule {
   }
 
   private channelBody(channel: ApiChannel) {
-    const emojis = this.config().emojis
-    return `${emojis.markdown('folder')} \`Channel:\` ${channelLine(channel)}\n`
-      + `${emojis.markdown('settings')} \`Typ:\` \`${channelTypeName(channel.type)}\`\n`
-      + `${emojis.markdown('document')} \`ID:\` \`${channel.id}\`\n`
-      + `${emojis.markdown('document')} \`Details:\` ${this.channelDetails(channel)}\n`
+    return `\`Channel:\` ${channelLine(channel)}\n`
+      + `\`Typ:\` \`${channelTypeName(channel.type)}\`\n`
+      + `\`ID:\` \`${channel.id}\`\n`
+      + `\`Details:\` ${this.channelDetails(channel)}\n`
   }
 
   onChannelCreate(channel: ApiChannel) {
@@ -664,14 +650,13 @@ export class AdminLogModule extends BotModule {
     if ((before.user_limit ?? 0) !== (after.user_limit ?? 0)) changes.push(['userlimit', before.user_limit ?? 0, after.user_limit ?? 0])
     if ((before.default_auto_archive_duration ?? null) !== (after.default_auto_archive_duration ?? null)) changes.push(['default_auto_archive_duration', before.default_auto_archive_duration ?? null, after.default_auto_archive_duration ?? null])
     if ((before.flags ?? 0) !== (after.flags ?? 0)) changes.push(['flags', before.flags ?? 0, after.flags ?? 0])
-    const emojis = this.config().emojis
     for (const [field, oldValue, newValue] of changes) {
       void this.sendLogWithAudit(guild, 'CHANNELS', 'Channel bearbeitet',
-        `${emojis.markdown('folder')} \`Channel:\` ${channelLine(after)}\n`
-        + `${emojis.markdown('settings')} \`Feld:\` \`${field}\`\n`
-        + `${emojis.markdown('down')} \`Alt:\` ${inlineValue(oldValue)}\n`
-        + `${emojis.markdown('up')} \`Neu:\` ${inlineValue(newValue)}\n`
-        + `${emojis.markdown('document')} \`Details:\` ${this.channelDetails(after)}\n`,
+        `\`Channel:\` ${channelLine(after)}\n`
+        + `\`Feld:\` \`${field}\`\n`
+        + `\`Alt:\` ${inlineValue(oldValue)}\n`
+        + `\`Neu:\` ${inlineValue(newValue)}\n`
+        + `\`Details:\` ${this.channelDetails(after)}\n`,
         ActionType.CHANNEL_UPDATE, after.id, null)
     }
   }
@@ -777,21 +762,20 @@ export class AdminLogModule extends BotModule {
     const old = this.messageCache.get(`${message.guild_id}:${message.id}`) ?? null
     this.cacheMessage(message)
     if (old && old.rawContent === message.content) return
-    const emojis = this.config().emojis
     const member = messageMember(this.client, message)
     void this.sendLog(guild, 'MESSAGES', 'Nachricht bearbeitet',
-      `${emojis.markdown('folder')} \`Channel:\` ${channelMention(message.channel_id)}\n`
-      + `${emojis.markdown('user')} \`Autor:\` ${member ? memberLine(member) : userLine(message.author)}\n`
-      + `${emojis.markdown('shield')} \`Autor-Rollen:\` ${member ? this.memberRoles(member) : '`nicht im Cache`'}\n`
-      + `${emojis.markdown('down')} \`Vorher:\`\n`
+      `\`Channel:\` ${channelMention(message.channel_id)}\n`
+      + `\`Autor:\` ${member ? memberLine(member) : userLine(message.author)}\n`
+      + `\`Autor-Rollen:\` ${member ? this.memberRoles(member) : '`nicht im Cache`'}\n`
+      + `\`Vorher:\`\n`
       + `${old ? quoteBlock(old.safeContent) : '> `Nachricht war nicht im Cache.`'}\n`
-      + `${emojis.markdown('up')} \`Nachher:\`\n`
+      + `\`Nachher:\`\n`
       + `${quoteBlock(this.safeContent(message.guild_id, message.content))}\n`
-      + `${emojis.markdown('settings')} \`Erwähnungen:\` ${this.mentionSummary(message)}\n`
-      + `${emojis.markdown('document')} \`Anhänge:\` ${attachmentSummary(message)}\n`
-      + `${emojis.markdown('document')} \`Embeds:\` ${embedSummary(message)}\n`
-      + `${emojis.markdown('document')} \`Sticker:\` ${stickerSummary(message)}\n`
-      + `${emojis.markdown('document')} \`Link:\` ${messageJumpUrl(message.guild_id, message.channel_id, message.id)}\n`)
+      + `\`Erwähnungen:\` ${this.mentionSummary(message)}\n`
+      + `\`Anhänge:\` ${attachmentSummary(message)}\n`
+      + `\`Embeds:\` ${embedSummary(message)}\n`
+      + `\`Sticker:\` ${stickerSummary(message)}\n`
+      + `\`Link:\` ${messageJumpUrl(message.guild_id, message.channel_id, message.id)}\n`)
   }
 
   async onMessageDelete(event: MessageDeleteEvent) {
@@ -801,20 +785,19 @@ export class AdminLogModule extends BotModule {
     const cached = this.removeCached(event.guildId, event.messageId)
     // Eigene Nachrichten räumt der Bot ständig selbst weg (Sticky/Feedback) – nur Rauschen.
     if (cached && cached.authorId === this.client.selfUser?.id) return
-    const emojis = this.config().emojis
     const missing = '`nicht im Cache`'
     void this.sendLogWithAudit(guild, 'MESSAGES', 'Nachricht gelöscht',
-      `${emojis.markdown('folder')} \`Channel:\` ${channelMention(event.channelId)}\n`
-      + `${emojis.markdown('user')} \`Autor:\` ${cached ? cachedAuthorLine(cached) : '`unbekannt`'}\n`
-      + `${emojis.markdown('shield')} \`Autor-Rollen:\` ${cached ? cached.authorRoles : missing}\n`
-      + `${emojis.markdown('document')} \`Message-ID:\` \`${event.messageId}\`\n`
-      + `${emojis.markdown('warning')} \`Inhalt:\`\n`
+      `\`Channel:\` ${channelMention(event.channelId)}\n`
+      + `\`Autor:\` ${cached ? cachedAuthorLine(cached) : '`unbekannt`'}\n`
+      + `\`Autor-Rollen:\` ${cached ? cached.authorRoles : missing}\n`
+      + `\`Message-ID:\` \`${event.messageId}\`\n`
+      + `\`Inhalt:\`\n`
       + `${cached ? quoteBlock(cached.safeContent) : '> `Nachricht war nicht im Cache.`'}\n`
-      + `${emojis.markdown('settings')} \`Erwähnungen:\` ${cached ? cached.mentions : missing}\n`
-      + `${emojis.markdown('document')} \`Anhänge:\` ${cached ? cached.attachments : missing}\n`
-      + `${emojis.markdown('document')} \`Embeds:\` ${cached ? cached.embeds : missing}\n`
-      + `${emojis.markdown('document')} \`Sticker:\` ${cached ? cached.stickers : missing}\n`
-      + `${emojis.markdown('document')} \`Link:\` ${cached ? cached.jumpUrl : missing}\n`,
+      + `\`Erwähnungen:\` ${cached ? cached.mentions : missing}\n`
+      + `\`Anhänge:\` ${cached ? cached.attachments : missing}\n`
+      + `\`Embeds:\` ${cached ? cached.embeds : missing}\n`
+      + `\`Sticker:\` ${cached ? cached.stickers : missing}\n`
+      + `\`Link:\` ${cached ? cached.jumpUrl : missing}\n`,
       ActionType.MESSAGE_DELETE, cached?.authorId ?? null, event.channelId)
   }
 
@@ -837,33 +820,31 @@ export class AdminLogModule extends BotModule {
       }
       summary = '> ' + truncate(lines.join('\n> '))
     }
-    const emojis = this.config().emojis
     void this.sendLogWithAudit(guild, 'MESSAGES', 'Nachrichten gesammelt gelöscht',
-      `${emojis.markdown('folder')} \`Channel:\` ${channelMention(event.channelId)}\n`
-      + `${emojis.markdown('document')} \`Anzahl:\` \`${event.messageIds.length}\`\n`
-      + `${emojis.markdown('settings')} \`Davon im Cache:\` \`${deleted.length}\`\n`
-      + `${emojis.markdown('settings')} \`Message-IDs:\` ${inlineValue(event.messageIds.join(', '))}\n`
-      + `${emojis.markdown('warning')} \`Gecachte Inhalte:\`\n`
+      `\`Channel:\` ${channelMention(event.channelId)}\n`
+      + `\`Anzahl:\` \`${event.messageIds.length}\`\n`
+      + `\`Davon im Cache:\` \`${deleted.length}\`\n`
+      + `\`Message-IDs:\` ${inlineValue(event.messageIds.join(', '))}\n`
+      + `\`Gecachte Inhalte:\`\n`
       + `${summary}\n`,
       ActionType.MESSAGE_BULK_DELETE, null, event.channelId)
   }
 
   // ------------------------------------------------------------- Anzeige
 
-  private setupContainer(config: BotConfig, settings: AdminLogSettings) {
+  private setupContainer(settings: AdminLogSettings) {
     const count = LOG_TYPES.filter((type) => !isBlankId(settings.threads[type])).length
-    return success(config,
-      `${config.emojis.markdown('settings')} \`Logs:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-      + `${config.emojis.markdown('folder')} \`Channel:\` ${channelMention(settings.logChannelId)}\n`
-      + `${config.emojis.markdown('document')} \`Threads/Posts:\` \`${count}\`\n`)
+    return success(`\`Logs:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+      + `\`Channel:\` ${channelMention(settings.logChannelId)}\n`
+      + `\`Threads/Posts:\` \`${count}\`\n`)
   }
 
-  private statusContainer(config: BotConfig, settings: AdminLogSettings) {
-    let body = `${config.emojis.markdown('settings')} \`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-      + `${config.emojis.markdown('folder')} \`Channel:\` ${channelMention(settings.logChannelId)}\n`
+  private statusContainer(settings: AdminLogSettings) {
+    let body = `\`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+      + `\`Channel:\` ${channelMention(settings.logChannelId)}\n`
     for (const type of LOG_TYPES) {
-      body += '\n' + config.emojis.markdown(TYPE_INFO[type].emojiKey) + ' `' + TYPE_INFO[type].label + ':` ' + channelMention(settings.threads[type])
+      body += '\n' + '`' + TYPE_INFO[type].label + ':` ' + channelMention(settings.threads[type])
     }
-    return systemContainer(config, title(config, 'settings', 'Admin-Logs', 'Status'), body)
+    return systemContainer('fib_admin_05', title('Admin-Logs', 'Status'), body)
   }
 }

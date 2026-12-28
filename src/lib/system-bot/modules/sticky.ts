@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import type { ReactionAddEvent } from '../discord/client'
 import type { CachedMember } from '../discord/cache'
@@ -61,7 +60,7 @@ function cleanTemplate(templateText: string | null | undefined) {
 
 export function stickyPanelMessage(settings: StickySettings): MessagePayload {
   return {
-    components: [container([textDisplay(cleanTemplate(settings.templateText))], 'STICKY')],
+    components: [container('fib_sticky_01', [textDisplay(cleanTemplate(settings.templateText))])],
     componentsV2: true,
     allowed_mentions: { parse: [] },
   }
@@ -114,19 +113,18 @@ export class StickyModule extends BotModule {
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== COMMAND) return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     try {
       switch (interaction.subcommandName) {
         case 'setup': await this.setup(interaction); break
         case 'panel': await this.refreshPanel(interaction); break
-        case 'status': await this.reply(interaction, this.statusContainer(config, await findSettings(interaction.guildId!))); break
+        case 'status': await this.reply(interaction, this.statusContainer(await findSettings(interaction.guildId!))); break
         case 'role-add': await this.updateApproverRole(interaction, true); break
         case 'role-remove': await this.updateApproverRole(interaction, false); break
         case 'template': await this.updateTemplate(interaction); break
       }
     } catch (exception) {
       this.log.error('Sticky-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
@@ -178,40 +176,40 @@ export class StickyModule extends BotModule {
     await saveSettings(settings)
     if (channelChanged) void this.deleteOldSticky(guildId, previousChannelId, previousMessageId)
     if (settings.enabled) void this.moveStickyToBottom(guildId, settings)
-    await this.reply(interaction, this.statusContainer(this.config(), settings))
+    await this.reply(interaction, this.statusContainer(settings))
   }
 
   private async refreshPanel(interaction: Interaction) {
     const settings = await findSettings(interaction.guildId!)
     if (!settings.enabled) {
-      await this.reply(interaction, error(this.config(), 'Das Sticky-System ist deaktiviert.'))
+      await this.reply(interaction, error('Das Sticky-System ist deaktiviert.'))
       return
     }
     if (isBlankId(settings.channelId)) {
-      await this.reply(interaction, error(this.config(), 'Es ist kein Sticky-Channel gesetzt.'))
+      await this.reply(interaction, error('Es ist kein Sticky-Channel gesetzt.'))
       return
     }
     void this.moveStickyToBottom(interaction.guildId!, settings)
-    await this.reply(interaction, success(this.config(), 'Sticky-Panel wurde neu ans Ende gesetzt.'))
+    await this.reply(interaction, success('Sticky-Panel wurde neu ans Ende gesetzt.'))
   }
 
   private async updateApproverRole(interaction: Interaction, add: boolean) {
     let settings = await findSettings(interaction.guildId!)
     const role = interaction.getOption('rolle')?.getAsRole()
     if (!role) {
-      await this.reply(interaction, error(this.config(), 'Die Rolle fehlt.'))
+      await this.reply(interaction, error('Die Rolle fehlt.'))
       return
     }
     settings = { ...settings, approverRoleIds: updateIds(settings.approverRoleIds, role.id, add) }
     await saveSettings(settings)
-    await this.reply(interaction, this.statusContainer(this.config(), settings))
+    await this.reply(interaction, this.statusContainer(settings))
   }
 
   private async updateTemplate(interaction: Interaction) {
     const settings = { ...(await findSettings(interaction.guildId!)), templateText: normalizeMultiline(interaction.getOption('vorlage')?.getAsString()) }
     await saveSettings(settings)
     if (settings.enabled) void this.moveStickyToBottom(interaction.guildId!, settings)
-    await this.reply(interaction, success(this.config(), 'Sticky-Vorlage wurde gespeichert.'))
+    await this.reply(interaction, success('Sticky-Vorlage wurde gespeichert.'))
   }
 
   private async handleApproval(event: ReactionAddEvent, member: CachedMember) {
@@ -284,12 +282,10 @@ export class StickyModule extends BotModule {
     return member.roles.some((roleId) => settings.approverRoleIds.includes(roleId))
   }
 
-  private statusContainer(config: BotConfig, settings: StickySettings) {
-    return systemContainer(config, title(config, 'document', 'Sticky', 'Status'),
-      `${config.emojis.markdown('settings')} \`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-      + `${config.emojis.markdown('folder')} \`Channel:\` ${channelMention(settings.channelId)}\n`
-      + `${config.emojis.markdown('document')} \`Panel:\` \`${isBlankId(settings.messageId) ? 'nicht gesetzt' : settings.messageId}\`\n`
-      + `${config.emojis.markdown('shield')} \`Bestätiger-Rollen:\` ${roleMentions(settings.approverRoleIds)}\n`,
-      'STICKY')
+  private statusContainer(settings: StickySettings) {
+    return systemContainer('fib_sticky_01', title('Sticky', 'Status'), `\`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+      + `\`Channel:\` ${channelMention(settings.channelId)}\n`
+      + `\`Panel:\` \`${isBlankId(settings.messageId) ? 'nicht gesetzt' : settings.messageId}\`\n`
+      + `\`Bestätiger-Rollen:\` ${roleMentions(settings.approverRoleIds)}\n`)
   }
 }

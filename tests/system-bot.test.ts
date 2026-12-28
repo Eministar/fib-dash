@@ -14,7 +14,7 @@ import { formatDiscordCategoryName } from '../src/lib/discord/channel-names'
 import { AgencyAccessModule } from '../src/lib/system-bot/modules/agency-access'
 
 // Offline only: constructing Prisma is lazy, all DB-dependent methods below are mocked.
-import { buildConfig, ConfigService } from '../src/lib/system-bot/config'
+import { ConfigService } from '../src/lib/system-bot/config'
 import { MODULES, systemCommands } from '../src/lib/system-bot/registry'
 import { TicketModule } from '../src/lib/system-bot/modules/ticket'
 import { prisma } from '../src/lib/prisma'
@@ -155,7 +155,7 @@ test('analyst agency access asks only for a team name', () => {
 })
 
 test('claim/unclaim preserves old custom IDs and does not mutate the original components', () => {
-  const original = ticketControlRows(buildConfig({}))
+  const original = ticketControlRows()
   const claimed = updateClaimButtons(original, true)
   const ids = (components: typeof original) => { const result: string[] = []; walkComponents(components, (c) => { if (c.custom_id) result.push(String(c.custom_id)) }); return result }
   assert.ok(ids(original).includes('ticket:claim'))
@@ -173,14 +173,14 @@ test('German deadlines retain Europe/Berlin timezone behavior', () => {
 
 test('old ticket panels gain missing controls in place and keep the saved claim', () => {
   const old = [container([textDisplay('Original description'), actionRow(Buttons.secondary('ticket:rename', 'Umbenennen'), Buttons.secondary('ticket:transcript', 'Transkript'), Buttons.danger('ticket:close', 'Schließen'))])]
-  const upgraded = upgradeTicketControls(buildConfig({}), old, true)
+  const upgraded = upgradeTicketControls(old, true)
   const ids: string[] = []
   walkComponents(upgraded, (c) => { if (c.custom_id) ids.push(String(c.custom_id)) })
   assert.ok(ids.includes('ticket:unclaim'))
   assert.ok(ids.includes('ticket:status:angenommen'))
   assert.equal(ids.filter((id) => id === 'ticket:close').length, 1)
   assert.ok(JSON.stringify(upgraded).includes('Original description'))
-  assert.deepEqual(upgradeTicketControls(buildConfig({}), upgraded, true), upgraded)
+  assert.deepEqual(upgradeTicketControls(upgraded, true), upgraded)
   assert.ok(!JSON.stringify(old).includes('ticket:claim'))
 })
 

@@ -60,14 +60,14 @@ export function createWelcomeContainer(config: BotConfig, guild: GuildState, use
   const components: ApiComponent[] = [
     section(
       thumbnail(userAvatarUrl(user), userEffectiveName(user)),
-      textDisplay(`${heading(config, 'fib', 'Willkommen', config.design.guildName)}\n${userMention(user.id)}\n-# Mitglied #${guild.memberCount}\n`),
+      textDisplay(`${heading('fib_willkommen_01', 'Willkommen', config.design.guildName)}\n${userMention(user.id)}\n-# Mitglied #${guild.memberCount}\n`),
     ),
     divider(),
     textDisplay('Schön, dass du da bist. Schau dich in Ruhe um und mach dich mit ' + config.design.guildName + ' vertraut.'),
     // Die Eckdaten bleiben bewusst eine einzige Subtext-Zeile.
     textDisplay(`-# Account erstellt ${discordDate(accountCreatedAt)} • ${discordRelative(accountCreatedAt)} • ID ${user.id}`),
   ]
-  return container(components, 'WELCOME')
+  return container('fib_willkommen_01', components)
 }
 
 export function createWelcomeMessage(config: BotConfig, guild: GuildState, user: ApiUser): MessagePayload {
@@ -125,7 +125,6 @@ export class WelcomeModule extends BotModule {
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== 'welcome') return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     try {
       switch (interaction.subcommandName) {
         case 'setup': await this.setupWelcome(interaction); break
@@ -134,13 +133,13 @@ export class WelcomeModule extends BotModule {
       }
     } catch (exception) {
       this.log.error('Welcome-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
   private statusBody(config: BotConfig, settings: WelcomeSettings) {
-    return `${config.emojis.markdown('folder')} \`Welcome:\` ${channelMention(effectiveChannelId(settings, config))}\n`
-      + `${config.emojis.markdown('success')} \`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+    return `\`Welcome:\` ${channelMention(effectiveChannelId(settings, config))}\n`
+      + `\`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
   }
 
   private async setupWelcome(interaction: Interaction) {
@@ -151,7 +150,7 @@ export class WelcomeModule extends BotModule {
     const enabledOption = interaction.getOption('enabled')
     if (enabledOption) settings = { ...settings, enabled: enabledOption.getAsBoolean() }
     await saveSettings(settings)
-    await this.reply(interaction, success(config, this.statusBody(config, settings)))
+    await this.reply(interaction, success(this.statusBody(config, settings)))
   }
 
   private async testWelcome(interaction: Interaction) {
@@ -161,12 +160,12 @@ export class WelcomeModule extends BotModule {
     const settings = (await findSettings(guild.id)) ?? defaults(guild.id, config)
     const channelId = effectiveChannelId(settings, config)
     if (isBlankId(channelId)) {
-      await this.reply(interaction, error(config, 'Es ist noch kein `Welcome-Channel` gesetzt. Nutze zuerst `/welcome setup`.'))
+      await this.reply(interaction, error('Es ist noch kein `Welcome-Channel` gesetzt. Nutze zuerst `/welcome setup`.'))
       return
     }
     const channel = this.messageChannel(guild.id, channelId)
     if (!channel) {
-      await this.reply(interaction, error(config, 'Der gespeicherte Welcome-Channel wurde nicht gefunden: `' + channelId + '`.'))
+      await this.reply(interaction, error('Der gespeicherte Welcome-Channel wurde nicht gefunden: `' + channelId + '`.'))
       return
     }
     const userOption = interaction.getOption('user')
@@ -177,10 +176,10 @@ export class WelcomeModule extends BotModule {
     try {
       const message = await this.client.sendMessage(channel.id, createWelcomeMessage(config, guild, user))
       await insertWelcomeLog(guild, channel, user, message.id)
-      await hook.sendMessage({ components: [success(config, config.emojis.markdown('success') + ' • Test-Welcome wurde in ' + channelMentionOf(channel) + ' gesendet.')], componentsV2: true }, true)
+      await hook.sendMessage({ components: [success('Test-Welcome wurde in ' + channelMentionOf(channel) + ' gesendet.')], componentsV2: true }, true)
     } catch (exception) {
       this.log.error('Test-Welcome konnte nicht gesendet werden.', exception)
-      await hook.sendMessage({ components: [error(config, 'Die Test-Welcome-Nachricht konnte nicht gesendet werden.')], componentsV2: true }, true)
+      await hook.sendMessage({ components: [error('Die Test-Welcome-Nachricht konnte nicht gesendet werden.')], componentsV2: true }, true)
     }
   }
 
@@ -188,6 +187,6 @@ export class WelcomeModule extends BotModule {
     const guildId = interaction.guildId!
     const config = this.config()
     const settings = (await findSettings(guildId)) ?? defaults(guildId, config)
-    await this.reply(interaction, systemContainer(config, title(config, 'settings', 'Welcome', 'Status'), this.statusBody(config, settings), 'WELCOME'))
+    await this.reply(interaction, systemContainer('fib_willkommen_01', title('Welcome', 'Status'), this.statusBody(config, settings)))
   }
 }

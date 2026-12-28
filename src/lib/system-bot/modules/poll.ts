@@ -238,9 +238,9 @@ function resultBody(poll: PollRecord, options: PollOption[], votes: PollVote[]) 
   return body
 }
 
-function pollContainer(config: BotConfig, poll: PollRecord, options: PollOption[], votes: PollVote[]): ApiComponent {
+function pollContainer(poll: PollRecord, options: PollOption[], votes: PollVote[]): ApiComponent {
   const components: ApiComponent[] = [
-    textDisplay(`${heading(config, 'question', 'Abstimmung', poll.status === 'OPEN' ? 'Offen' : poll.status)}\n`
+    textDisplay(`${heading('fib_wahl_01', 'Abstimmung', poll.status === 'OPEN' ? 'Offen' : poll.status)}\n`
       + `### ${cleanInline(poll.question)}\n`
       + '\n'
       + '**Details**\n'
@@ -255,11 +255,11 @@ function pollContainer(config: BotConfig, poll: PollRecord, options: PollOption[
   if (poll.status === 'OPEN' && poll.closesAt.getTime() > Date.now()) {
     for (const row of buttonRows(poll, options)) components.push(actionRow(...row))
   }
-  return container(components)
+  return container('fib_wahl_01', components)
 }
 
-function pollMessage(config: BotConfig, poll: PollRecord, options: PollOption[], votes: PollVote[]): MessagePayload {
-  return { components: [pollContainer(config, poll, options, votes)], componentsV2: true, allowed_mentions: { parse: [] } }
+function pollMessage(poll: PollRecord, options: PollOption[], votes: PollVote[]): MessagePayload {
+  return { components: [pollContainer(poll, options, votes)], componentsV2: true, allowed_mentions: { parse: [] } }
 }
 
 function pollCsv(poll: PollRecord, options: PollOption[], votes: PollVote[]) {
@@ -331,7 +331,7 @@ export class PollModule extends BotModule {
     if (interaction.name !== 'poll') return
     const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(config, 'Diese Commands funktionieren nur auf einem Server.'))
+      await this.reply(interaction, error('Diese Commands funktionieren nur auf einem Server.'))
       return
     }
     try {
@@ -342,7 +342,7 @@ export class PollModule extends BotModule {
         case 'edit': await this.editPoll(interaction, await this.loadPoll(interaction)); break
         case 'result': {
           const poll = await this.loadPoll(interaction)
-          await this.reply(interaction, systemContainer(config, title(config, 'document', 'Poll-Ergebnis', poll.pollId), resultBody(poll, await listPollOptions(poll.pollId), await listPollVotes(poll.pollId))))
+          await this.reply(interaction, systemContainer('fib_wahl_02', title('Poll-Ergebnis', poll.pollId), resultBody(poll, await listPollOptions(poll.pollId), await listPollVotes(poll.pollId))))
           break
         }
         case 'export': {
@@ -362,57 +362,56 @@ export class PollModule extends BotModule {
       }
     } catch (exception) {
       if (exception instanceof UserError) {
-        await this.reply(interaction, error(config, exception.message))
+        await this.reply(interaction, error(exception.message))
         return
       }
       this.log.error('Poll-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
   async onButton(interaction: Interaction) {
     if (!interaction.customId.startsWith(BUTTON_PREFIX)) return
-    const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(config, 'Diese Abstimmung funktioniert nur auf einem Server.'))
+      await this.reply(interaction, error('Diese Abstimmung funktioniert nur auf einem Server.'))
       return
     }
     try {
       const parts = interaction.customId.substring(BUTTON_PREFIX.length).split(':')
       if (parts.length !== 2) {
-        await this.reply(interaction, error(config, 'Diese Abstimmungs-Auswahl ist ungültig.'))
+        await this.reply(interaction, error('Diese Abstimmungs-Auswahl ist ungültig.'))
         return
       }
       const optionIndex = Number.parseInt(parts[1], 10)
       let poll = await findPoll(interaction.guildId!, parts[0])
       if (!poll) throw new Error('Diese Abstimmung wurde nicht gefunden.')
       if (poll.status !== 'OPEN') {
-        await this.reply(interaction, error(config, 'Diese Abstimmung ist bereits geschlossen.'))
+        await this.reply(interaction, error('Diese Abstimmung ist bereits geschlossen.'))
         return
       }
       if (poll.closesAt.getTime() <= Date.now()) {
         poll = { ...poll, status: 'CLOSED', closedAt: new Date() }
         await updatePoll(poll)
         await this.updatePollMessage(interaction.guildId!, poll)
-        await this.reply(interaction, error(config, 'Diese Abstimmung ist abgelaufen.'))
+        await this.reply(interaction, error('Diese Abstimmung ist abgelaufen.'))
         return
       }
       if (!this.canVote(interaction.member, poll)) {
-        await this.reply(interaction, error(config, 'Du darfst bei dieser Abstimmung nicht abstimmen.'))
+        await this.reply(interaction, error('Du darfst bei dieser Abstimmung nicht abstimmen.'))
         return
       }
       const options = await listPollOptions(poll.pollId)
       if (!options.some((option) => option.optionIndex === optionIndex)) {
-        await this.reply(interaction, error(config, 'Diese Option existiert nicht.'))
+        await this.reply(interaction, error('Diese Option existiert nicht.'))
         return
       }
       const added = await togglePollVote({ pollId: poll.pollId, userId: interaction.user.id, optionIndex, createdAt: new Date() }, poll.multiChoice)
       await this.updatePollMessage(interaction.guildId!, poll)
       const message = poll.multiChoice ? (added ? 'Option wurde hinzugefügt.' : 'Option wurde entfernt.') : 'Deine Stimme wurde gespeichert oder geändert.'
-      await this.reply(interaction, success(config, message))
+      await this.reply(interaction, success(message))
     } catch (exception) {
       this.log.error('Poll-Button konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Abstimmen.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Abstimmen.'))
     }
   }
 
@@ -459,26 +458,26 @@ export class PollModule extends BotModule {
     }
     const options = labels.map((label, index) => ({ pollId, optionIndex: index, label }))
     await insertPoll(poll, options)
-    this.client.sendMessage(channel.id, pollMessage(this.config(), poll, options, []))
+    this.client.sendMessage(channel.id, pollMessage(poll, options, []))
       .then((message) => updatePoll({ ...poll, messageId: message.id }).catch((exception) => this.log.error('Poll-Message-ID konnte nicht gespeichert werden.', exception)))
       .catch((err) => this.log.warn('Poll konnte nicht gepostet werden.', err))
-    await this.reply(interaction, success(this.config(), 'Abstimmung `' + pollId + '` wurde in ' + channelMention(channel.id) + ' erstellt.'))
+    await this.reply(interaction, success('Abstimmung `' + pollId + '` wurde in ' + channelMention(channel.id) + ' erstellt.'))
   }
 
   private async closePoll(interaction: Interaction, poll: PollRecord, targetStatus: PollStatus) {
     if (poll.status !== 'OPEN') {
-      await this.reply(interaction, error(this.config(), 'Diese Abstimmung ist bereits geschlossen.'))
+      await this.reply(interaction, error('Diese Abstimmung ist bereits geschlossen.'))
       return
     }
     const updated: PollRecord = { ...poll, status: targetStatus, closedAt: new Date() }
     await updatePoll(updated)
     await this.updatePollMessage(interaction.guildId!, updated)
-    await this.reply(interaction, success(this.config(), 'Abstimmung `' + poll.pollId + '` wurde ' + (targetStatus === 'CANCELLED' ? 'abgebrochen' : 'geschlossen') + '.'))
+    await this.reply(interaction, success('Abstimmung `' + poll.pollId + '` wurde ' + (targetStatus === 'CANCELLED' ? 'abgebrochen' : 'geschlossen') + '.'))
   }
 
   private async editPoll(interaction: Interaction, poll: PollRecord) {
     if (poll.status !== 'OPEN') {
-      await this.reply(interaction, error(this.config(), 'Nur offene Abstimmungen können bearbeitet werden.'))
+      await this.reply(interaction, error('Nur offene Abstimmungen können bearbeitet werden.'))
       return
     }
     const question = interaction.getOption('frage') ? this.requiredString(interaction, 'frage') : poll.question
@@ -505,26 +504,24 @@ export class PollModule extends BotModule {
       void this.sendPollMessage(targetChannel.id, updated, 'Verschobener Poll konnte nicht gepostet werden.')
       void this.disableOldPollMessage(interaction.guildId!, poll)
     }
-    await this.reply(interaction, success(this.config(), 'Abstimmung `' + poll.pollId + '` wurde aktualisiert.'))
+    await this.reply(interaction, success('Abstimmung `' + poll.pollId + '` wurde aktualisiert.'))
   }
 
   private async list(interaction: Interaction) {
-    const config = this.config()
     const polls = await listActivePolls(interaction.guildId!)
     if (polls.length === 0) {
-      await this.reply(interaction, systemContainer(config, title(config, 'document', 'Polls', 'Offen'), '`keine offenen Abstimmungen`'))
+      await this.reply(interaction, systemContainer('fib_wahl_01', title('Polls', 'Offen'), '`keine offenen Abstimmungen`'))
       return
     }
     const body = [...polls].sort((a, b) => a.closesAt.getTime() - b.closesAt.getTime())
       .map((poll) => '- `' + poll.pollId + '` ' + cleanInline(poll.question) + ' • endet <t:' + epoch(poll.closesAt) + ':R>').join('\n')
-    await this.reply(interaction, systemContainer(config, title(config, 'document', 'Polls', 'Offen'), body))
+    await this.reply(interaction, systemContainer('fib_wahl_01', title('Polls', 'Offen'), body))
   }
 
   private async history(interaction: Interaction) {
-    const config = this.config()
     const polls = await listEndedPolls(interaction.guildId!, HISTORY_LIMIT)
     if (polls.length === 0) {
-      await this.reply(interaction, systemContainer(config, title(config, 'document', 'Polls', 'Verlauf'), '`keine beendeten Abstimmungen`'))
+      await this.reply(interaction, systemContainer('fib_wahl_03', title('Polls', 'Verlauf'), '`keine beendeten Abstimmungen`'))
       return
     }
     const body = polls.map((poll) => {
@@ -533,7 +530,7 @@ export class PollModule extends BotModule {
         + ' • `' + (poll.status === 'CANCELLED' ? 'abgebrochen' : 'geschlossen') + '`'
         + ' • <t:' + epoch(end) + ':R>'
     }).join('\n')
-    await this.reply(interaction, systemContainer(config, title(config, 'document', 'Polls', 'Verlauf'), body))
+    await this.reply(interaction, systemContainer('fib_wahl_03', title('Polls', 'Verlauf'), body))
   }
 
   private async updatePollMessage(guildId: string, poll: PollRecord) {
@@ -542,7 +539,7 @@ export class PollModule extends BotModule {
     if (!channel) return
     const [options, votes] = await Promise.all([listPollOptions(poll.pollId), listPollVotes(poll.pollId)])
     try {
-      await this.client.editMessage(channel.id, poll.messageId, pollMessage(this.config(), poll, options, votes))
+      await this.client.editMessage(channel.id, poll.messageId, pollMessage(poll, options, votes))
     } catch (err) {
       if (isDiscordError(err, ErrorCode.UNKNOWN_MESSAGE)) {
         void this.sendPollMessage(channel.id, poll, 'Ersatz-Poll-Nachricht konnte nicht gepostet werden.', true)
@@ -555,7 +552,7 @@ export class PollModule extends BotModule {
   private async sendPollMessage(channelId: string, poll: PollRecord, failureMessage: string, replacement = false) {
     const [options, votes] = await Promise.all([listPollOptions(poll.pollId), listPollVotes(poll.pollId)])
     try {
-      const message = await this.client.sendMessage(channelId, pollMessage(this.config(), poll, options, votes))
+      const message = await this.client.sendMessage(channelId, pollMessage(poll, options, votes))
       try {
         await updatePoll({ ...poll, messageId: message.id })
         if (replacement) this.log.info(`Fehlende Poll-Nachricht für Poll ${poll.pollId} wurde neu erstellt: ${message.id}`)
@@ -571,12 +568,10 @@ export class PollModule extends BotModule {
     if (!poll.messageId.trim()) return
     const channel = this.messageChannel(guildId, poll.channelId)
     if (!channel) return
-    const config = this.config()
     await this.client.editMessage(channel.id, poll.messageId, {
       componentsV2: true,
       allowed_mentions: { parse: [] },
-      components: [systemContainer(config, title(config, 'document', 'Abstimmung', 'Verschoben'),
-        'Diese Abstimmung wurde verschoben. Nutze `/poll result id:' + poll.pollId + '` oder die neue Abstimmungs-Nachricht.')],
+      components: [systemContainer('fib_wahl_01', title('Abstimmung', 'Verschoben'), 'Diese Abstimmung wurde verschoben. Nutze `/poll result id:' + poll.pollId + '` oder die neue Abstimmungs-Nachricht.')],
     }).catch((err) => this.log.warn('Alte Poll-Nachricht konnte nach dem Verschieben nicht deaktiviert werden.', err))
   }
 
@@ -626,7 +621,7 @@ export class PollModule extends BotModule {
 
   private requireManage(interaction: Interaction, config: BotConfig) {
     if (!canManage(this.client, interaction.member, config)) {
-      throw new UserError(config.emojis.markdown('warning') + ' • Dir fehlt die Berechtigung für Polls.')
+      throw new UserError('Dir fehlt die Berechtigung für Polls.')
     }
   }
 

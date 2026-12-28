@@ -4,14 +4,14 @@ import { DEFAULT_WHITELIST, INSULTS, normalizeWords, SLURS, WordFilter } from '.
 
 export type AutoModRule = 'SLUR' | 'INSULT' | 'CUSTOM_WORD' | 'MENTION_SPAM' | 'INVITE' | 'DUPLICATE' | 'SPAM'
 
-export const RULES: Record<AutoModRule, { key: string; label: string; emojiKey: string }> = {
-  SLUR: { key: 'slur', label: 'Verbotener Ausdruck', emojiKey: 'viral' },
-  INSULT: { key: 'insult', label: 'Beleidigung', emojiKey: 'viral' },
-  CUSTOM_WORD: { key: 'custom', label: 'Gesperrtes Wort', emojiKey: 'viral' },
-  MENTION_SPAM: { key: 'mention', label: 'Massen-Ping', emojiKey: 'staff' },
-  INVITE: { key: 'invite', label: 'Server-Werbung', emojiKey: 'designer' },
-  DUPLICATE: { key: 'duplicate', label: 'Wiederholte Nachricht', emojiKey: 'editor' },
-  SPAM: { key: 'spam', label: 'Nachrichten-Spam', emojiKey: 'editor' },
+export const RULES: Record<AutoModRule, { key: string; label: string }> = {
+  SLUR: { key: 'slur', label: 'Verbotener Ausdruck' },
+  INSULT: { key: 'insult', label: 'Beleidigung' },
+  CUSTOM_WORD: { key: 'custom', label: 'Gesperrtes Wort' },
+  MENTION_SPAM: { key: 'mention', label: 'Massen-Ping' },
+  INVITE: { key: 'invite', label: 'Server-Werbung' },
+  DUPLICATE: { key: 'duplicate', label: 'Wiederholte Nachricht' },
+  SPAM: { key: 'spam', label: 'Nachrichten-Spam' },
 }
 
 export type AutoModHit = { rule: AutoModRule; detail: string; timeoutMinutes: number }

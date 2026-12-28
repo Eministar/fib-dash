@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import type { MemberRemoveEvent, MemberRoleEvent } from '../discord/client'
 import type { CachedMember, GuildState } from '../discord/cache'
@@ -9,7 +8,7 @@ import type { Interaction } from '../discord/interaction'
 import type { ApiComponent, ApiRole, MessagePayload } from '../discord/types'
 import { ChannelType } from '../discord/types'
 import { BotModule, canManage, UserError } from '../module'
-import { container, error, success, systemContainer, title } from '../ui'
+import { container, error, heading, success, systemContainer, title } from '../ui'
 import { channelMention, isBlankId, joinIds, splitIds } from '../util/text'
 import { normalizeText } from './faq'
 
@@ -71,17 +70,17 @@ function appendLine(state: { text: string }, line: string) {
   return true
 }
 
-function summary(config: BotConfig, guild: GuildState, settings: MemberListSettings, loadedMembers: CachedMember[]) {
+function summary(guild: GuildState, settings: MemberListSettings, loadedMembers: CachedMember[]) {
   const roleList = roles(guild, settings)
   const visibleMembers = roleList.reduce((sum, role) => sum + membersWithRole(loadedMembers, role).length, 0)
-  return `${config.emojis.markdown('shield')} \`Rollen:\` \`${roleList.length}\`\n`
-    + `${config.emojis.markdown('user')} \`Einträge:\` \`${visibleMembers}\`\n`
-    + `${config.emojis.markdown('folder')} \`Server:\` \`${guild.name}\`\n`
+  return `\`Rollen:\` \`${roleList.length}\`\n`
+    + `\`Einträge:\` \`${visibleMembers}\`\n`
+    + `\`Server:\` \`${guild.name}\`\n`
 }
 
-function roleSections(config: BotConfig, guild: GuildState, settings: MemberListSettings, loadedMembers: CachedMember[]) {
+function roleSections(guild: GuildState, settings: MemberListSettings, loadedMembers: CachedMember[]) {
   const roleList = roles(guild, settings)
-  if (roleList.length === 0) return config.emojis.markdown('warning') + ' **Noch keine Rollen ausgewählt.**'
+  if (roleList.length === 0) return '**Noch keine Rollen ausgewählt.**'
   const state = { text: '' }
   for (const role of roleList) {
     const members = membersWithRole(loadedMembers, role)
@@ -97,37 +96,37 @@ function roleSections(config: BotConfig, guild: GuildState, settings: MemberList
       continue
     }
     for (const member of members.slice(0, MEMBERS_PER_ROLE)) {
-      if (!appendLine(state, config.emojis.markdown('user') + ` <@${member.user.id}>`)) {
-        return state.text + '\n' + config.emojis.markdown('up') + ' `Weitere Einträge ausgeblendet`'
+      if (!appendLine(state, `<@${member.user.id}>`)) {
+        return state.text + '\n' + '`Weitere Einträge ausgeblendet`'
       }
     }
     if (members.length > MEMBERS_PER_ROLE) {
-      if (!appendLine(state, config.emojis.markdown('up') + ' `' + (members.length - MEMBERS_PER_ROLE) + ' weitere Mitglieder`')) break
+      if (!appendLine(state, '`' + (members.length - MEMBERS_PER_ROLE) + ' weitere Mitglieder`')) break
     }
   }
   return state.text
 }
 
-export function memberListContainer(config: BotConfig, guild: GuildState, settings: MemberListSettings, loadedMembers: CachedMember[]): ApiComponent {
-  return container([
-    textDisplay(`## ${config.emojis.markdown('fib')} ${settings.title}\n`
-      + `${config.emojis.markdown('user')} **Offizielle Rollenübersicht**\n`
+export function memberListContainer(guild: GuildState, settings: MemberListSettings, loadedMembers: CachedMember[]): ApiComponent {
+  return container('fib_mitglieder_01', [
+    textDisplay(`${heading('fib_mitglieder_01', settings.title)}\n`
+      + `**Offizielle Rollenübersicht**\n`
       + '\n'
-      + `${summary(config, guild, settings, loadedMembers)}\n`),
+      + `${summary(guild, settings, loadedMembers)}\n`),
     divider(Spacing.LARGE),
-    textDisplay(roleSections(config, guild, settings, loadedMembers)),
-  ], 'MEMBERLIST')
+    textDisplay(roleSections(guild, settings, loadedMembers)),
+  ])
 }
 
-function rolePicker(config: BotConfig, settings: MemberListSettings): ApiComponent {
-  return container([
-    textDisplay(`### ${config.emojis.markdown('settings')} Rollen auswählen\n`
+function rolePicker(settings: MemberListSettings): ApiComponent {
+  return container('fib_mitglieder_02', [
+    textDisplay(`${heading('fib_mitglieder_02', 'Rollen auswählen')}\n`
       + `**Liste:** \`${settings.title}\`\n`
       + '\n'
       + 'Wähle alle Rollen aus, die in dieser Memberliste angezeigt werden sollen. Die Auswahl ersetzt die aktuelle Rollenliste.\n'),
     divider(),
     actionRow(entitySelect(EntitySelectTarget.ROLE, ROLE_SELECT_PREFIX + settings.listKey, { placeholder: 'Rollen für diese Memberliste auswählen', min: 0, max: 25 })),
-  ], 'MEMBERLIST')
+  ])
 }
 
 // ---------------------------------------------------------------- Modul
@@ -149,7 +148,6 @@ export class MemberListModule extends BotModule {
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== COMMAND) return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     try {
       switch (interaction.subcommandName) {
         case 'create': await this.create(interaction); break
@@ -160,7 +158,7 @@ export class MemberListModule extends BotModule {
       }
     } catch (exception) {
       this.log.error('Memberlist-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
@@ -168,18 +166,18 @@ export class MemberListModule extends BotModule {
     if (!interaction.customId.startsWith(ROLE_SELECT_PREFIX)) return
     const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(config, 'Diese Auswahl funktioniert nur auf einem Server.'))
+      await this.reply(interaction, error('Diese Auswahl funktioniert nur auf einem Server.'))
       return
     }
     if (!canManage(this.client, interaction.member, config)) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Dir fehlt die Berechtigung für dieses Bot-System.'))
+      await this.reply(interaction, error('Dir fehlt die Berechtigung für dieses Bot-System.'))
       return
     }
     const key = interaction.customId.substring(ROLE_SELECT_PREFIX.length)
     try {
       const settings = await findMemberList(interaction.guildId!, key)
       if (!settings) {
-        await this.reply(interaction, error(config, 'Diese Memberliste wurde nicht gefunden.'))
+        await this.reply(interaction, error('Diese Memberliste wurde nicht gefunden.'))
         return
       }
       const updated = { ...settings, roleIds: [...new Set(interaction.values)] }
@@ -188,13 +186,13 @@ export class MemberListModule extends BotModule {
       const hook = interaction.getHook()
       try {
         await this.refreshSavedMessage(updated)
-        await hook.sendMessage({ componentsV2: true, components: [success(config, config.emojis.markdown('success') + ' • Rollen wurden gespeichert und die Memberliste wurde aktualisiert.')] }, true)
+        await hook.sendMessage({ componentsV2: true, components: [success('Rollen wurden gespeichert und die Memberliste wurde aktualisiert.')] }, true)
       } catch {
-        await hook.sendMessage({ componentsV2: true, components: [error(config, 'Rollen wurden gespeichert, aber die Memberliste konnte nicht aktualisiert werden.')] }, true)
+        await hook.sendMessage({ componentsV2: true, components: [error('Rollen wurden gespeichert, aber die Memberliste konnte nicht aktualisiert werden.')] }, true)
       }
     } catch (exception) {
       this.log.error('Memberlist-Rollen konnten nicht gespeichert werden.', exception)
-      await this.reply(interaction, error(config, 'Die Datenbank konnte die Rollen nicht speichern.'))
+      await this.reply(interaction, error('Die Datenbank konnte die Rollen nicht speichern.'))
     }
   }
 
@@ -224,11 +222,10 @@ export class MemberListModule extends BotModule {
 
   private async create(interaction: Interaction) {
     const guild = interaction.guild!
-    const config = this.config()
     const listTitle = this.requiredString(interaction, 'name')
     const key = listKey(listTitle)
     if (await findMemberList(guild.id, key)) {
-      await this.reply(interaction, error(config, 'Es gibt bereits eine Memberliste mit diesem Namen. Nutze einen anderen Namen oder `/memberlist configure`.'))
+      await this.reply(interaction, error('Es gibt bereits eine Memberliste mit diesem Namen. Nutze einen anderen Namen oder `/memberlist configure`.'))
       return
     }
     const channel = this.messageChannel(guild.id, interaction.getOption('channel')?.getAsChannel().id)
@@ -239,38 +236,35 @@ export class MemberListModule extends BotModule {
     const hook = interaction.getHook()
     let messageId: string
     try {
-      messageId = (await this.client.sendMessage(channel.id, this.listMessage(config, guild, settings))).id
+      messageId = (await this.client.sendMessage(channel.id, this.listMessage(guild, settings))).id
     } catch (err) {
       this.log.error('Memberliste konnte nicht gesendet werden.', err)
-      await hook.sendMessage({ componentsV2: true, components: [error(config, 'Die Memberliste konnte nicht gesendet werden.')] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [error('Die Memberliste konnte nicht gesendet werden.')] }, true)
       return
     }
     try {
       await saveMemberList({ ...settings, channelId: channel.id, messageId })
-      await hook.sendMessage({ componentsV2: true, components: [success(config,
-        `${config.emojis.markdown('user')} • Memberliste wurde in ${channelMentionOf(channel)} erstellt.\n`
-        + `${config.emojis.markdown('settings')} • Rollen danach mit \`/memberlist configure\` auswählen.\n`)] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [success(`Memberliste wurde in ${channelMentionOf(channel)} erstellt.\n`
+        + `Rollen danach mit \`/memberlist configure\` auswählen.\n`)] }, true)
     } catch (exception) {
       this.log.error('Memberliste konnte nicht gespeichert werden.', exception)
-      await hook.sendMessage({ componentsV2: true, components: [error(config, 'Die Memberliste wurde gesendet, konnte aber nicht gespeichert werden.')] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [error('Die Memberliste wurde gesendet, konnte aber nicht gespeichert werden.')] }, true)
     }
   }
 
   private async configure(interaction: Interaction) {
-    const config = this.config()
     const settings = await this.resolveMemberList(interaction.guildId!, this.requiredString(interaction, 'name'))
     if (!settings) {
-      await this.reply(interaction, error(config, 'Memberliste wurde nicht gefunden.'))
+      await this.reply(interaction, error('Memberliste wurde nicht gefunden.'))
       return
     }
-    await this.reply(interaction, rolePicker(config, settings))
+    await this.reply(interaction, rolePicker(settings))
   }
 
   private async rename(interaction: Interaction) {
-    const config = this.config()
     const settings = await this.resolveMemberList(interaction.guildId!, this.requiredString(interaction, 'name'))
     if (!settings) {
-      await this.reply(interaction, error(config, 'Memberliste wurde nicht gefunden.'))
+      await this.reply(interaction, error('Memberliste wurde nicht gefunden.'))
       return
     }
     const updated = { ...settings, title: this.requiredString(interaction, 'new-name') }
@@ -279,44 +273,42 @@ export class MemberListModule extends BotModule {
     const hook = interaction.getHook()
     try {
       await this.refreshSavedMessage(updated)
-      await hook.sendMessage({ componentsV2: true, components: [success(config, config.emojis.markdown('settings') + ' • Memberliste wurde umbenannt und aktualisiert.')] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [success('Memberliste wurde umbenannt und aktualisiert.')] }, true)
     } catch {
-      await hook.sendMessage({ componentsV2: true, components: [error(config, 'Die Memberliste wurde umbenannt, konnte aber nicht aktualisiert werden.')] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [error('Die Memberliste wurde umbenannt, konnte aber nicht aktualisiert werden.')] }, true)
     }
   }
 
   private async refresh(interaction: Interaction) {
-    const config = this.config()
     const settings = await this.resolveMemberList(interaction.guildId!, this.requiredString(interaction, 'name'))
     if (!settings) {
-      await this.reply(interaction, error(config, 'Memberliste wurde nicht gefunden.'))
+      await this.reply(interaction, error('Memberliste wurde nicht gefunden.'))
       return
     }
     await interaction.deferReply(true)
     const hook = interaction.getHook()
     try {
       await this.refreshSavedMessage(settings)
-      await hook.sendMessage({ componentsV2: true, components: [success(config, config.emojis.markdown('success') + ' • Memberliste wurde aktualisiert.')] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [success('Memberliste wurde aktualisiert.')] }, true)
     } catch {
-      await hook.sendMessage({ componentsV2: true, components: [error(config, 'Die Memberliste konnte nicht aktualisiert werden.')] }, true)
+      await hook.sendMessage({ componentsV2: true, components: [error('Die Memberliste konnte nicht aktualisiert werden.')] }, true)
     }
   }
 
   private async status(interaction: Interaction) {
-    const config = this.config()
     const lists = await listMemberLists(interaction.guildId!)
     if (lists.length === 0) {
-      await this.reply(interaction, systemContainer(config, title(config, 'user', 'Memberlisten', 'Status'), config.emojis.markdown('warning') + ' `Keine Memberliste erstellt.`', 'MEMBERLIST'))
+      await this.reply(interaction, systemContainer('fib_mitglieder_01', title('Memberlisten', 'Status'), '`Keine Memberliste erstellt.`'))
       return
     }
-    const body = lists.map((settings) => config.emojis.markdown('user') + ' `' + settings.title + '` - ' + channelMention(settings.channelId) + ' - Rollen: `' + settings.roleIds.length + '`').join('\n')
-    await this.reply(interaction, systemContainer(config, title(config, 'user', 'Memberlisten', 'Status'), body, 'MEMBERLIST'))
+    const body = lists.map((settings) => '`' + settings.title + '` - ' + channelMention(settings.channelId) + ' - Rollen: `' + settings.roleIds.length + '`').join('\n')
+    await this.reply(interaction, systemContainer('fib_mitglieder_01', title('Memberlisten', 'Status'), body))
   }
 
-  private listMessage(config: BotConfig, guild: GuildState, settings: MemberListSettings): MessagePayload {
+  private listMessage(guild: GuildState, settings: MemberListSettings): MessagePayload {
     const configured = new Set(roles(guild, settings).map((role) => role.id))
     const members = configured.size ? [...guild.members.values()].filter((member) => member.roles.some((roleId) => configured.has(roleId))) : []
-    return { components: [memberListContainer(config, guild, settings, members)], componentsV2: true }
+    return { components: [memberListContainer(guild, settings, members)], componentsV2: true }
   }
 
   /** Aktualisiert die gespeicherte Nachricht; wirft bei Fehlern (für die Antworten der Commands). */
@@ -328,7 +320,7 @@ export class MemberListModule extends BotModule {
     const channel = this.messageChannel(settings.guildId, settings.channelId)
     if (!guild || !channel) throw new Error('Memberlisten-Channel wurde nicht gefunden.')
     try {
-      await this.client.editMessage(channel.id, settings.messageId, this.listMessage(this.config(), guild, settings))
+      await this.client.editMessage(channel.id, settings.messageId, this.listMessage(guild, settings))
     } catch (err) {
       this.log.warn('Memberliste konnte nicht aktualisiert werden.', err)
       throw err

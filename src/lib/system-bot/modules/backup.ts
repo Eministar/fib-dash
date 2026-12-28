@@ -194,13 +194,12 @@ export class BackupModule extends BotModule {
     try {
       const file = await this.createBackup(interaction.guild!, config, 'manual')
       const model = await this.readBackup(file)
-      await this.sendHook(interaction, success(config,
-        `${config.emojis.markdown('verified')} • Backup wurde erstellt.\n`
-        + `${config.emojis.markdown('settings')} \`Datei:\` \`${path.basename(file)}\`\n`
-        + `${config.emojis.markdown('shield')} \`Rollen:\` \`${rolesOf(model).length}\`  ${config.emojis.markdown('folder')} \`Channels:\` \`${channelsOf(model).length}\`  ${config.emojis.markdown('user')} \`Mitglieder:\` \`${membersOf(model).length}\`\n`))
+      await this.sendHook(interaction, success(`Backup wurde erstellt.\n`
+        + `\`Datei:\` \`${path.basename(file)}\`\n`
+        + `\`Rollen:\` \`${rolesOf(model).length}\`  \`Channels:\` \`${channelsOf(model).length}\`  \`Mitglieder:\` \`${membersOf(model).length}\`\n`))
     } catch (exception) {
       this.log.error('Backup konnte nicht erstellt werden.', exception)
-      await this.sendHook(interaction, error(config, 'Backup konnte nicht erstellt werden. Prüfe Bot-Rechte und Logs.'))
+      await this.sendHook(interaction, error('Backup konnte nicht erstellt werden. Prüfe Bot-Rechte und Logs.'))
     }
   }
 
@@ -209,26 +208,25 @@ export class BackupModule extends BotModule {
     try {
       const backups = await this.backupFiles(config, interaction.guildId!)
       if (backups.length === 0) {
-        await this.reply(interaction, systemContainer(config, title(config, 'settings', 'Backups', 'Liste'), config.emojis.markdown('warning') + ' `Keine Backups gefunden.`'))
+        await this.reply(interaction, systemContainer('fib_backup_01', title('Backups', 'Liste'), '`Keine Backups gefunden.`'))
         return
       }
-      const body = backups.slice(0, 15).map((file) => config.emojis.markdown('settings') + ' `' + path.basename(file) + '`').join('\n')
-      await this.reply(interaction, systemContainer(config, title(config, 'settings', 'Backups', 'Liste'), body))
+      const body = backups.slice(0, 15).map((file) => '`' + path.basename(file) + '`').join('\n')
+      await this.reply(interaction, systemContainer('fib_backup_01', title('Backups', 'Liste'), body))
     } catch (exception) {
       this.log.error('Backups konnten nicht gelesen werden.', exception)
-      await this.reply(interaction, error(config, 'Backups konnten nicht gelesen werden.'))
+      await this.reply(interaction, error('Backups konnten nicht gelesen werden.'))
     }
   }
 
   private async status(interaction: Interaction) {
     const config = this.config()
-    await this.reply(interaction, systemContainer(config, title(config, 'settings', 'Backups', 'Status'),
-      `${config.emojis.markdown('settings')} \`Auto-Backups:\` \`${config.backup.enabled ? 'aktiv' : 'deaktiviert'}\`\n`
-      + `${config.emojis.markdown('settings')} \`Intervall:\` \`${config.backup.intervalMinutes} Minuten\`\n`
-      + `${config.emojis.markdown('settings')} \`Aufbewahrung:\` \`${config.backup.keepCount} Backups\`\n`
-      + `${config.emojis.markdown('settings')} \`Ordner:\` \`${path.resolve(/*turbopackIgnore: true*/ process.cwd(), config.backup.directory)}\`\n`
-      + `${config.emojis.markdown('document')} \`Erfasst:\` \`Rollen, Mitglieder-Rollen, Channel-Struktur, Rechte, Server-Einstellungen\`\n`
-      + `${config.emojis.markdown('shield')} \`Restore:\` \`nur Server-Owner, bereichsweise wählbar\`\n`))
+    await this.reply(interaction, systemContainer('fib_backup_02', title('Backups', 'Status'), `\`Auto-Backups:\` \`${config.backup.enabled ? 'aktiv' : 'deaktiviert'}\`\n`
+      + `\`Intervall:\` \`${config.backup.intervalMinutes} Minuten\`\n`
+      + `\`Aufbewahrung:\` \`${config.backup.keepCount} Backups\`\n`
+      + `\`Ordner:\` \`${path.resolve(/*turbopackIgnore: true*/ process.cwd(), config.backup.directory)}\`\n`
+      + `\`Erfasst:\` \`Rollen, Mitglieder-Rollen, Channel-Struktur, Rechte, Server-Einstellungen\`\n`
+      + `\`Restore:\` \`nur Server-Owner, bereichsweise wählbar\`\n`))
   }
 
   private async diff(interaction: Interaction) {
@@ -238,18 +236,18 @@ export class BackupModule extends BotModule {
     try {
       const file = await this.resolveBackup(config, interaction.guildId!, name)
       if (!file) {
-        await this.sendHook(interaction, error(config, 'Backup wurde nicht gefunden. Nutze `/backup list`.'))
+        await this.sendHook(interaction, error('Backup wurde nicht gefunden. Nutze `/backup list`.'))
         return
       }
       const model = await this.readBackup(file)
       if (!model || model.guildId !== interaction.guildId) {
-        await this.sendHook(interaction, error(config, 'Backup passt nicht zu diesem Server.'))
+        await this.sendHook(interaction, error('Backup passt nicht zu diesem Server.'))
         return
       }
-      await this.sendHook(interaction, systemContainer(config, title(config, 'settings', 'Backup-Vergleich', path.basename(file)), this.renderDiff(config, interaction.guild!, model, file)))
+      await this.sendHook(interaction, systemContainer('fib_backup_03', title('Backup-Vergleich', path.basename(file)), this.renderDiff(interaction.guild!, model, file)))
     } catch (exception) {
       this.log.error('Backup-Vergleich fehlgeschlagen.', exception)
-      await this.sendHook(interaction, error(config, 'Vergleich fehlgeschlagen. Prüfe die Logs.'))
+      await this.sendHook(interaction, error('Vergleich fehlgeschlagen. Prüfe die Logs.'))
     }
   }
 
@@ -257,20 +255,20 @@ export class BackupModule extends BotModule {
     const config = this.config()
     const member = interaction.member
     if (!member || !this.client.isOwner(member)) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Nur der Server-Owner darf Backups löschen.'))
+      await this.reply(interaction, error('Nur der Server-Owner darf Backups löschen.'))
       return
     }
     try {
       const file = await this.resolveBackup(config, interaction.guildId!, interaction.getOption('name')?.getAsString().trim() ?? '')
       if (!file) {
-        await this.reply(interaction, error(config, 'Backup wurde nicht gefunden. Nutze `/backup list`.'))
+        await this.reply(interaction, error('Backup wurde nicht gefunden. Nutze `/backup list`.'))
         return
       }
       await fs.rm(file, { force: true })
-      await this.reply(interaction, success(config, `${config.emojis.markdown('verified')} • Backup \`${path.basename(file)}\` wurde gelöscht.`))
+      await this.reply(interaction, success(`Backup \`${path.basename(file)}\` wurde gelöscht.`))
     } catch (exception) {
       this.log.error('Backup konnte nicht gelöscht werden.', exception)
-      await this.reply(interaction, error(config, 'Backup konnte nicht gelöscht werden.'))
+      await this.reply(interaction, error('Backup konnte nicht gelöscht werden.'))
     }
   }
 
@@ -278,7 +276,7 @@ export class BackupModule extends BotModule {
     const config = this.config()
     const member = interaction.member
     if (!member || !this.client.isOwner(member)) {
-      await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Nur der Server-Owner darf Backups laden.'))
+      await this.reply(interaction, error('Nur der Server-Owner darf Backups laden.'))
       return
     }
     const name = interaction.getOption('name')?.getAsString().trim() ?? ''
@@ -287,21 +285,20 @@ export class BackupModule extends BotModule {
     try {
       const file = await this.resolveBackup(config, interaction.guildId!, name)
       if (!file) {
-        await this.sendHook(interaction, error(config, 'Backup wurde nicht gefunden. Nutze `/backup list`.'))
+        await this.sendHook(interaction, error('Backup wurde nicht gefunden. Nutze `/backup list`.'))
         return
       }
       const result = await this.restoreBackup(interaction.guild!, file, scope)
-      await this.sendHook(interaction, success(config,
-        `${config.emojis.markdown('verified')} • Backup wurde geladen (\`${scope}\`).\n`
-        + `${config.emojis.markdown('shield')} \`Rollen aktualisiert:\` \`${result.updatedRoles}\`\n`
-        + `${config.emojis.markdown('shield')} \`Rollen erstellt:\` \`${result.createdRoles}\`\n`
-        + `${config.emojis.markdown('user')} \`Mitglieder-Rollen geändert:\` \`${result.changedMembers}\`\n`
-        + `${config.emojis.markdown('settings')} \`Channel-Rechte gesetzt:\` \`${result.permissionOverrides}\`\n`
-        + `${config.emojis.markdown('folder')} \`Channel-Einstellungen:\` \`${result.channelSettings}\`\n`
-        + `${config.emojis.markdown('warning')} \`Übersprungen:\` \`${result.skipped}\`\n`))
+      await this.sendHook(interaction, success(`Backup wurde geladen (\`${scope}\`).\n`
+        + `\`Rollen aktualisiert:\` \`${result.updatedRoles}\`\n`
+        + `\`Rollen erstellt:\` \`${result.createdRoles}\`\n`
+        + `\`Mitglieder-Rollen geändert:\` \`${result.changedMembers}\`\n`
+        + `\`Channel-Rechte gesetzt:\` \`${result.permissionOverrides}\`\n`
+        + `\`Channel-Einstellungen:\` \`${result.channelSettings}\`\n`
+        + `\`Übersprungen:\` \`${result.skipped}\`\n`))
     } catch (exception) {
       this.log.error('Backup konnte nicht geladen werden.', exception)
-      await this.sendHook(interaction, error(config, 'Backup konnte nicht geladen werden. Prüfe Bot-Rechte, Rollenhierarchie und Logs.'))
+      await this.sendHook(interaction, error('Backup konnte nicht geladen werden. Prüfe Bot-Rechte, Rollenhierarchie und Logs.'))
     }
   }
 
@@ -480,7 +477,7 @@ export class BackupModule extends BotModule {
 
   // ---------------------------------------------------------------- Vergleich
 
-  private renderDiff(config: BotConfig, guild: GuildState, backup: BackupModel, file: string) {
+  private renderDiff(guild: GuildState, backup: BackupModel, file: string) {
     const backupRoleIds = new Set(rolesOf(backup).map((role) => role.id))
     const currentRoles = jdaRoles(guild).map(({ role }) => role)
     const rolesRemoved = rolesOf(backup).filter((role) => !role.managed && !role.publicRole && !guild.roles.has(role.id)).map((role) => role.name)
@@ -501,21 +498,21 @@ export class BackupModule extends BotModule {
 
     const memberChanges = this.countMemberChanges(guild, backup)
     if (!rolesChanged.length && !rolesRemoved.length && !rolesAdded.length && !channelsRenamed.length && !channelsRemoved.length && !channelsAdded.length && memberChanges === 0) {
-      return config.emojis.markdown('verified') + ' • Keine Unterschiede – der Server entspricht dem Backup `' + path.basename(file) + '`.'
+      return 'Keine Unterschiede – der Server entspricht dem Backup `' + path.basename(file) + '`.'
     }
 
     const section = (labelText: string, items: string[]) => {
       if (!items.length) return ''
       const shown = items.slice(0, DIFF_EXAMPLES).map((item) => '`' + item + '`').join(', ')
       const suffix = items.length > DIFF_EXAMPLES ? ' … (+' + (items.length - DIFF_EXAMPLES) + ')' : ''
-      return config.emojis.markdown('up') + ' **' + items.length + ' ' + labelText + ':** ' + shown + suffix + '\n'
+      return '**' + items.length + ' ' + labelText + ':** ' + shown + suffix + '\n'
     }
-    let body = `${config.emojis.markdown('settings')} \`Erstellt:\` \`${backup.createdAt ?? 'unbekannt'}\`\n`
-      + `${config.emojis.markdown('document')} \`Version:\` \`${backup.version}\`\n\n`
-    body += `### ${config.emojis.markdown('shield')} Rollen\n` + section('geändert', rolesChanged) + section('im Backup, jetzt gelöscht', rolesRemoved) + section('neu seit Backup', rolesAdded)
-    body += `\n### ${config.emojis.markdown('folder')} Channels\n` + section('umbenannt', channelsRenamed) + section('im Backup, jetzt gelöscht', channelsRemoved) + section('neu seit Backup', channelsAdded)
-    body += `\n### ${config.emojis.markdown('user')} Mitglieder\n`
-      + config.emojis.markdown(memberChanges === 0 ? 'verified' : 'warning') + ' `' + memberChanges + ' Mitglieder` haben abweichende Rollen.\n'
+    let body = `\`Erstellt:\` \`${backup.createdAt ?? 'unbekannt'}\`\n`
+      + `\`Version:\` \`${backup.version}\`\n\n`
+    body += `### Rollen\n` + section('geändert', rolesChanged) + section('im Backup, jetzt gelöscht', rolesRemoved) + section('neu seit Backup', rolesAdded)
+    body += `\n### Channels\n` + section('umbenannt', channelsRenamed) + section('im Backup, jetzt gelöscht', channelsRemoved) + section('neu seit Backup', channelsAdded)
+    body += `\n### Mitglieder\n`
+      + '`' + memberChanges + ' Mitglieder` haben abweichende Rollen.\n'
     return body
   }
 

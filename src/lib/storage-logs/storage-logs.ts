@@ -8,6 +8,8 @@
  *          „Niklas Dior hat 2x kokain1 aus Lager ausgelagert.“
  */
 
+import { designBanner, designEmoji } from '../discord/discord-design'
+
 export type StorageDirection = 'IN' | 'OUT'
 
 export type ParsedStorageEntry = {
@@ -324,7 +326,7 @@ export function storageAlertMessage(input: AlertMessageInput) {
   const reasons = input.reasons.map((reason) => (reason === 'weapons' ? `**${input.weaponCount} Waffen**` : `**${input.itemCount} Gegenstände**`)).join(' und ')
   const lines = input.entries.slice(0, 15).map((entry) => {
     const url = link(`/leadership/storage/${entry.slug}`)
-    const name = `${entry.quantity}× ${itemLabel(entry.item)}${entry.isWeapon ? ' 🔫' : ''}`
+    const name = `${entry.quantity}× ${itemLabel(entry.item)}${entry.isWeapon ? ' (Waffe)' : ''}`
     return `• <t:${Math.floor(entry.occurredAt.getTime() / 1000)}:t> ${url ? `[${name}](${url})` : name} · \`${entry.slug}\``
   })
   if (input.entries.length > 15) lines.push(`• … und ${input.entries.length - 15} weitere`)
@@ -338,7 +340,8 @@ export function storageAlertMessage(input: AlertMessageInput) {
       type: 17,
       accent_color: 0xff453a,
       components: [
-        { type: 10, content: `<@${input.userId}>\n## ⚠️ Auffällige Lagerentnahme\n**${who}** hat in ${input.windowMinutes} Minuten ${reasons} entnommen.` },
+        designBanner('fib_lager_01'),
+        { type: 10, content: `<@${input.userId}>\n# ${designEmoji('fib_lager_01')} Auffällige Lagerentnahme\n**${who}** hat in ${input.windowMinutes} Minuten ${reasons} entnommen.` },
         { type: 14, divider: true, spacing: 1 },
         { type: 10, content: lines.join('\n') },
         { type: 10, content: `-# Warnung \`${input.alertSlug}\`` },

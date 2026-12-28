@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { hasPermission } from '../permissions'
 import { displayBadgeNumber } from '../agents/badge-number'
-import { componentMessage, iconLine, markdownHeader, markdownMeta, markdownQuote, markdownSubheading, markdownTextDisplays } from '../discord/discord-components'
+import { componentMessage, markdownHeader, markdownMeta, markdownQuote, markdownSubheading, markdownTextDisplays } from '../discord/discord-components'
 
 export function canManageLeadershipGroups(user: { permissions?: string[] | null } | null) {
   return hasPermission(user, 'leadership-groups:manage')
@@ -89,13 +89,13 @@ export function privateChannelOverwrites(guildId: string, botId: string, memberI
 }
 
 export const EVENT_KINDS = {
-  created: { icon: '🗂️', title: 'Ermittlungsgruppe erstellt' },
-  renamed: { icon: '✏️', title: 'Gruppe umbenannt' },
-  added: { icon: '➕', title: 'Mitglied hinzugefügt' },
-  removed: { icon: '➖', title: 'Mitglied entfernt' },
-  families: { icon: '👪', title: 'Familien & Leitungen aktualisiert' },
-  deleted: { icon: '🗑️', title: 'Gruppe aufgelöst' },
-  info: { icon: 'ℹ️', title: 'Ermittlungsgruppe' },
+  created: 'Ermittlungsgruppe erstellt',
+  renamed: 'Gruppe umbenannt',
+  added: 'Mitglied hinzugefügt',
+  removed: 'Mitglied entfernt',
+  families: 'Familien & Leitungen aktualisiert',
+  deleted: 'Gruppe aufgelöst',
+  info: 'Ermittlungsgruppe',
 } as const
 
 export type LeadershipEventKind = keyof typeof EVENT_KINDS
@@ -110,9 +110,9 @@ function mention(discordId: string | null | undefined) {
 }
 
 export function groupEventMessage(event: { kind: string; text: string; createdAt: Date }, groupName: string) {
-  const kind = EVENT_KINDS[event.kind as LeadershipEventKind] ?? EVENT_KINDS.info
-  return componentMessage(markdownTextDisplays([
-    markdownHeader(kind.icon, kind.title, groupName),
+  const title = EVENT_KINDS[event.kind as LeadershipEventKind] ?? EVENT_KINDS.info
+  return componentMessage('fib_gruppen_02', markdownTextDisplays([
+    markdownHeader('fib_gruppen_02', title, groupName),
     markdownQuote(event.text),
     markdownMeta([discordTimestamp(event.createdAt)]),
   ]))
@@ -127,16 +127,16 @@ export function groupOverviewMessage(group: { name: string; families: Leadership
     return member ? mention(member.discordId) ?? member.displayName : 'Nicht mehr in der Gruppe'
   }
   const families = group.families.length
-    ? group.families.map(family => iconLine('👪', `**${family.name}** · ${family.leadIds.map(label).join(' & ') || 'Keine Leitung'}`)).join('\n')
+    ? group.families.map(family => `**${family.name}** · ${family.leadIds.map(label).join(' & ') || 'Keine Leitung'}`).join('\n')
     : '-# Noch keine Familien zugewiesen.'
   const members = group.members.length
-    ? group.members.map(member => iconLine('👤', mention(member.discordId) ?? member.displayName)).join('\n')
+    ? group.members.map(member => mention(member.discordId) ?? member.displayName).join('\n')
     : '-# Noch keine Mitglieder.'
-  return componentMessage(markdownTextDisplays([
-    markdownHeader('🗂️', 'Ermittlungsgruppe', group.name),
-    markdownSubheading('👥', 'Familien & Leitungen'),
+  return componentMessage('fib_gruppen_01', markdownTextDisplays([
+    markdownHeader('fib_gruppen_01', 'Ermittlungsgruppe', group.name),
+    markdownSubheading('Familien & Leitungen'),
     families,
-    markdownSubheading('🧑‍🤝‍🧑', 'Mitglieder'),
+    markdownSubheading('Mitglieder'),
     members,
     markdownMeta([
       `${group.families.length} Familien`,

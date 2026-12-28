@@ -11,21 +11,15 @@ import {
 } from '@/lib/agency-access'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import type { Interaction } from '../discord/interaction'
-import { actionRow, Buttons, container, divider, entitySelect, EntitySelectTarget, label, modal, selectOption, stringSelect, textInput, textDisplay } from '../discord/components'
+import { actionRow, Buttons, divider, entitySelect, EntitySelectTarget, label, modal, selectOption, stringSelect, textInput, textDisplay } from '../discord/components'
 import { Permission } from '../discord/permissions'
 import type { ApiComponent } from '../discord/types'
 import { BotModule, UserError } from '../module'
-import { container as brandedContainer, error, heading, success, systemContainer, title } from '../ui'
+import { container, error, heading, success, systemContainer } from '../ui'
 
 const COMMAND = 'zugang'
 const PREFIX = 'agency-access:'
 const AUTHORITIES = Object.keys(AGENCY_ACCESS_AUTHORITIES) as AgencyAccessAuthority[]
-const AUTHORITY_EMOJIS: Record<AgencyAccessAuthority, string> = {
-  NWPD: '🚓',
-  NWMD: '⛑️',
-  PARL: '🏛️',
-  ANALYST: '🔎',
-}
 const DATA_UPDATE_NOTICE = 'Wenn sich dein Name, Rang, deine Dienstnummer oder Behörde ändert, aktualisierst du deine Daten über „Zugang verwalten“ selbst.'
 
 type AccessProfile = {
@@ -88,7 +82,6 @@ export class AgencyAccessModule extends BotModule {
     } catch (exception) {
       if (!(exception instanceof UserError)) this.log.error('Behördenzugangsaktion fehlgeschlagen.', exception)
       await this.reply(interaction, error(
-        this.config(),
         exception instanceof UserError ? exception.message : 'Die Aktion konnte nicht abgeschlossen werden. Bitte erneut versuchen.',
       ))
     }
@@ -141,18 +134,18 @@ export class AgencyAccessModule extends BotModule {
   }
 
   private panelContainer(): ApiComponent {
-    return brandedContainer([
-      textDisplay(`# ${title(this.config(), 'document', 'Behördenzugang')}`),
+    return container('fib_zugang_01', [
+      textDisplay(heading('fib_zugang_01', 'Behördenzugang')),
       divider(),
       textDisplay('Beantrage hier den Zugang für deine Behörde. Bestehende Zugangsdaten kannst du später aktualisieren.'),
-      textDisplay(`## Verfügbare Behörden\n${AUTHORITIES.map((code) => `- \`${AUTHORITY_EMOJIS[code]}\` **${code}** — ${AGENCY_ACCESS_AUTHORITIES[code].label}`).join('\n')}`),
+      textDisplay(`## Verfügbare Behörden\n${AUTHORITIES.map((code) => `- **${code}** — ${AGENCY_ACCESS_AUTHORITIES[code].label}`).join('\n')}`),
       divider(),
       textDisplay(`## Datenpflege\n${DATA_UPDATE_NOTICE}`),
       actionRow(
         Buttons.primary(PREFIX + 'apply', 'Zugang beantragen'),
         Buttons.secondary(PREFIX + 'manage', 'Zugang verwalten'),
       ),
-    ], 'STICKY')
+    ])
   }
 
   private async startSelfEdit(interaction: Interaction) {
@@ -229,14 +222,14 @@ export class AgencyAccessModule extends BotModule {
             data: { enabled: false, updatedAt: new Date() },
           })
         }
-        await this.reply(interaction, success(this.config(), 'Das Zugangspanel wurde eingerichtet. Der Prüf-Channel sollte ausschließlich für Administratoren sichtbar sein.'))
+        await this.reply(interaction, success('Das Zugangspanel wurde eingerichtet. Der Prüf-Channel sollte ausschließlich für Administratoren sichtbar sein.'))
         return
       }
 
       const settings = await this.settings(guildId)
       if (command === 'status') {
         await this.reply(interaction, systemContainer(
-          this.config(),
+          'fib_zugang_03',
           'Behördenzugang',
           `**Status:** ${settings.enabled ? 'aktiv' : 'deaktiviert'}\n**Panel:** ${settings.panelChannelId ? `<#${settings.panelChannelId}>` : 'nicht eingerichtet'}\n**Prüf-Channel:** ${settings.reviewChannelId ? `<#${settings.reviewChannelId}>` : 'nicht eingerichtet'}`,
         ))
@@ -244,7 +237,7 @@ export class AgencyAccessModule extends BotModule {
       }
       if (command === 'panel') {
         await this.syncPanel(settings)
-        await this.reply(interaction, success(this.config(), 'Das Zugangspanel wurde aktualisiert.'))
+        await this.reply(interaction, success('Das Zugangspanel wurde aktualisiert.'))
         return
       }
       throw new UserError('Unbekannter `/zugang`-Unterbefehl.')
@@ -262,8 +255,8 @@ export class AgencyAccessModule extends BotModule {
   }
 
   private authoritySelect(customId: string, current?: AgencyAccessAuthority) {
-    return container([
-      textDisplay('## Behörde auswählen'),
+    return container('fib_zugang_02', [
+      textDisplay(heading('fib_zugang_02', 'Behörde auswählen')),
       textDisplay('Wähle die Behörde aus, für die deine Zugangsdaten gelten sollen.'),
       actionRow(stringSelect(customId, this.authorityOptions(current), { placeholder: 'Behörde auswählen', min: 1, max: 1 })),
     ], this.accentColor())
@@ -409,7 +402,7 @@ export class AgencyAccessModule extends BotModule {
       await prisma.botAgencyAccessRequest.delete({ where: { id: request.id } })
       throw exception
     }
-    await this.reply(interaction, success(this.config(), 'Dein Antrag wurde an die Administratoren gesendet. Du erhältst nach der Entscheidung eine DM.'))
+    await this.reply(interaction, success('Dein Antrag wurde an die Administratoren gesendet. Du erhältst nach der Entscheidung eine DM.'))
   }
 
   private reviewContainer(request: {
@@ -437,8 +430,8 @@ export class AgencyAccessModule extends BotModule {
         Buttons.danger(`${PREFIX}reject:${request.id}`, 'Ablehnen'),
       )
       : textDisplay(`**Entscheidung:** ${status === 'APPROVED' ? 'angenommen' : 'abgelehnt'}`)
-    return container([
-      textDisplay(`## Antrag auf Behördenzugang · ${request.requestType === 'CHANGE' ? 'Behördenwechsel' : 'Neuantrag'}`),
+    return container('fib_zugang_02', [
+      textDisplay(heading('fib_zugang_02', `Antrag auf Behördenzugang · ${request.requestType === 'CHANGE' ? 'Behördenwechsel' : 'Neuantrag'}`)),
       textDisplay(`**Mitglied:** <@${request.userId}>\n${formatProfile(profile)}`),
       textDisplay(`> ${DATA_UPDATE_NOTICE}`),
       details,
@@ -447,7 +440,7 @@ export class AgencyAccessModule extends BotModule {
 
   private async notifyUser(userId: string, text: string) {
     try {
-      await this.client.sendDm(userId, { components: [systemContainer(this.config(), 'Behördenzugang', text)], componentsV2: true })
+      await this.client.sendDm(userId, { components: [systemContainer('fib_zugang_04', 'Behördenzugang', text)], componentsV2: true })
     } catch (exception) {
       this.log.warn(`DM an Mitglied ${userId} konnte nicht gesendet werden.`, exception)
     }
@@ -565,8 +558,8 @@ export class AgencyAccessModule extends BotModule {
   }
 
   private managementContainer(userId: string, profile: AccessProfile): ApiComponent {
-    return container([
-      textDisplay('## Behördenzugang verwalten'),
+    return container('fib_zugang_03', [
+      textDisplay(heading('fib_zugang_03', 'Behördenzugang verwalten')),
       textDisplay(`**Mitglied:** ${userId}\n${formatProfile(profile)}`),
       actionRow(
         Buttons.primary(`${PREFIX}admin-edit:${userId}`, 'Daten bearbeiten'),
@@ -576,8 +569,8 @@ export class AgencyAccessModule extends BotModule {
   }
 
   private unassignedMemberContainer(userId: string): ApiComponent {
-    return container([
-      textDisplay('## Behördenzugang verwalten'),
+    return container('fib_zugang_03', [
+      textDisplay(heading('fib_zugang_03', 'Behördenzugang verwalten')),
       textDisplay(`Für <@${userId}> ist noch kein aktiver Behördenzugang gespeichert.`),
       actionRow(Buttons.primary(`${PREFIX}admin-add:${userId}`, 'Zugang zuweisen')),
     ], this.accentColor())
@@ -633,15 +626,15 @@ export class AgencyAccessModule extends BotModule {
       if (!interaction.guildId) throw new UserError('Diese Aktion funktioniert nur auf einem Server.')
       const id = interaction.customId
       if (id === PREFIX + 'apply') {
-        await this.reply(interaction, container([
-          textDisplay('## Bitte bestätige die Datenpflege'),
+        await this.reply(interaction, container('fib_zugang_02', [
+          textDisplay(heading('fib_zugang_02', 'Bitte bestätige die Datenpflege')),
           textDisplay(`Mit dem Antrag bestätigst du, dass du Änderungen an deinem Namen, Rang, deiner Dienstnummer oder Behörde eigenständig über „Zugang verwalten“ aktualisierst. Ein Behördenwechsel muss erneut von Administratoren freigegeben werden.\n\n${DATA_UPDATE_NOTICE}`),
           actionRow(Buttons.primary(PREFIX + 'accept-terms', 'Ich stimme zu & weiter'), Buttons.secondary(PREFIX + 'cancel', 'Abbrechen')),
         ], this.accentColor()))
         return
       }
       if (id === PREFIX + 'cancel') {
-        await this.reply(interaction, success(this.config(), 'Vorgang abgebrochen.'))
+        await this.reply(interaction, success('Vorgang abgebrochen.'))
         return
       }
       if (id === PREFIX + 'accept-terms') {
@@ -667,25 +660,25 @@ export class AgencyAccessModule extends BotModule {
           await this.startSelfEdit(interaction)
           return
         }
-        await this.reply(interaction, brandedContainer([
-          textDisplay(heading(this.config(), 'settings', 'Zugang verwalten')),
+        await this.reply(interaction, container('fib_zugang_03', [
+          textDisplay(heading('fib_zugang_03', 'Zugang verwalten')),
           divider(),
           textDisplay('Wähle, welche Zugangsdaten du verwalten möchtest.'),
           actionRow(
             Buttons.secondary(PREFIX + 'self-edit', 'Eigene Daten'),
             Buttons.secondary(PREFIX + 'manage-members', 'Mitglied verwalten'),
           ),
-        ], 'STICKY', this.accentColor()))
+        ], this.accentColor()))
         return
       }
       if (id === PREFIX + 'manage-members') {
         if (!isAdmin(this.client, interaction)) throw new UserError('Nur Discord-Administratoren dürfen andere Mitglieder verwalten.')
-        await this.reply(interaction, brandedContainer([
-          textDisplay(heading(this.config(), 'settings', 'Behördenzugang verwalten')),
+        await this.reply(interaction, container('fib_zugang_03', [
+          textDisplay(heading('fib_zugang_03', 'Behördenzugang verwalten')),
           divider(),
           textDisplay('Wähle ein Mitglied aus. Du kannst aktive Zugangsdaten bearbeiten oder den Behördenzugang entziehen.'),
           actionRow(entitySelect(EntitySelectTarget.USER, PREFIX + 'manage-user', { placeholder: 'Mitglied auswählen', min: 1, max: 1 })),
-        ], 'STICKY', this.accentColor()))
+        ], this.accentColor()))
         return
       }
       if (id.startsWith(PREFIX + 'admin-edit:')) {
@@ -709,8 +702,8 @@ export class AgencyAccessModule extends BotModule {
       if (id.startsWith(PREFIX + 'remove-confirm:')) {
         if (!isAdmin(this.client, interaction)) throw new UserError('Nur Discord-Administratoren dürfen Behördenzugänge entziehen.')
         const userId = id.slice((PREFIX + 'remove-confirm:').length)
-        await this.reply(interaction, container([
-          textDisplay('## Behördenzugang entziehen?'),
+        await this.reply(interaction, container('fib_zugang_03', [
+          textDisplay(heading('fib_zugang_03', 'Behördenzugang entziehen?')),
           textDisplay(`Der Zugang, die konfigurierte Behördenrolle und der Server-Spitzname für <@${userId}> werden entfernt. Das Mitglied bleibt auf dem Server.`),
           actionRow(Buttons.danger(`${PREFIX}remove:${userId}`, 'Zugang endgültig entziehen'), Buttons.secondary(PREFIX + 'cancel', 'Abbrechen')),
         ], this.accentColor()))
@@ -720,7 +713,7 @@ export class AgencyAccessModule extends BotModule {
         if (!isAdmin(this.client, interaction)) throw new UserError('Nur Discord-Administratoren dürfen Behördenzugänge entziehen.')
         const userId = id.slice((PREFIX + 'remove:').length)
         await this.removeAccess(interaction.guildId, userId, interaction.user.id)
-        await this.reply(interaction, success(this.config(), 'Behördenzugang wurde entzogen. Das Mitglied bleibt auf dem Server.'))
+        await this.reply(interaction, success('Behördenzugang wurde entzogen. Das Mitglied bleibt auf dem Server.'))
         return
       }
       const reviewMatch = id.match(/^agency-access:(approve|reject):([0-9a-f-]{36})$/i)
@@ -728,7 +721,7 @@ export class AgencyAccessModule extends BotModule {
         if (!isAdmin(this.client, interaction)) throw new UserError('Nur Discord-Administratoren dürfen Anträge entscheiden.')
         await interaction.deferEdit()
         await this.applyApprovedRequest(interaction, reviewMatch[2], reviewMatch[1] === 'approve')
-        await this.reply(interaction, success(this.config(), reviewMatch[1] === 'approve' ? 'Der Antrag wurde angenommen.' : 'Der Antrag wurde abgelehnt.'))
+        await this.reply(interaction, success(reviewMatch[1] === 'approve' ? 'Der Antrag wurde angenommen.' : 'Der Antrag wurde abgelehnt.'))
         return
       }
       throw new UserError('Unbekannte Behördenzugangsaktion.')
@@ -816,7 +809,7 @@ export class AgencyAccessModule extends BotModule {
         if (!isAdmin(this.client, interaction)) throw new UserError('Nur Discord-Administratoren dürfen Mitgliederdaten bearbeiten.')
         await this.saveProfile(interaction.guildId, adminMatch[1], profile, interaction.user.id)
         await this.notifyUser(adminMatch[1], 'Ein Administrator hat deine Behördenzugangsdaten aktualisiert.')
-        await this.reply(interaction, success(this.config(), 'Mitgliederdaten wurden aktualisiert.'))
+        await this.reply(interaction, success('Mitgliederdaten wurden aktualisiert.'))
         return
       }
       if (submitMatch?.[1] === 'new') {
@@ -831,7 +824,7 @@ export class AgencyAccessModule extends BotModule {
           await this.submitRequest(interaction, profile, 'CHANGE', true)
         } else {
           await this.saveProfile(interaction.guildId, interaction.user.id, profile, interaction.user.id)
-          await this.reply(interaction, success(this.config(), 'Deine Daten wurden aktualisiert.'))
+          await this.reply(interaction, success('Deine Daten wurden aktualisiert.'))
         }
       }
     })

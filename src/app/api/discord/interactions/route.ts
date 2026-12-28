@@ -95,6 +95,8 @@ const FIB_COMMAND_NAMES = new Set(DISCORD_COMMANDS.map((command) => command.name
 const FIB_CUSTOM_ID_PREFIX = 'fib_'
 const DUTY_ACTIVITY_CONFIRM_PREFIX = 'fib_duty_activity_confirm:'
 
+const CLOCKED_IN = 'Sie sind jetzt eingestempelt.'
+
 function json(data: unknown) {
   return NextResponse.json(data)
 }
@@ -456,7 +458,7 @@ function runDeferred(interaction: DiscordInteraction, label: string, work: () =>
           ? e.message
           : 'Serverfehler'
       logInteraction(interaction, `Discord ${label} fehlgeschlagen`, 'error', { message, error: e })
-      await sendFollowup(interaction, `❌ ${message}`)
+      await sendFollowup(interaction, message)
     }
   })
   return deferEphemeral()
@@ -910,13 +912,13 @@ async function performDutyButton(interaction: DiscordInteraction, action: 'clock
   try {
     if (action === 'clock-in') {
       const { created } = await clockIn(agent.id, 'discord', discordId)
-      return created ? '✅ Sie sind jetzt eingestempelt.' : 'Sie sind bereits eingestempelt.'
+      return created ? CLOCKED_IN : 'Sie sind bereits eingestempelt.'
     }
     if (action === 'clock-out') {
-      return await clockOut(agent.id, 'discord') ? '⏹️ Sie sind jetzt ausgestempelt.' : 'Sie sind derzeit nicht eingestempelt.'
+      return await clockOut(agent.id, 'discord') ? 'Sie sind jetzt ausgestempelt.' : 'Sie sind derzeit nicht eingestempelt.'
     }
     await confirmDutyActivity(sessionId ?? '', agent.id)
-    return '✅ Bestätigt. Sie bleiben eingestempelt.'
+    return 'Bestätigt. Sie bleiben eingestempelt.'
   } catch (e) {
     if (e instanceof DutyClockError) return e.message
     throw e
@@ -943,8 +945,8 @@ function handleButton(interaction: DiscordInteraction) {
     return runDeferred(interaction, 'Button: Einstempeln (Spielstart)', async () => {
       const result = await performDutyButton(interaction, 'clock-in')
       // Erinnerung ersetzen, damit der Button nicht stehen bleibt.
-      if (result.startsWith('✅')) {
-        await resolveDutyActivityCheck(interaction.channel_id ?? null, interaction.message?.id ?? null, '✅ Sie haben sich über diese Erinnerung eingestempelt. Viel Erfolg im Dienst!')
+      if (result === CLOCKED_IN) {
+        await resolveDutyActivityCheck(interaction.channel_id ?? null, interaction.message?.id ?? null, 'Sie haben sich über diese Erinnerung eingestempelt. Viel Erfolg im Dienst!', 'fib_dienst_04')
       }
       return result
     })

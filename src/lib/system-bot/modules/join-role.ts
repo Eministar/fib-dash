@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import type { CachedMember } from '../discord/cache'
 import type { Interaction } from '../discord/interaction'
@@ -73,7 +72,6 @@ export class JoinRoleModule extends BotModule {
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== COMMAND) return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     try {
       const guildId = interaction.guildId!
       switch (interaction.subcommandName) {
@@ -83,7 +81,7 @@ export class JoinRoleModule extends BotModule {
           const roleIds = settings.roleIds.includes(role.id) ? settings.roleIds : [...settings.roleIds, role.id]
           const updated = { ...settings, roleIds, enabled: true }
           await saveSettings(updated)
-          await this.reply(interaction, this.statusContainer(config, updated))
+          await this.reply(interaction, this.statusContainer(updated))
           break
         }
         case 'remove': {
@@ -91,28 +89,27 @@ export class JoinRoleModule extends BotModule {
           const settings = await findSettings(guildId)
           const updated = { ...settings, roleIds: settings.roleIds.filter((id) => id !== role.id) }
           await saveSettings(updated)
-          await this.reply(interaction, this.statusContainer(config, updated))
+          await this.reply(interaction, this.statusContainer(updated))
           break
         }
         case 'enable': {
           const updated = { ...(await findSettings(guildId)), enabled: interaction.getOption('enabled')!.getAsBoolean() }
           await saveSettings(updated)
-          await this.reply(interaction, this.statusContainer(config, updated))
+          await this.reply(interaction, this.statusContainer(updated))
           break
         }
         case 'status':
-          await this.reply(interaction, this.statusContainer(config, await findSettings(guildId)))
+          await this.reply(interaction, this.statusContainer(await findSettings(guildId)))
           break
       }
     } catch (exception) {
       this.log.error('Join-Role-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
-  private statusContainer(config: BotConfig, settings: JoinRoleSettings) {
-    return systemContainer(config, title(config, 'user', 'Join-Role', 'Status'),
-      `${config.emojis.markdown('settings')} \`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-      + `${config.emojis.markdown('staff')} \`Rollen:\` ${roleMentions(settings.roleIds)}\n`)
+  private statusContainer(settings: JoinRoleSettings) {
+    return systemContainer('fib_join_01', title('Join-Role', 'Status'), `\`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+      + `\`Rollen:\` ${roleMentions(settings.roleIds)}\n`)
   }
 }

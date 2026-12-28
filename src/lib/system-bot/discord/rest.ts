@@ -1,3 +1,4 @@
+import { resolveDesignEmojis } from '../../discord/discord-design'
 /**
  * Discord-REST-Client des System-Bots mit Rate-Limit-Behandlung pro Route und
  * globalem Limit. Ersetzt die RestActions von JDA.
@@ -150,7 +151,7 @@ export class DiscordRest {
         if (!payload.attachments && !('data' in payload)) {
           payload.attachments = options.files.map((file, index) => ({ id: index, filename: file.name, description: file.description }))
         }
-        form.append('payload_json', JSON.stringify(payload))
+        form.append('payload_json', resolveDesignEmojis(JSON.stringify(payload), 'system'))
         options.files.forEach((file, index) => {
           const bytes = file.data instanceof Buffer ? new Uint8Array(file.data) : file.data
           form.append(`files[${index}]`, new Blob([bytes as BlobPart], { type: file.contentType ?? 'application/octet-stream' }), file.name)
@@ -158,7 +159,7 @@ export class DiscordRest {
         body = form
       } else if (options.body !== undefined) {
         headers['content-type'] = 'application/json'
-        body = JSON.stringify(options.body)
+        body = resolveDesignEmojis(JSON.stringify(options.body), 'system')
       }
 
       let response: Response

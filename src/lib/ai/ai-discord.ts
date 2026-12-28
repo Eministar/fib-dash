@@ -3,7 +3,8 @@ import { getUserByDiscordId, type CurrentUser } from '../auth'
 import { hasPermission } from '../permissions'
 import { createAuditLog } from '../audit/audit'
 import { isUniqueConstraintError } from '../core/prisma-errors'
-import { actionRow, componentMessage, iconLine, textDisplay } from '../discord/discord-components'
+import { designEmoji } from '../discord/discord-design'
+import { actionRow, componentMessage, textDisplay } from '../discord/discord-components'
 import { DiscordApiError, discordFetch, postChannelMessage, queueDiscordInvestigationEvent } from '../discord/discord-integration'
 import { describeActions, hasChanges, NO_ACTIONS, readActions, type ProposalActions } from './ai-proposal-actions'
 import { AiError, isAiEnabled, planFromMessage, suggestText } from './ai-server'
@@ -38,7 +39,7 @@ export function aiProposalMessage(input: {
   actions?: ProposalActions
 }) {
   const actions = input.actions ?? NO_ACTIONS
-  const entry = input.content ? `${iconLine('📝', `**${input.title}**`)}\n${input.content}` : ''
+  const entry = input.content ? `**${input.title}**\n${input.content}` : ''
   const changes = describeActions(actions)
   const hints = [
     actions.unresolved.length ? `Nicht zugeordnet: ${actions.unresolved.join(' · ')}` : '',
@@ -46,13 +47,13 @@ export function aiProposalMessage(input: {
     input.note ?? '',
   ].filter(Boolean).map((hint) => `-# ${hint}`)
   const body = [
-    `-# ${iconLine('🤖', `Vorschlag für die Akte · <@${input.requesterDiscordId}>`)}`,
+    `-# ${designEmoji('fib_ki_01')} Vorschlag für die Akte · <@${input.requesterDiscordId}>`,
     entry,
-    changes.length ? `${entry ? '\n' : ''}${iconLine('🛠️', '**Änderungen**')}\n${changes.join('\n')}` : '',
+    changes.length ? `${entry ? '\n' : ''}**Änderungen**\n${changes.join('\n')}` : '',
     ...hints,
   ].filter(Boolean).join('\n')
   return {
-    ...componentMessage([
+    ...componentMessage('fib_ki_01', [
       textDisplay(body.slice(0, 3600)),
       actionRow([
         { type: 2, style: SUCCESS, label: 'Übernehmen', custom_id: `${AI_ACCEPT_PREFIX}${input.id}` },
@@ -94,7 +95,7 @@ export async function createDiscordAiProposal(input: { channelId: string | null;
   try {
     suggestion = await suggestText({ kind: 'entry', keywords: input.keywords, investigationId: investigation.id }, user)
   } catch (error) {
-    if (error instanceof AiError) return `❌ ${error.message}`
+    if (error instanceof AiError) return error.message
     throw error
   }
 
@@ -117,7 +118,7 @@ export async function createDiscordAiProposal(input: { channelId: string | null;
     caseNumber: entry.investigation.caseNumber, title: entry.investigation.title, actorName: user.displayName,
   })
   const missing = suggestion.missing.length ? `\n-# Fehlt: ${suggestion.missing.join(' · ')}` : ''
-  return `✅ In die Chronologie eingetragen: **${suggestion.title}**${missing}`
+  return `In die Chronologie eingetragen: **${suggestion.title}**${missing}`
 }
 
 export type ThreadMessageForAi = {
@@ -410,8 +411,8 @@ export async function acceptDiscordAiProposal(proposalId: string, discordId: str
     files?.videos ? `${files.videos} Videos` : '',
     ...changed,
   ].filter(Boolean)
-  const failed = files?.failed.length ? `\n⚠️ Nicht übernommen: ${files.failed.join(', ')}` : ''
-  return `✅ Übernommen: ${summary.join(' · ') || 'nichts zu ändern'}${failed}`
+  const failed = files?.failed.length ? `\nNicht übernommen: ${files.failed.join(', ')}` : ''
+  return `Übernommen: ${summary.join(' · ') || 'nichts zu ändern'}${failed}`
 }
 
 /** Knopf „Verwerfen“: Vorschlag löschen, nichts anlegen. */
@@ -423,5 +424,5 @@ export async function rejectDiscordAiProposal(proposalId: string, discordId: str
   const claimed = await prisma.aiProposal.updateMany({ where: { id: proposalId, status: 'PENDING' }, data: { status: 'REJECTED', decidedAt: new Date() } })
   if (!claimed.count) return ALREADY_DECIDED
   await deleteMessage(proposal.channelId, proposal.messageId)
-  return '🗑️ Vorschlag verworfen – an der Akte wurde nichts geändert.'
+  return 'Vorschlag verworfen – an der Akte wurde nichts geändert.'
 }

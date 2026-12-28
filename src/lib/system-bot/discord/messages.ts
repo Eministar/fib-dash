@@ -1,11 +1,9 @@
 import type { FileAttachment } from './rest'
 import type { ApiComponent, MessagePayload } from './types'
 import { MessageFlags } from './types'
-import { bannerAttachments } from '../ui'
 
 /**
  * Wandelt einen MessagePayload in den REST-Body plus Dateien um.
- * Banner-Anhänge werden automatisch ergänzt, sobald die Komponenten sie referenzieren.
  */
 export function prepareMessage(payload: MessagePayload) {
   const { files: explicitFiles, componentsV2, ephemeral, ...rest } = payload
@@ -18,9 +16,6 @@ export function prepareMessage(payload: MessagePayload) {
   delete body.ephemeral
 
   const files: FileAttachment[] = [...(explicitFiles ?? [])]
-  for (const banner of bannerAttachments(payload.components)) {
-    if (!files.some((file) => file.name === banner.name)) files.push(banner)
-  }
 
   // Beim Bearbeiten ersetzen die neuen Dateien die alten (JDA: MessageEditBuilder#setFiles).
   // Ohne neue Dateien bleiben bestehende Anhänge erhalten, außer der Aufrufer setzt attachments.

@@ -4,7 +4,7 @@
  * Discord-Zeitstempel: Jeder sieht sie in seiner eigenen Zeitzone.
  */
 
-import { componentMessage, iconLine, markdownMeta, markdownTitle, mediaGallery, separator, textDisplay } from './discord-components'
+import { componentMessage, markdownMeta, markdownTitle, mediaGallery, separator, textDisplay } from './discord-components'
 
 export type KillClipMessageInput = {
   agentName: string
@@ -61,24 +61,25 @@ export function killClipMessage(input: KillClipMessageInput, filename: string) {
     deaths ? count(deaths, 'Tod', 'Tode') : '',
     (input.parts ?? 1) > 1 ? `Teil ${input.part ?? 1}/${input.parts}` : '',
   ].filter(Boolean).join(' · ')
-  const title = input.kills ? markdownTitle('🎯', `Kill-Clip · ${facts}`) : markdownTitle('💀', `Tod-Clip · ${facts}`)
+  const design = input.kills ? 'fib_clips_01' : 'fib_clips_02'
+  const title = markdownTitle(design, `${input.kills ? 'Kill' : 'Tod'}-Clip · ${facts}`)
   const time = end - start >= 1 ? `<t:${start}:D> · <t:${start}:T> – <t:${end}:T>` : `<t:${start}:D> · <t:${start}:T>`
   const victims = nameList(input.victims)
   const killers = nameList(input.killers)
   const recording = recordingLabel(input.recording)
 
-  return componentMessage([
+  return componentMessage(design, [
     textDisplay([
       title,
-      iconLine('👤', `**${escapeDiscord(input.agentName)}** (${escapeDiscord(input.badge)})`),
-      iconLine('🕒', `${time} (<t:${start}:R>)`),
-      victims && iconLine('☠️', victims),
-      killers && iconLine('🔻', `Getötet von ${killers}`),
+      `**${escapeDiscord(input.agentName)}** (${escapeDiscord(input.badge)})`,
+      `${time} (<t:${start}:R>)`,
+      victims && `**Ausgeschaltet:** ${victims}`,
+      killers && `**Getötet von:** ${killers}`,
     ].filter(Boolean).join('\n')),
     mediaGallery([`attachment://${filename}`]),
     separator(),
     textDisplay([
-      recording && iconLine('🎥', `Aufgenommen mit ${escapeDiscord(recording)}`),
+      recording && `Aufgenommen mit ${escapeDiscord(recording)}`,
       markdownMeta(['Automatisch von FIB Desktop']),
     ].filter(Boolean).join('\n')),
   ])
@@ -117,17 +118,22 @@ type MessageMedia = {
   components?: { items?: { media?: { url?: string } }[]; components?: MessageMedia['components'] }[]
 }
 
-/** Adresse des Videos in einer Nachricht. Bei Embeds steckt sie in der Mediengalerie. */
+/** Wer den Webhook besitzt, kann die Nachricht ändern: nur Discords eigene Dateien ausliefern. */
+function isDiscordFile(url: string) {
+  if (!URL.canParse(url)) return false
+  const { protocol, hostname } = new URL(url)
+  return protocol === 'https:' && ['cdn.discordapp.com', 'media.discordapp.net'].includes(hostname)
+}
+
+/** Adresse des Videos in einer Nachricht. Bei Embeds steckt sie in der Mediengalerie, nach dem Banner. */
 export function messageVideoUrl(message: MessageMedia): string | null {
   const inComponents = (components: MessageMedia['components']): string | undefined => {
     for (const component of components ?? []) {
-      const url = component.items?.[0]?.media?.url ?? inComponents(component.components)
-      if (url) return url
+      const url = component.items?.[0]?.media?.url
+      const found = url && isDiscordFile(url) ? url : inComponents(component.components)
+      if (found) return found
     }
   }
   const url = message.attachments?.[0]?.url ?? inComponents(message.components)
-  if (!url || !URL.canParse(url)) return null
-  const { protocol, hostname } = new URL(url)
-  // Wer den Webhook besitzt, kann die Nachricht ändern: nur Discords eigene Dateien ausliefern.
-  return protocol === 'https:' && ['cdn.discordapp.com', 'media.discordapp.net'].includes(hostname) ? url : null
+  return url && isDiscordFile(url) ? url : null
 }

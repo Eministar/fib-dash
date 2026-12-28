@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import {
   AutoModEngine, clampTimeout, defaultAutoModSettings, hitHasTimeout, hitReason, MAX_CUSTOM_WORDS, MAX_TIMEOUT_MINUTES, RULES, SpamTracker,
@@ -184,7 +183,6 @@ export class AutoModModule extends BotModule {
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== COMMAND) return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     try {
       const guildId = interaction.guildId!
       const settings = await findSettings(guildId)
@@ -199,7 +197,7 @@ export class AutoModModule extends BotModule {
       const next = { ...settings }
       switch (interaction.subcommandName) {
         case 'status':
-          await this.reply(interaction, this.statusContainer(config, settings))
+          await this.reply(interaction, this.statusContainer(settings))
           return
         case 'setup': {
           bool('enabled', (value) => { next.enabled = value })
@@ -246,11 +244,11 @@ export class AutoModModule extends BotModule {
           const custom = interaction.subcommandName.startsWith('wort')
           const word = sanitizeWord(interaction.getOption('wort')?.getAsString() ?? '')
           if (add && condense(word).length < MIN_TERM_LENGTH) {
-            await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Das Wort ist zu kurz. Mindestens ' + MIN_TERM_LENGTH + ' Buchstaben sind nötig.'))
+            await this.reply(interaction, error('Das Wort ist zu kurz. Mindestens ' + MIN_TERM_LENGTH + ' Buchstaben sind nötig.'))
             return
           }
           if (custom && add && settings.customWords.length >= MAX_CUSTOM_WORDS) {
-            await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Es sind höchstens ' + MAX_CUSTOM_WORDS + ' eigene Wörter möglich.'))
+            await this.reply(interaction, error('Es sind höchstens ' + MAX_CUSTOM_WORDS + ' eigene Wörter möglich.'))
             return
           }
           if (custom) next.customWords = updateValues(settings.customWords, word, add)
@@ -261,7 +259,7 @@ export class AutoModModule extends BotModule {
         case 'bypass-role-remove': {
           const role = interaction.getOption('rolle')?.getAsRole()
           if (!role) {
-            await this.reply(interaction, error(config, 'Die Rolle fehlt.'))
+            await this.reply(interaction, error('Die Rolle fehlt.'))
             return
           }
           next.exemptRoleIds = updateValues(settings.exemptRoleIds, role.id, interaction.subcommandName.endsWith('-add'))
@@ -271,33 +269,31 @@ export class AutoModModule extends BotModule {
         case 'bypass-channel-remove': {
           const channel = interaction.getOption('channel')?.getAsChannel()
           if (!channel) {
-            await this.reply(interaction, error(config, 'Der Channel fehlt.'))
+            await this.reply(interaction, error('Der Channel fehlt.'))
             return
           }
           next.exemptChannelIds = updateValues(settings.exemptChannelIds, channel.id, interaction.subcommandName.endsWith('-add'))
           break
         }
         case 'wort-liste':
-          await this.reply(interaction, systemContainer(config, title(config, 'document', 'AutoMod', 'Wortlisten'),
-            `${config.emojis.markdown('shield')} \`Mitgelieferte Ausdrücke:\` \`${SLURS.length}\`\n`
-            + `${config.emojis.markdown('shield')} \`Mitgelieferte Beleidigungen:\` \`${INSULTS.length}\`\n`
+          await this.reply(interaction, systemContainer('fib_automod_03', title('AutoMod', 'Wortlisten'), `\`Mitgelieferte Ausdrücke:\` \`${SLURS.length}\`\n`
+            + `\`Mitgelieferte Beleidigungen:\` \`${INSULTS.length}\`\n`
             + '\n'
-            + `${config.emojis.markdown('warning')} \`Eigene Sperrwörter (${settings.customWords.length}):\`\n`
+            + `\`Eigene Sperrwörter (${settings.customWords.length}):\`\n`
             + `${inlineList(settings.customWords)}\n`
             + '\n'
-            + `${config.emojis.markdown('verified')} \`Ausnahmen (${settings.whitelistWords.length}):\`\n`
+            + `\`Ausnahmen (${settings.whitelistWords.length}):\`\n`
             + `${inlineList(settings.whitelistWords)}\n`))
           return
         case 'test': {
           const hit = AutoModEngine.of(settings).inspectContent(interaction.getOption('text')?.getAsString() ?? '', 0)
           if (!hit) {
-            await this.reply(interaction, success(config, config.emojis.markdown('verified') + ' • Kein Treffer. Der Text würde durchgehen.'))
+            await this.reply(interaction, success('Kein Treffer. Der Text würde durchgehen.'))
             return
           }
-          await this.reply(interaction, systemContainer(config, title(config, 'warning', 'AutoMod', 'Testtreffer'),
-            `${config.emojis.markdown('settings')} \`Regel:\` \`${RULES[hit.rule].label}\`\n`
-            + `${config.emojis.markdown('document')} \`Grund:\` ${hit.detail}\n`
-            + `${config.emojis.markdown('shield')} \`Strafe:\` \`${hitHasTimeout(hit) ? 'Löschen + Timeout ' + humanDuration(hit.timeoutMinutes) : 'nur löschen'}\`\n`))
+          await this.reply(interaction, systemContainer('fib_automod_01', title('AutoMod', 'Testtreffer'), `\`Regel:\` \`${RULES[hit.rule].label}\`\n`
+            + `\`Grund:\` ${hit.detail}\n`
+            + `\`Strafe:\` \`${hitHasTimeout(hit) ? 'Löschen + Timeout ' + humanDuration(hit.timeoutMinutes) : 'nur löschen'}\`\n`))
           return
         }
         default:
@@ -305,10 +301,10 @@ export class AutoModModule extends BotModule {
       }
       await saveSettings(next)
       this.engineCache.delete(guildId)
-      await this.reply(interaction, this.statusContainer(config, next))
+      await this.reply(interaction, this.statusContainer(next))
     } catch (exception) {
       this.log.error('AutoMod-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
@@ -393,15 +389,13 @@ export class AutoModModule extends BotModule {
       this.log.warn(`AutoMod-Log-Channel ${settings.logChannelId} wurde nicht gefunden.`)
       return
     }
-    const config = this.config()
-    const container = systemContainer(config, title(config, RULES[hit.rule].emojiKey, 'AutoMod', RULES[hit.rule].label),
-      `${config.emojis.markdown('user')} \`Mitglied:\` <@${member.user.id}> \`(${member.user.id})\`\n`
-      + `${config.emojis.markdown('folder')} \`Channel:\` ${channelMention(message.channel_id)}\n`
-      + `${config.emojis.markdown('settings')} \`Regel:\` \`${RULES[hit.rule].label}\`\n`
-      + `${config.emojis.markdown('document')} \`Grund:\` ${hit.detail}\n`
-      + `${config.emojis.markdown('shield')} \`Aktion:\` \`${timedOut ? 'Nachricht gelöscht + Timeout ' + humanDuration(hit.timeoutMinutes) : 'Nachricht gelöscht'}\`\n`
+    const container = systemContainer('fib_automod_01', title('AutoMod', RULES[hit.rule].label), `\`Mitglied:\` <@${member.user.id}> \`(${member.user.id})\`\n`
+      + `\`Channel:\` ${channelMention(message.channel_id)}\n`
+      + `\`Regel:\` \`${RULES[hit.rule].label}\`\n`
+      + `\`Grund:\` ${hit.detail}\n`
+      + `\`Aktion:\` \`${timedOut ? 'Nachricht gelöscht + Timeout ' + humanDuration(hit.timeoutMinutes) : 'Nachricht gelöscht'}\`\n`
       + '\n'
-      + `${config.emojis.markdown('warning')} \`Nachricht:\`\n`
+      + `\`Nachricht:\`\n`
       + `${quoteBlock(message.content)}\n`)
     await this.client.sendMessage(channel.id, { components: [container], componentsV2: true, allowed_mentions: { parse: [] } })
       .catch((err) => this.log.warn('AutoMod-Log konnte nicht gesendet werden.', err))
@@ -414,23 +408,21 @@ export class AutoModModule extends BotModule {
     return member.roles.some((roleId) => settings.exemptRoleIds.includes(roleId))
   }
 
-  private statusContainer(config: BotConfig, settings: AutoModSettings) {
-    const e = (key: string) => config.emojis.markdown(key)
+  private statusContainer(settings: AutoModSettings) {
     const on = (value: boolean) => value ? 'aktiv' : 'aus'
-    return systemContainer(config, title(config, 'shield', 'AutoMod', 'Status'),
-      `${e('settings')} \`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-      + `${e('folder')} \`Log-Channel:\` ${isBlankId(settings.logChannelId) ? '`nicht gesetzt`' : channelMention(settings.logChannelId)}\n`
-      + `${e('shield')} \`Verstöße gesamt:\` \`${settings.violationCount}\`\n`
+    return systemContainer('fib_automod_02', title('AutoMod', 'Status'), `\`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+      + `\`Log-Channel:\` ${isBlankId(settings.logChannelId) ? '`nicht gesetzt`' : channelMention(settings.logChannelId)}\n`
+      + `\`Verstöße gesamt:\` \`${settings.violationCount}\`\n`
       + '\n'
-      + `${e('warning')} \`Verbotene Ausdrücke:\` \`${on(settings.slurEnabled)}\` → \`${punishment(settings.slurTimeoutMinutes)}\`\n`
-      + `${e('warning')} \`Beleidigungen:\` \`${on(settings.insultEnabled)}\` → \`${punishment(settings.insultTimeoutMinutes)}\`\n`
-      + `${e('document')} \`Eigene Wörter:\` \`${settings.customWords.length}\` → \`${punishment(settings.customTimeoutMinutes)}\`\n`
-      + `${e('staff')} \`Massen-Pings:\` \`${on(settings.mentionEnabled)}\` ab \`${settings.mentionLimit}\` → \`${punishment(settings.mentionTimeoutMinutes)}\`\n`
-      + `${e('designer')} \`Server-Werbung:\` \`${on(settings.inviteEnabled)}\` → \`${punishment(settings.inviteTimeoutMinutes)}\`\n`
-      + `${e('editor')} \`Duplikate:\` \`${on(settings.duplicateEnabled)}\` ab \`${settings.duplicateLimit}\` → \`${punishment(settings.duplicateTimeoutMinutes)}\`\n`
-      + `${e('editor')} \`Spam:\` \`${on(settings.spamEnabled)}\` ab \`${settings.spamMessageLimit}\` in \`${settings.spamWindowSeconds}s\` → \`${punishment(settings.spamTimeoutMinutes)}\`\n`
+      + `\`Verbotene Ausdrücke:\` \`${on(settings.slurEnabled)}\` → \`${punishment(settings.slurTimeoutMinutes)}\`\n`
+      + `\`Beleidigungen:\` \`${on(settings.insultEnabled)}\` → \`${punishment(settings.insultTimeoutMinutes)}\`\n`
+      + `\`Eigene Wörter:\` \`${settings.customWords.length}\` → \`${punishment(settings.customTimeoutMinutes)}\`\n`
+      + `\`Massen-Pings:\` \`${on(settings.mentionEnabled)}\` ab \`${settings.mentionLimit}\` → \`${punishment(settings.mentionTimeoutMinutes)}\`\n`
+      + `\`Server-Werbung:\` \`${on(settings.inviteEnabled)}\` → \`${punishment(settings.inviteTimeoutMinutes)}\`\n`
+      + `\`Duplikate:\` \`${on(settings.duplicateEnabled)}\` ab \`${settings.duplicateLimit}\` → \`${punishment(settings.duplicateTimeoutMinutes)}\`\n`
+      + `\`Spam:\` \`${on(settings.spamEnabled)}\` ab \`${settings.spamMessageLimit}\` in \`${settings.spamWindowSeconds}s\` → \`${punishment(settings.spamTimeoutMinutes)}\`\n`
       + '\n'
-      + `${e('staff')} \`Ausgenommene Rollen:\` ${mentionList(settings.exemptRoleIds, roleMention)}\n`
-      + `${e('folder')} \`Ausgenommene Channels:\` ${mentionList(settings.exemptChannelIds, channelMention)}\n`)
+      + `\`Ausgenommene Rollen:\` ${mentionList(settings.exemptRoleIds, roleMention)}\n`
+      + `\`Ausgenommene Channels:\` ${mentionList(settings.exemptChannelIds, channelMention)}\n`)
   }
 }

@@ -15,7 +15,6 @@ import {
   textDisplay,
   separator,
   componentMessage,
-  iconLine,
   linkButton,
   markdownHeader,
   markdownMeta,
@@ -26,6 +25,7 @@ import {
   markdownRows,
   markdownTextDisplays,
 } from './discord-components'
+import { resolveDesignEmojis, type DesignId } from './discord-design'
 import { cleanAgencyAccessRoleMap, type AgencyAccessRoleMap } from '../agency-access'
 
 type DiscordRole = {
@@ -267,13 +267,13 @@ export const DISCORD_SETTING_KEYS = {
 } as const
 
 const EVENT_META = {
-  hire:        { icon: '✅', label: 'Neueinstellung' },
-  promotion:   { icon: '🔼', label: 'Rangänderung' },
-  training:    { icon: '🎓', label: 'Ausbildung aktualisiert' },
-  units:       { icon: '🛡️', label: 'Unit-Zuordnung geändert' },
-  sanction:    { icon: '⚠️', label: 'Sanktion ausgestellt' },
-  termination: { icon: '❌', label: 'Dienstverhältnis beendet' },
-  update:      { icon: '📝', label: 'Personalakte aktualisiert' },
+  hire:        { design: 'fib_hr_01', label: 'Neueinstellung' },
+  promotion:   { design: 'fib_hr_02', label: 'Rangänderung' },
+  training:    { design: 'fib_hr_03', label: 'Ausbildung aktualisiert' },
+  units:       { design: 'fib_hr_04', label: 'Unit-Zuordnung geändert' },
+  sanction:    { design: 'fib_hr_05', label: 'Sanktion ausgestellt' },
+  termination: { design: 'fib_hr_06', label: 'Dienstverhältnis beendet' },
+  update:      { design: 'fib_hr_07', label: 'Personalakte aktualisiert' },
 } as const
 
 let syncSchedulerStarted = false
@@ -796,6 +796,8 @@ async function discordFetchRaw<T>(path: string, init?: RequestInit, attempt = 0)
   try {
     res = await fetch(`${API_BASE}${path}`, {
       ...init,
+      // Erst hier, damit Wiederholungen inzwischen hochgeladene Emojis nutzen.
+      body: typeof init?.body === 'string' ? resolveDesignEmojis(init.body, 'dashboard') : init?.body,
       headers: {
         authorization: `Bot ${token}`,
         'content-type': 'application/json',
@@ -1704,10 +1706,10 @@ export async function postChannelMessageWithFiles(channelId: string, payload: Re
     if (!token) throw new Error('Discord Bot-Token fehlt')
     for (let attempt = 0; ; attempt++) {
       const form = new FormData()
-      form.append('payload_json', JSON.stringify({
+      form.append('payload_json', resolveDesignEmojis(JSON.stringify({
         ...payload,
         attachments: files.map((file, index) => ({ id: index, filename: file.name })),
-      }))
+      }), 'dashboard'))
       files.forEach((file, index) => form.append(`files[${index}]`, new Blob([new Uint8Array(file.data)], { type: file.contentType }), file.name))
       const res = await fetch(`${API_BASE}/channels/${channelId}/messages`, {
         method: 'POST',
@@ -1789,7 +1791,7 @@ function trainingRoleValue(config: DiscordConfig, change: DiscordTrainingChange)
 }
 
 function trainingChangeLine(change: DiscordTrainingChange, config: DiscordConfig) {
-  return iconLine(change.completed ? '✅' : '❌', `${trainingRoleValue(config, change)} · \`${change.completed ? 'abgeschlossen' : 'nicht abgeschlossen'}\``)
+  return `${trainingRoleValue(config, change)} · \`${change.completed ? 'abgeschlossen' : 'nicht abgeschlossen'}\``
 }
 
 async function unitChangeBlock(change: DiscordUnitChange, config: DiscordConfig) {
@@ -1811,9 +1813,9 @@ async function unitChangeBlock(change: DiscordUnitChange, config: DiscordConfig)
   }
   const list = (unitKeys: string[]) => unitKeys.map(unitLabel).join(', ')
   const details = [
-    added.length ? iconLine('➕', `**Neu zugeordnet:** ${list(added)}`) : null,
-    removed.length ? iconLine('➖', `**Nicht mehr zugeordnet:** ${list(removed)}`) : null,
-    iconLine('🛡️', `**Aktuelle Zuordnung:** ${change.current.length ? list(change.current) : '`keine Unit`'}`),
+    added.length ? `**Neu zugeordnet:** ${list(added)}` : null,
+    removed.length ? `**Nicht mehr zugeordnet:** ${list(removed)}` : null,
+    `**Aktuelle Zuordnung:** ${change.current.length ? list(change.current) : '`keine Unit`'}`,
   ].filter((line): line is string => Boolean(line))
 
   return details.join('\n')
@@ -1861,9 +1863,9 @@ async function buildDiscordHrEventPayload(event: DiscordHrEventInput, config: Di
     const rankValue = rankRoleSnow ? `<@&${rankRoleSnow}>` : agent.rank?.name ? `\`${agent.rank.name}\`` : null
     const who = snowflake(agent.discordId) ? `<@${snowflake(agent.discordId)}>` : `**${markdownPlain(agentDisplayName)}**`
     agentLine = [
-      iconLine('👤', who),
-      iconLine('🪪', `\`${dn}\``),
-      rankValue ? iconLine('🎖️', rankValue) : null,
+      who,
+      `\`${dn}\``,
+      rankValue ? rankValue : null,
     ].filter(Boolean).join(' · ')
     if (event.type === 'hire') {
       rows.push({ label: 'Eintrittsdatum', value: discordTimestamp(agent.hireDate ?? now, 'D') })
@@ -1891,8 +1893,8 @@ async function buildDiscordHrEventPayload(event: DiscordHrEventInput, config: Di
   const baseUrl = resolveBaseUrl()
   const agentUrl = agent?.id && baseUrl ? `${baseUrl}/agents/${agent.id}` : null
   const subject = headingSubject && !agentLine ? ` · ${markdownPlain(headingSubject)}` : ''
-  return componentMessage([
-    textDisplay(`${markdownTitle(meta.icon, markdownPlain(customHeading))}${subject}${agentLine ? `\n${agentLine}` : ''}`),
+  return componentMessage(meta.design, [
+    textDisplay(`${markdownTitle(meta.design, markdownPlain(customHeading))}${subject}${agentLine ? `\n${agentLine}` : ''}`),
     ...(details.length ? [separator(), ...markdownTextDisplays(details)] : []),
     textDisplay(markdownMeta([`Erfasst von ${actorLabel}`, discordTimestamp(now, 'f')])),
     ...(agentUrl ? [actionRow([linkButton('Im Dashboard öffnen', agentUrl)])] : []),
@@ -1952,6 +1954,7 @@ function isClosedDirectMessage(error: unknown) {
 }
 
 function buildContractMessagePayload(input: DiscordContractMessageInput, options: { mentionUser: boolean }) {
+  const design = input.reminder ? 'fib_vertrag_02' : 'fib_vertrag_01'
   const heading = input.reminder ? 'Erinnerung zu Ihrem Arbeitsvertrag' : 'Ihr Arbeitsvertrag'
   const rows: Array<{ label: string; value: string }> = []
   if (input.badgeNumber) rows.push({ label: 'Dienstnummer', value: `\`${input.badgeNumber}\`` })
@@ -1965,11 +1968,12 @@ function buildContractMessagePayload(input: DiscordContractMessageInput, options
     : 'Ihr Arbeitsvertrag ist bereit. Bitte prüfen, ausfüllen und unterschreiben Sie ihn.'
 
   return componentMessage(
+    design,
     [
       ...markdownTextDisplays([
-        markdownHeader('📝', heading),
+        markdownHeader(design, heading),
         `Guten Tag ${recipient},\n\n${introduction}`,
-        input.note ? iconLine('📌', `**Hinweis:** ${input.note}`) : null,
+        input.note ? `**Hinweis:** ${input.note}` : null,
         markdownRows(rows),
         'Mit freundlichen Grüßen\n**Human Resources**',
         markdownMeta(['Persönlicher Link · nicht weitergeben']),
@@ -2124,7 +2128,7 @@ async function dutyStatusPayload() {
   const listParts: string[] = []
 
   if (visible.length === 0) {
-    listParts.push(`> ${iconLine('💤', 'Derzeit ist niemand im Dienst.')}`)
+    listParts.push(`> Derzeit ist niemand im Dienst.`)
   } else {
     const lines = visible.map((row, index) => {
       const num = String(index + 1).padStart(2, '0')
@@ -2133,8 +2137,8 @@ async function dutyStatusPayload() {
       const current = formatDuration(active?.currentDurationMs ?? 0)
       const dn = bracketedServiceNumber(agentBadge(row), prefix)
       return [
-        `\`${num}\`  ${iconLine('👤', `**${agentName(row)}**`)}  ·  ${iconLine('🎖️', `\`${row.rank.name}\``)}  ·  ${iconLine('⏱️', `\`${current}\``)}`,
-        `> ${iconLine('🪪', `\`${dn}\``)}  ·  ${mention(row.discordId)}  ·  ${iconLine('🕒', `seit ${since}`)}`,
+        `\`${num}\`  **${agentName(row)}**  ·  \`${row.rank.name}\`  ·  \`${current}\``,
+        `> \`${dn}\`  ·  ${mention(row.discordId)}  ·  seit ${since}`,
       ].join('\n')
     })
     listParts.push(...chunkLines(lines, 3000))
@@ -2142,14 +2146,14 @@ async function dutyStatusPayload() {
   }
 
   const text = markdownTextDisplays([
-    markdownHeader('🚓', 'Dienststatus'),
+    markdownHeader('fib_dienst_01', 'Dienststatus'),
     summary,
-    markdownSubheading('🟢', 'Aktuell im Dienst'),
+    markdownSubheading('Aktuell im Dienst'),
     ...listParts,
     markdownMeta([`Stand ${discordTimestamp(new Date(), 'f')}`]),
   ])
-  if (!manual) return componentMessage(text)
-  return componentMessage([
+  if (!manual) return componentMessage('fib_dienst_01', text)
+  return componentMessage('fib_dienst_01', [
     ...text,
     actionRow([
       { type: 2, style: 3, custom_id: 'fib_duty_clock_in', label: 'Einstempeln' },
@@ -2180,18 +2184,18 @@ export async function announceDutyModeChange(mode: DutyMode, actorName: string) 
 
   const body = mode === 'manual'
     ? [
-        markdownHeader('⏱️', 'Ab sofort manuell einstempeln'),
+        markdownHeader('fib_dienst_02', 'Ab sofort manuell einstempeln'),
         'Die automatische Erfassung über die Dienstzeiten-API ist pausiert.',
         '- Zu Dienstbeginn **Einstempeln** klicken, zum Dienstende **Ausstempeln** – hier im Channel oder im Dashboard unter „Dienstzeiten“.',
         '- Alle 2,5 Stunden fragt der Bot per Direktnachricht nach, ob Sie noch im Dienst sind. Ohne Bestätigung innerhalb einer Minute werden Sie automatisch ausgestempelt.',
         '- Wenn Sie FiveM bzw. NERO-V Roleplay starten, ohne eingestempelt zu sein, erhalten Sie eine Direktnachricht zum Einstempeln.',
       ]
     : [
-        markdownHeader('✅', 'Dienstzeiten wieder automatisch'),
+        markdownHeader('fib_dienst_02', 'Dienstzeiten wieder automatisch'),
         'Die Dienstzeit wird wieder automatisch über die Player-Online-API erfasst. Manuelles Ein- und Ausstempeln ist nicht mehr nötig; offene Stempelungen wurden beendet.',
       ]
-  await postChannelMessage(channelId, componentMessage(markdownTextDisplays([
-    [...body, markdownMeta([iconLine('👤', `Umgestellt von ${actorName}`)])].join('\n'),
+  await postChannelMessage(channelId, componentMessage('fib_dienst_02', markdownTextDisplays([
+    [...body, markdownMeta([`Umgestellt von ${actorName}`])].join('\n'),
   ])))
 
   if (config.dutyStatusMessageId) {
@@ -2204,10 +2208,10 @@ export async function announceDutyModeChange(mode: DutyMode, actorName: string) 
 export async function sendDutyActivityCheck(input: { sessionId: string; discordId: string | null; agentName: string; clockInAt: Date }) {
   if (!botToken()) return null
   const deadline = new Date(Date.now() + DUTY_ACTIVITY_RESPONSE_MS)
-  const payload = (withMention: boolean) => componentMessage([
+  const payload = (withMention: boolean) => componentMessage('fib_dienst_03', [
     ...markdownTextDisplays([
       withMention && input.discordId ? mention(input.discordId) : null,
-      markdownHeader('⏱️', 'Sind Sie noch im Dienst?'),
+      markdownHeader('fib_dienst_03', 'Sind Sie noch im Dienst?'),
       `Sie sind seit ${discordTimestamp(input.clockInAt, 'R')} eingestempelt. Bestätigen Sie bis zur Frist (${discordTimestamp(deadline, 'R')}), um eingestempelt zu bleiben.`,
     ]),
     actionRow([{ type: 2, style: 3, custom_id: `fib_duty_activity_confirm:${input.sessionId}`, label: 'Ja, ich bin noch im Dienst' }]),
@@ -2236,10 +2240,10 @@ export const DUTY_GAME_CLOCK_IN_PREFIX = 'fib_duty_game_clock_in:'
 /** Erinnerung ans Einstempeln beim Spielstart, bei geschlossenen DMs mit Ping im Personal-Info-Channel. */
 export async function sendGameClockInReminder(input: { discordId: string; gameName: string }) {
   if (!botToken()) return null
-  const payload = (withMention: boolean) => componentMessage([
+  const payload = (withMention: boolean) => componentMessage('fib_dienst_04', [
     ...markdownTextDisplays([
       withMention ? mention(input.discordId) : null,
-      markdownHeader('🎮', 'Starten Sie gerade NERO-V Roleplay?'),
+      markdownHeader('fib_dienst_04', 'Starten Sie gerade NERO-V Roleplay?'),
       `Für **${truncate(input.gameName, 80)}** wurde noch keine Dienstzeit gestartet. Stempeln Sie sich hier ein, wenn Sie Ihren Dienst antreten.`,
     ]),
     actionRow([{ type: 2, style: 3, custom_id: `${DUTY_GAME_CLOCK_IN_PREFIX}${input.discordId}`, label: 'Jetzt einstempeln' }]),
@@ -2265,10 +2269,10 @@ export async function sendGameClockInReminder(input: { discordId: string; gameNa
 export async function sendInactivityWarning(input: { discordId: string | null; agentName: string; lastActivity: Date }) {
   if (!botToken()) return null
   const discordId = snowflake(input.discordId)
-  const payload = (withMention: boolean) => componentMessage([
+  const payload = (withMention: boolean) => componentMessage('fib_inaktiv_01', [
     ...markdownTextDisplays([
       withMention ? (discordId ? mention(discordId) : `**${input.agentName}**`) : null,
-      markdownHeader('⚠️', 'Ihre Inaktivität wurde erfasst'),
+      markdownHeader('fib_inaktiv_01', 'Ihre Inaktivität wurde erfasst'),
       `Seit ${discordTimestamp(input.lastActivity, 'R')} waren Sie weder im Dienst noch abgemeldet. Dazu wurde ein **negativer Eintrag** in Ihrer Personalakte erfasst.`,
       'Melden Sie sich ab, wenn Sie länger abwesend sind. Bei anhaltender Inaktivität wird Ihre Personalakte nach sieben Tagen gelb markiert.',
     ]),
@@ -2294,11 +2298,11 @@ export async function sendInactivityWarning(input: { discordId: string | null; a
 }
 
 /** Ersetzt die Abfrage durch das Ergebnis, damit der Button nicht erneut benutzt wird. */
-export async function resolveDutyActivityCheck(channelId: string | null, messageId: string | null, text: string) {
+export async function resolveDutyActivityCheck(channelId: string | null, messageId: string | null, text: string, design: DesignId = 'fib_dienst_03') {
   if (!channelId || !messageId || !botToken()) return
   await discordFetch<void>(`/channels/${channelId}/messages/${messageId}`, {
     method: 'PATCH',
-    body: JSON.stringify(componentMessage(markdownTextDisplays([text]))),
+    body: JSON.stringify(componentMessage(design, markdownTextDisplays([text]))),
   }).catch(() => undefined)
 }
 
@@ -2306,7 +2310,7 @@ export async function postDutyAdminLog(text: string) {
   const config = await getDiscordConfig()
   const channelId = config.dutyAdminLogChannelId || config.announcementsChannelId
   if (!channelId || !botToken()) return
-  await postChannelMessage(channelId, componentMessage(markdownTextDisplays([
+  await postChannelMessage(channelId, componentMessage('fib_dienst_05', markdownTextDisplays([
     text,
     markdownMeta([discordTimestamp(new Date(), 'f')]),
   ]))).catch(() => undefined)
@@ -2360,16 +2364,16 @@ async function absenceStatusPayload() {
   const listParts: string[] = []
 
   if (visible.length === 0) {
-    listParts.push(`> ${iconLine('✅', 'Aktuell ist niemand abgemeldet.')}`)
+    listParts.push(`> Aktuell ist niemand abgemeldet.`)
   } else {
     const lines = visible.map((notice) => {
       const agent = notice.agent
       const reason = truncate(notice.reason.replace(/\s+/g, ' ').replace(/`/g, "'"), 180)
       const dn = bracketedServiceNumber(agentBadge(agent), prefix)
       return [
-        `${iconLine('👤', `**${agentName(agent)}**`)}  ·  ${iconLine('🪪', `\`${dn}\``)}  ·  ${mention(agent.discordId)}`,
-        `> ${iconLine('🏁', `Rückkehr ${discordTimestamp(notice.endsAt, 'D')} (${discordTimestamp(notice.endsAt, 'R')})`)}`,
-        `> ${iconLine('📝', `\`${reason}\``)}`,
+        `**${agentName(agent)}**  ·  \`${dn}\`  ·  ${mention(agent.discordId)}`,
+        `> Rückkehr ${discordTimestamp(notice.endsAt, 'D')} (${discordTimestamp(notice.endsAt, 'R')})`,
+        `> \`${reason}\``,
       ].join('\n')
     })
     listParts.push(...chunkLines(lines, 3000))
@@ -2382,21 +2386,21 @@ async function absenceStatusPayload() {
     const visibleLeave = onLeaveAgents.slice(0, ABSENCE_LIST_LIMIT)
     const leaveLines = visibleLeave.map((agent) => {
       const dn = bracketedServiceNumber(agentBadge(agent), prefix)
-      const since = agent.onLeaveSince ? `${iconLine('🕒', `seit ${discordTimestamp(agent.onLeaveSince, 'D')}`)} · ` : ''
+      const since = agent.onLeaveSince ? `seit ${discordTimestamp(agent.onLeaveSince, 'D')} · ` : ''
       return [
-        `${iconLine('👤', `**${agentName(agent)}**`)}  ·  ${iconLine('🪪', `\`${dn}\``)}  ·  ${mention(agent.discordId)}`,
+        `**${agentName(agent)}**  ·  \`${dn}\`  ·  ${mention(agent.discordId)}`,
         `> ${since}\`bis auf Weiteres\``,
-        agent.onLeaveReason ? `> ${iconLine('📝', `\`${truncate(agent.onLeaveReason.replace(/\s+/g, ' ').replace(/`/g, "'"), 180)}\``)}` : null,
+        agent.onLeaveReason ? `> \`${truncate(agent.onLeaveReason.replace(/\s+/g, ' ').replace(/`/g, "'"), 180)}\`` : null,
       ].filter(Boolean).join('\n')
     })
-    leaveParts.push(`${markdownSubheading('🌴', 'Beurlaubt')}\n-# \`${onLeaveAgents.length}\` aktuell beurlaubt`, ...chunkLines(leaveLines, 3000))
+    leaveParts.push(`${markdownSubheading('Beurlaubt')}\n-# \`${onLeaveAgents.length}\` aktuell beurlaubt`, ...chunkLines(leaveLines, 3000))
     const leaveOverflow = onLeaveAgents.length - visibleLeave.length
     if (leaveOverflow > 0) leaveParts.push(`-# … und ${leaveOverflow} weitere`)
   }
 
-  return componentMessage([
+  return componentMessage('fib_abmeldung_01', [
     ...markdownTextDisplays([
-      `${markdownTitle('📋', 'Abmeldungen')}\n-# \`${absences.length}\` aktuell abgemeldet`,
+      `${markdownTitle('fib_abmeldung_01', 'Abmeldungen')}\n-# \`${absences.length}\` aktuell abgemeldet`,
       ...listParts,
       ...leaveParts,
       markdownMeta([`Stand ${discordTimestamp(new Date(), 'f')}`]),
@@ -2519,14 +2523,14 @@ export type DiscordInvestigationEventInput = {
 }
 
 const INVESTIGATION_EVENT_META = {
-  created: { icon: '🗂️', label: 'Neue Ermittlungsakte' },
-  status: { icon: '🔄', label: 'Aktenstatus geändert' },
-  clip: { icon: '🎥', label: 'Neuer Bodycam-Clip' },
-  closed: { icon: '📕', label: 'Ermittlung abgeschlossen' },
-  assignee: { icon: '👤', label: 'Ermittler zugewiesen' },
-  handover: { icon: '🤝', label: 'Fallführung übergeben' },
-  entry: { icon: '📝', label: 'Neuer Eintrag' },
-  photos: { icon: '🖼️', label: 'Neue Bilder' },
+  created: { design: 'fib_akten_03', label: 'Neue Ermittlungsakte' },
+  status: { design: 'fib_akten_04', label: 'Aktenstatus geändert' },
+  clip: { design: 'fib_akten_05', label: 'Neuer Bodycam-Clip' },
+  closed: { design: 'fib_akten_06', label: 'Ermittlung abgeschlossen' },
+  assignee: { design: 'fib_akten_07', label: 'Ermittler zugewiesen' },
+  handover: { design: 'fib_akten_08', label: 'Fallführung übergeben' },
+  entry: { design: 'fib_akten_09', label: 'Neuer Eintrag' },
+  photos: { design: 'fib_akten_10', label: 'Neue Bilder' },
 } as const
 
 export async function sendDiscordInvestigationEvent(event: DiscordInvestigationEventInput) {
@@ -2549,8 +2553,9 @@ export async function sendDiscordInvestigationEvent(event: DiscordInvestigationE
   ].filter((row) => Boolean(row.value))
 
   const payload = componentMessage(
+    meta.design,
     markdownTextDisplays([
-      markdownHeader(meta.icon, meta.label, event.title),
+      markdownHeader(meta.design, meta.label, event.title),
       event.note ? markdownQuote(event.note) : null,
       rows.length ? markdownRows(rows) : null,
       markdownMeta([discordTimestamp(new Date(), 'f')]),
@@ -2696,10 +2701,10 @@ export async function postDiscordFile(
   file: { data: Uint8Array; name: string; type: string },
   attempt = 0,
 ): Promise<{ id: string; channel_id: string }> {
-  const form = new FormData()
-  form.append('payload_json', JSON.stringify({ ...payload, attachments: [{ id: 0, filename: file.name }] }))
-  form.append('files[0]', new Blob([file.data as BlobPart], { type: file.type }), file.name)
   const viaWebhook = 'webhookUrl' in target
+  const form = new FormData()
+  form.append('payload_json', resolveDesignEmojis(JSON.stringify({ ...payload, attachments: [{ id: 0, filename: file.name }] }), viaWebhook ? null : 'dashboard'))
+  form.append('files[0]', new Blob([file.data as BlobPart], { type: file.type }), file.name)
   const res = await fetch(viaWebhook ? `${target.webhookUrl}?wait=true&with_components=true` : `${API_BASE}/channels/${target.channelId}/messages`, {
     method: 'POST',
     headers: viaWebhook ? {} : { authorization: `Bot ${botToken()}` },

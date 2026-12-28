@@ -11,7 +11,7 @@ export class SystemModule extends BotModule {
   }
   private permissionsBody() {
     const p = this.config().permissions
-    return `🛡️ \`Admin-Rollen:\` ${p.adminRoleIds.map((id) => `<@&${id}>`).join(', ') || '`keine`'}\n👤 \`Owner-User:\` ${p.ownerUserIds.map((id) => `<@${id}>`).join(', ') || '`keine`'}\n⚙️ \`Manage-Server erlaubt:\` \`${p.allowManageServer ? 'ja' : 'nein'}\``
+    return `\`Admin-Rollen:\` ${p.adminRoleIds.map((id) => `<@&${id}>`).join(', ') || '`keine`'}\n\`Owner-User:\` ${p.ownerUserIds.map((id) => `<@${id}>`).join(', ') || '`keine`'}\n\`Manage-Server erlaubt:\` \`${p.allowManageServer ? 'ja' : 'nein'}\``
   }
   async onSlashCommand(i: Interaction) {
     if (i.name !== 'system' || !await this.ensureManager(i)) return
@@ -20,8 +20,8 @@ export class SystemModule extends BotModule {
     if (command === 'reload') {
       await this.configService.reload()
       this.onReady()
-      await this.reply(i, success(this.config(), '⚙️ • Die Konfiguration wurde neu geladen.'))
-    } else if (command === 'perms-status') await this.reply(i, systemContainer(this.config(), '🛡️ Berechtigungen · Status', this.permissionsBody()))
+      await this.reply(i, success('Die Konfiguration wurde neu geladen.'))
+    } else if (command === 'perms-status') await this.reply(i, systemContainer('fib_rechte_01', 'Berechtigungen · Status', this.permissionsBody()))
     else {
       const role = command.startsWith('perm-role-')
       const key = role ? 'permissions.admin-role-ids' : 'permissions.owner-user-ids'
@@ -31,7 +31,7 @@ export class SystemModule extends BotModule {
       if (command.endsWith('-add')) ids.add(id)
       else ids.delete(id)
       await this.configService.setProperties({ [key]: [...ids].join(',') })
-      await this.reply(i, success(this.config(), `Berechtigungen aktualisiert.\n${this.permissionsBody()}`))
+      await this.reply(i, success(`Berechtigungen aktualisiert.\n${this.permissionsBody()}`))
     }
   }
   onReady() {

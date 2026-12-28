@@ -25,12 +25,13 @@ import {
   separator,
   textDisplay,
 } from './discord-components'
+import { resolveDesignEmojis, type DesignId } from './discord-design'
 
-const SEVERITY_META: Record<WebhookSeverity, { icon: string; label: string }> = {
-  info: { icon: 'ℹ️', label: 'Information' },
-  success: { icon: '✅', label: 'Erfolg' },
-  warning: { icon: '⚠️', label: 'Warnung' },
-  error: { icon: '❌', label: 'Fehler' },
+const SEVERITY_META: Record<WebhookSeverity, { design: DesignId; label: string }> = {
+  info: { design: 'fib_system_02', label: 'Information' },
+  success: { design: 'fib_system_02', label: 'Erfolg' },
+  warning: { design: 'fib_system_01', label: 'Warnung' },
+  error: { design: 'fib_system_01', label: 'Fehler' },
 }
 
 const MAX_TEXT_DISPLAY = 4000
@@ -72,12 +73,12 @@ export async function sendDiscordWebhookEvent(event: WebhookEvent) {
 
   const errorText = stringifyError(event.error)
   const body = [
-    markdownHeader(severityMeta.icon, event.title),
+    markdownHeader(severityMeta.design, event.title),
     event.description ? markdownQuote(event.description) : '',
     event.fields?.length
       ? markdownRows(event.fields.map((field) => ({ label: field.name, value: field.value })))
       : '',
-    errorText ? `${markdownSubheading('🧾', 'Fehlerdetails')}\n\`\`\`\n${truncate(errorText, 3500)}\n\`\`\`` : '',
+    errorText ? `${markdownSubheading('Fehlerdetails')}\n\`\`\`\n${truncate(errorText, 3500)}\n\`\`\`` : '',
     markdownMeta([
       severityMeta.label,
       `Quelle: \`${event.source ?? 'server'}\``,
@@ -90,12 +91,14 @@ export async function sendDiscordWebhookEvent(event: WebhookEvent) {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
+      // Webhooks zeigen keine Anwendungs-Emojis, nur das Banner.
+      body: resolveDesignEmojis(JSON.stringify({
         username: 'FIB Monitor',
         ...componentMessage(
+          severityMeta.design,
           body.flatMap((content, index) => index === 0 ? [textDisplay(content)] : [separator(), textDisplay(content)]),
         ),
-      }),
+      }), null),
       signal: AbortSignal.timeout(5000),
     })
     if (!res.ok) {

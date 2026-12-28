@@ -59,11 +59,11 @@ export abstract class BotModule {
   protected async ensureManager(interaction: Interaction) {
     const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, errorContainer(config, 'Diese Commands funktionieren nur auf einem Server.'))
+      await this.reply(interaction, errorContainer('Diese Commands funktionieren nur auf einem Server.'))
       return false
     }
     if (!canManage(this.client, interaction.member, config)) {
-      await this.reply(interaction, errorContainer(config, config.emojis.markdown('warning') + ' • Dir fehlt die Berechtigung für dieses Bot-System.'))
+      await this.reply(interaction, errorContainer('Dir fehlt die Berechtigung für dieses Bot-System.'))
       return false
     }
     return true

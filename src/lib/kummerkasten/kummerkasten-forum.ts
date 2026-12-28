@@ -3,7 +3,6 @@ import { DiscordApiError, discordFetch, getDiscordConfig, postChannelMessageWith
 import {
   actionRow,
   componentMessage,
-  iconLine,
   linkButton,
   markdownPlain,
   markdownQuote,
@@ -124,17 +123,17 @@ export function splitMessage(value: string, max: number) {
 export function kummerkastenCard(entry: EntryRow, url?: string) {
   const number = kummerkastenNumber(entry.id)
   const sender = entry.anonymous
-    ? iconLine('🕶️', '**Absender:** Anonym, Rückfragen sind nicht möglich')
-    : iconLine('👤', `**Absender:** ${markdownPlain(entry.authorName ?? 'Unbekannt')} · <@${entry.authorDiscordId}> · \`${entry.authorDiscordId}\``)
+    ? '**Absender:** Anonym, Rückfragen sind nicht möglich'
+    : `**Absender:** ${markdownPlain(entry.authorName ?? 'Unbekannt')} · <@${entry.authorDiscordId}> · \`${entry.authorDiscordId}\``
   const unix = Math.floor(entry.createdAt.getTime() / 1000)
   const truncated = entry.message.length > CARD_MESSAGE_CHARS
 
   const components = [
     textDisplay([
-      markdownTitle('📮', `${number} · ${markdownPlain(clip(entry.subject, 120))}`),
+      markdownTitle('fib_kummer_01', `${number} · ${markdownPlain(clip(entry.subject, 120))}`),
       sender,
-      iconLine('🕓', `**Eingegangen:** <t:${unix}:f>`),
-      iconLine('📌', `**Status:** ${KUMMERKASTEN_STATUS_LABELS[entry.status]}`),
+      `**Eingegangen:** <t:${unix}:f>`,
+      `**Status:** ${KUMMERKASTEN_STATUS_LABELS[entry.status]}`,
     ].join('\n')),
     separator(),
     textDisplay(markdownQuote(markdownPlain(truncated ? entry.message.slice(0, CARD_MESSAGE_CHARS) + ' …' : entry.message))
@@ -142,7 +141,7 @@ export function kummerkastenCard(entry: EntryRow, url?: string) {
   ]
   if (url) components.push(actionRow([linkButton('Im Dashboard öffnen', url)]))
   // Keine Pings: Die Erwähnung dient nur als klickbares Profil.
-  return componentMessage(components, { allowedMentions: { parse: [] } })
+  return componentMessage('fib_kummer_01', components, { allowedMentions: { parse: [] } })
 }
 
 function dashboardUrl(id: number) {
@@ -203,7 +202,7 @@ export async function syncKummerkastenPost(id: number): Promise<string | null> {
       for (const part of splitMessage(entry.message.slice(CARD_MESSAGE_CHARS), FOLLOW_UP_CHARS)) {
         await discordFetch(`/channels/${thread.id}/messages`, {
           method: 'POST',
-          body: JSON.stringify(componentMessage([textDisplay(markdownQuote(markdownPlain(part)))])),
+          body: JSON.stringify(componentMessage(null, [textDisplay(markdownQuote(markdownPlain(part)))])),
         })
       }
     }
@@ -212,7 +211,7 @@ export async function syncKummerkastenPost(id: number): Promise<string | null> {
       try {
         const data = await readKummerkastenImage(entry.imageFilename)
         const filename = entry.imageMimeType === 'image/png' ? 'bild.png' : 'bild.jpg'
-        await postChannelMessageWithFiles(thread.id, componentMessage([mediaGallery([`attachment://${filename}`])]), [
+        await postChannelMessageWithFiles(thread.id, componentMessage(null, [mediaGallery([`attachment://${filename}`])]), [
           { name: filename, data, contentType: entry.imageMimeType ?? 'image/jpeg' },
         ])
       } catch (error) {

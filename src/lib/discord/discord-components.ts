@@ -1,3 +1,5 @@
+import { designBanner, designEmoji, type DesignId } from './discord-design'
+
 export const DISCORD_COMPONENTS_V2_FLAG = 1 << 15
 
 export type DiscordMessageComponent = Record<string, unknown>
@@ -53,11 +55,16 @@ export function linkButton(label: string, url: string): DiscordMessageComponent 
   }
 }
 
+/**
+ * Meldung in einem Container. Das Motiv liefert das Banner ganz oben; `null` nur
+ * für reine Fortsetzungen direkt unter einer Meldung, die schon ein Banner hat.
+ */
 export function componentMessage(
+  design: DesignId | null,
   components: DiscordMessageComponent[],
   options?: { allowedMentions?: Record<string, unknown>; accentColor?: number },
 ) {
-  const box = container(components)
+  const box = container(design ? [designBanner(design), ...components] : components)
   // Akzent nur, wo die Farbe etwas bedeutet (z. B. Aktenstatus).
   if (options?.accentColor !== undefined) box.accent_color = options.accentColor
   return {
@@ -67,67 +74,20 @@ export function componentMessage(
   }
 }
 
-/** Einheitliches Zeilenformat aller Meldungen: Emoji in Inline-Code, `›` als Trenner zum Text. */
-export function iconLine(icon: string, text: string) {
-  return `\`${icon}\` › ${text}`
+/** Zwischenüberschrift innerhalb einer Meldung. */
+export function markdownSubheading(title: string) {
+  return `### ${title}`
 }
 
-/** Zwischenüberschrift im selben Format wie die Zeilen. */
-export function markdownSubheading(icon: string, title: string) {
-  return `### ${iconLine(icon, title)}`
-}
-
-/** Großer Titel; das Emoji steht wie in den Zeilen in Inline-Code. */
-export function markdownTitle(icon: string, title: string) {
-  return `# \`${icon}\` ${title}`
+/** Großer Titel mit dem Emoji des Motivs. */
+export function markdownTitle(design: DesignId, title: string) {
+  return `# ${designEmoji(design)} ${title}`
 }
 
 /** Titelzeile; der Betreff (meist ein Name) steht fett darunter statt in derselben Zeile. */
-export function markdownHeader(icon: string, title: string, subject?: string | null) {
-  return `${markdownTitle(icon, title)}${subject?.trim() ? `\n**${markdownPlain(subject.trim())}**` : ''}`
-}
-
-const ROW_ICONS: Record<string, string> = {
-  'Grund': '📝',
-  'Einstufung': '📊',
-  'Maßnahme': '⚖️',
-  'Verstoß': '🚫',
-  'Suspendiert bis': '⏳',
-  'Erschwerend': '🔺',
-  'Mildernd': '🔻',
-  'Weitere Folge': '📌',
-  'Vier-Augen-Bestätigung': '👥',
-  'Status': '🔄',
-  'Alter Rang': '⏮️',
-  'Neuer Rang': '🎖️',
-  'Zurückgesetzt von': '⏮️',
-  'Zurückgesetzt auf': '🎖️',
-  'DN-Wechsel': '🪪',
-  'Dienstnummer': '🪪',
-  'Vorgesehener Rang': '🎖️',
-  'Vertrag': '📄',
-  'Eintrittsdatum': '📅',
-  'Eingereicht von': '✍️',
-  'Erfasst von': '👤',
-  'Von': '📅',
-  'Bis': '🏁',
-  'Zeitraum': '🗓️',
-  'Art': '🏷️',
-  'Typ': '🏷️',
-  'Start': '🕒',
-  'Ende': '🏁',
-  'Ort': '📍',
-  'Aktenzeichen': '🗂️',
-  'Fallführung': '🕵️',
-  'Ermittler': '🕵️',
-  'Zugewiesen': '👥',
-  'Priorität': '🚩',
-  'Vorher': '⏮️',
-  'Jetzt': '⏭️',
-  'Größe': '💾',
-  'Erfassung': '⚙️',
-  'Im Dienst': '🟢',
-  'Dienstzeit dieser Woche': '⏱️',
+export function markdownHeader(design: DesignId, title: string, subject?: string | null) {
+  return `${markdownTitle(design, title)}${subject?.trim() ? `
+**${markdownPlain(subject.trim())}**` : ''}`
 }
 
 // Mentions, Rollen, Channels, Zeitstempel, Custom-Emojis, Links und vorhandener
@@ -174,21 +134,16 @@ export function markdownPlain(value: string) {
 
 const LONG_VALUE_CHARS = 90
 
-export function rowIcon(label: string) {
-  return ROW_ICONS[label] ?? '▫️'
-}
-
-export function markdownRows(rows: Array<{ label: string; value: string | null | undefined; icon?: string }>) {
+export function markdownRows(rows: Array<{ label: string; value: string | null | undefined }>) {
   return rows
-    .filter((row): row is { label: string; value: string; icon?: string } => Boolean(row.value?.trim()))
+    .filter((row): row is { label: string; value: string } => Boolean(row.value?.trim()))
     .map((row) => {
-      const icon = row.icon ?? rowIcon(row.label)
       const value = row.value.trim()
       // Längere Freitexte (Begründungen, Notizen) lesen sich als Zitat besser als als Code.
       if (value.includes('\n') || value.length > LONG_VALUE_CHARS) {
-        return `${iconLine(icon, `**${row.label}**`)}\n${markdownQuote(value.replace(/\*\*/g, ''))}`
+        return `**${row.label}**\n${markdownQuote(value.replace(/\*\*/g, ''))}`
       }
-      return iconLine(icon, `**${row.label}:** ${markdownPlain(value.replace(/\*\*/g, ''))}`)
+      return `**${row.label}:** ${markdownPlain(value.replace(/\*\*/g, ''))}`
     })
     .join('\n')
 }

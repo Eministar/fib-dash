@@ -19,33 +19,33 @@ test('Embed: Container mit Überschrift, Angaben und dem Video', () => {
   const { message, parts, text } = build({ endedAt: new Date('2026-10-25T01:00:30Z'), kills: 2, victims: ['NV | Aki | FIB [865]', 'Max_Muster'] })
   assert.equal(message.flags, 1 << 15)
   assert.deepEqual(message.allowed_mentions, { parse: [] })
-  assert.deepEqual(parts.map((part) => part.type), [10, 12, 14, 10])
-  assert.equal(parts[1].items![0].media.url, 'attachment://clip.mp4')
-  assert.match(text, /^# `🎯` Kill-Clip · 2 Kills$/m)
-  assert.match(text, /`👤` › \*\*Agent Perez\*\* \(01\)/)
-  assert.ok(text.includes(`\`🕒\` › <t:${s}:D> · <t:${s}:T> – <t:${s + 44}:T> (<t:${s}:R>)`), text)
+  assert.deepEqual(parts.map((part) => part.type), [12, 10, 12, 14, 10])
+  assert.equal(parts[2].items![0].media.url, 'attachment://clip.mp4')
+  assert.match(text, /^# :fib_clips_01: Kill-Clip · 2 Kills$/m)
+  assert.match(text, /^\*\*Agent Perez\*\* \(01\)$/m)
+  assert.ok(text.includes(`<t:${s}:D> · <t:${s}:T> – <t:${s + 44}:T> (<t:${s}:R>)`), text)
   // Namen bleiben lesbar, Markdown wird entschärft.
-  assert.match(text, /`☠️` › NV \\\| Aki \\\| FIB \\\[865\\\] · Max\\_Muster/)
+  assert.match(text, /^\*\*Ausgeschaltet:\*\* NV \\\| Aki \\\| FIB \\\[865\\\] · Max\\_Muster/m)
 })
 
 test('Ein Kill ohne Namen, mehrere Teile, viele Namen werden gekürzt', () => {
   const single = build({}).text
   assert.match(single, /1 Kill$/m)
-  assert.doesNotMatch(single, /☠️| – |Getötet von|Tod/)
+  assert.doesNotMatch(single, /Ausgeschaltet| – |Getötet von|Tod/)
   assert.match(build({ kills: 3, part: 2, parts: 3 }).text, /Teil 2\/3/)
   assert.match(build({ kills: 12, victims: Array.from({ length: 12 }, (_, i) => `Spieler${i}`) }).text, /und 2 weitere/)
 })
 
 test('Tod-Clips heißen auch so, gemischte Serien nennen beides', () => {
   const death = build({ kills: 0, deaths: 1, killers: ['Max_Muster'] }).text
-  assert.match(death, /^# `💀` Tod-Clip · 1 Tod$/m)
-  assert.match(death, /`🔻` › Getötet von Max\\_Muster/)
-  assert.match(build({ kills: 2, deaths: 1 }).text, /^# `🎯` Kill-Clip · 2 Kills · 1 Tod$/m)
+  assert.match(death, /^# :fib_clips_02: Tod-Clip · 1 Tod$/m)
+  assert.match(death, /\*\*Getötet von:\*\* Max\\_Muster/)
+  assert.match(build({ kills: 2, deaths: 1 }).text, /^# :fib_clips_01: Kill-Clip · 2 Kills · 1 Tod$/m)
 })
 
 test('Aufnahme: Programm, Encoder und Codec, nur wenn die App sie meldet', () => {
   const nvenc = build({ recording: { program: 'FIB Self-Clip', encoder: 'NVIDIA (NVENC)', codec: 'H.264' } }).text
-  assert.match(nvenc, /`🎥` › Aufgenommen mit FIB Self\\-Clip · NVIDIA \\\(NVENC\\\) · H\.264$/m)
+  assert.match(nvenc, /^Aufgenommen mit FIB Self\\-Clip · NVIDIA \\\(NVENC\\\) · H\.264$/m)
   assert.match(build({ recording: { program: 'Medal' } }).text, /Aufgenommen mit Medal$/m)
   assert.doesNotMatch(build({}).text, /Aufgenommen/)
 })
@@ -83,6 +83,8 @@ test('Video-Adresse aus Anhang oder Embed, nur von Discord', () => {
   assert.equal(messageVideoUrl({ attachments: [{ url }] }), url)
   assert.equal(messageVideoUrl({ attachments: [], components: [{ components: [{}, { items: [{ media: { url } }] }] }] }), url)
   assert.equal(messageVideoUrl({ components: [{ items: [{ media: { url: 'https://boese.example/clip.mp4' } }] }] }), null)
+  // Neue Meldungen tragen oben das Banner, das Video kommt danach.
+  assert.equal(messageVideoUrl({ components: [{ components: [{ items: [{ media: { url: 'https://nerovfib.de/discord/banners/fib_clips_01.webp?v=1' } }] }, { items: [{ media: { url } }] }] }] }), url)
   assert.equal(messageVideoUrl({}), null)
 })
 

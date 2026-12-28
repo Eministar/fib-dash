@@ -2,7 +2,7 @@
  * Wöchentlicher Bericht an die Leitung. Reine Logik – Zeitfenster, Vergleich
  * und Nachrichtentext –, damit sie ohne Datenbank und Discord testbar bleibt.
  */
-import { actionRow, componentMessage, iconLine, linkButton, markdownHeader, markdownMeta, markdownRows, separator, textDisplay } from '@/lib/discord/discord-components'
+import { actionRow, componentMessage, linkButton, markdownHeader, markdownMeta, markdownRows, separator, textDisplay } from '@/lib/discord/discord-components'
 
 /** Ab dieser Stunde (Serverzeit) am Montag wird gesendet. */
 export const WEEKLY_REPORT_HOUR = 8
@@ -108,26 +108,26 @@ export function weeklyReportMessage(data: WeeklyReportData, statisticsUrl?: stri
   const range = `${dayFormat.format(data.window.start)}–${dayFormat.format(lastDay)}`
 
   const rows = markdownRows([
-    { label: 'Einstellungen', value: formatWeeklyDelta(data.hires), icon: '🆕' },
-    { label: 'Kündigungen', value: formatWeeklyDelta(data.terminations), icon: '🚪' },
-    { label: 'Beförderungen', value: formatWeeklyDelta(data.promotions), icon: '⬆️' },
-    { label: 'Degradierungen', value: formatWeeklyDelta(data.demotions), icon: '⬇️' },
-    { label: 'Sanktionen', value: formatWeeklyDelta(data.sanctions), icon: '⚖️' },
-    { label: 'Dienststunden', value: formatWeeklyDelta(data.dutyMs, formatDuration), icon: '⏱️' },
-    { label: 'Im Dienst gewesen', value: `${data.dutyParticipants} von ${data.currentAgents} Agents`, icon: '👥' },
+    { label: 'Einstellungen', value: formatWeeklyDelta(data.hires) },
+    { label: 'Kündigungen', value: formatWeeklyDelta(data.terminations) },
+    { label: 'Beförderungen', value: formatWeeklyDelta(data.promotions) },
+    { label: 'Degradierungen', value: formatWeeklyDelta(data.demotions) },
+    { label: 'Sanktionen', value: formatWeeklyDelta(data.sanctions) },
+    { label: 'Dienststunden', value: formatWeeklyDelta(data.dutyMs, formatDuration) },
+    { label: 'Im Dienst gewesen', value: `${data.dutyParticipants} von ${data.currentAgents} Agents` },
   ])
 
   const top = data.topDuty.length > 0
-    ? `${iconLine('🏆', '**Meiste Dienstzeit**')}\n${data.topDuty.map((row, index) => `${index + 1}. ${row.name} · \`${formatDuration(row.durationMs)}\``).join('\n')}`
+    ? `**Meiste Dienstzeit**\n${data.topDuty.map((row, index) => `${index + 1}. ${row.name} · \`${formatDuration(row.durationMs)}\``).join('\n')}`
     : null
 
   const components = [
-    textDisplay(markdownHeader('📊', `Wochenbericht KW ${isoWeekNumber(data.window.start)}`, range)),
+    textDisplay(markdownHeader('fib_woche_01', `Wochenbericht KW ${isoWeekNumber(data.window.start)}`, range)),
     separator(),
     textDisplay(rows),
     ...(top ? [separator(), textDisplay(top)] : []),
     textDisplay(markdownMeta(['Vergleich mit der Vorwoche', `Personalstand ${data.currentAgents}`])),
     ...(statisticsUrl ? [actionRow([linkButton('Statistik öffnen', statisticsUrl)])] : []),
   ]
-  return componentMessage(components)
+  return componentMessage('fib_woche_01', components)
 }

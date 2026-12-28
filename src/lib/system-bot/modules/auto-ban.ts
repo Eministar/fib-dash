@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import type { Interaction } from '../discord/interaction'
 import { messageMember } from '../discord/message-utils'
@@ -93,11 +92,10 @@ export class AutoBanModule extends BotModule {
   async onSlashCommand(interaction: Interaction) {
     if (interaction.name !== COMMAND) return
     if (!(await this.ensureManager(interaction))) return
-    const config = this.config()
     try {
       switch (interaction.subcommandName) {
         case 'setup': await this.setup(interaction); break
-        case 'status': await this.reply(interaction, this.statusContainer(config, await findSettings(interaction.guildId!))); break
+        case 'status': await this.reply(interaction, this.statusContainer(await findSettings(interaction.guildId!))); break
         case 'bypass-role-add': await this.updateBypass(interaction, 'role', true); break
         case 'bypass-role-remove': await this.updateBypass(interaction, 'role', false); break
         case 'bypass-user-add': await this.updateBypass(interaction, 'user', true); break
@@ -105,7 +103,7 @@ export class AutoBanModule extends BotModule {
       }
     } catch (exception) {
       this.log.error('Auto-Bann-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
@@ -133,12 +131,12 @@ export class AutoBanModule extends BotModule {
     else if (channelOption) settings = { ...settings, enabled: true }
 
     if (settings.enabled && isBlankId(settings.channelId)) {
-      await this.reply(interaction, error(this.config(), 'Setze zuerst einen Auto-Bann-Kanal.'))
+      await this.reply(interaction, error('Setze zuerst einen Auto-Bann-Kanal.'))
       return
     }
     await saveSettings(settings)
-    void this.upsertPanelMessage(this.config(), settings)
-    await this.reply(interaction, this.statusContainer(this.config(), settings))
+    void this.upsertPanelMessage(settings)
+    await this.reply(interaction, this.statusContainer(settings))
   }
 
   private async updateBypass(interaction: Interaction, kind: 'role' | 'user', add: boolean) {
@@ -146,21 +144,21 @@ export class AutoBanModule extends BotModule {
     if (kind === 'role') {
       const role = interaction.getOption('rolle')?.getAsRole()
       if (!role) {
-        await this.reply(interaction, error(this.config(), 'Die Rolle fehlt.'))
+        await this.reply(interaction, error('Die Rolle fehlt.'))
         return
       }
       settings = { ...settings, bypassRoleIds: updateIds(settings.bypassRoleIds, role.id, add) }
     } else {
       const user = interaction.getOption('user')?.getAsUser()
       if (!user) {
-        await this.reply(interaction, error(this.config(), 'Der User fehlt.'))
+        await this.reply(interaction, error('Der User fehlt.'))
         return
       }
       settings = { ...settings, bypassUserIds: updateIds(settings.bypassUserIds, user.id, add) }
     }
     await saveSettings(settings)
     void this.refreshSavedPanel(interaction.guildId!)
-    await this.reply(interaction, this.statusContainer(this.config(), settings))
+    await this.reply(interaction, this.statusContainer(settings))
   }
 
   private async autoBan(message: ApiMessage) {
@@ -205,39 +203,35 @@ export class AutoBanModule extends BotModule {
     }
   }
 
-  private statusContainer(config: BotConfig, settings: AutoBanSettings) {
-    return systemContainer(config, title(config, 'shield', 'Bärenfalle', 'Status'),
-      `${config.emojis.markdown('settings')} \`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-      + `${config.emojis.markdown('folder')} \`Kanal:\` ${isBlankId(settings.channelId) ? '`nicht gesetzt`' : channelMention(settings.channelId)}\n`
-      + `${config.emojis.markdown('document')} \`Panel:\` \`${isBlankId(settings.panelMessageId) ? 'nicht gesetzt' : settings.panelMessageId}\`\n`
-      + `${config.emojis.markdown('warning')} \`Aktion:\` \`Ban + Nachrichten der letzten ${MESSAGE_DELETE_DAYS} Tage löschen\`\n`
-      + `${config.emojis.markdown('shield')} \`Durchgeführte Bans:\` \`${settings.banCount}\`\n`
-      + `${config.emojis.markdown('staff')} \`Bypass-Rollen:\` ${roleMentions(settings.bypassRoleIds)}\n`
-      + `${config.emojis.markdown('user')} \`Bypass-User:\` ${userMentions(settings.bypassUserIds)}\n`,
-      'AUTOBAN')
+  private statusContainer(settings: AutoBanSettings) {
+    return systemContainer('fib_falle_02', title('Bärenfalle', 'Status'), `\`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+      + `\`Kanal:\` ${isBlankId(settings.channelId) ? '`nicht gesetzt`' : channelMention(settings.channelId)}\n`
+      + `\`Panel:\` \`${isBlankId(settings.panelMessageId) ? 'nicht gesetzt' : settings.panelMessageId}\`\n`
+      + `\`Aktion:\` \`Ban + Nachrichten der letzten ${MESSAGE_DELETE_DAYS} Tage löschen\`\n`
+      + `\`Durchgeführte Bans:\` \`${settings.banCount}\`\n`
+      + `\`Bypass-Rollen:\` ${roleMentions(settings.bypassRoleIds)}\n`
+      + `\`Bypass-User:\` ${userMentions(settings.bypassUserIds)}\n`)
   }
 
-  private panelMessage(config: BotConfig, settings: AutoBanSettings): MessagePayload {
+  private panelMessage(settings: AutoBanSettings): MessagePayload {
     return {
       componentsV2: true,
-      components: [systemContainer(config, title(config, 'shield', 'Bärenfalle', 'Aktiv'),
-        'Jede Nachricht in diesem Kanal löst automatisch einen Bann aus.\n\n'
-        + `${config.emojis.markdown('settings')} \`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
-        + `${config.emojis.markdown('shield')} \`Gebannte Member:\` \`${settings.banCount}\`\n`
-        + `${config.emojis.markdown('staff')} \`Bypass-Rollen:\` \`${settings.bypassRoleIds.length}\`\n`
-        + `${config.emojis.markdown('user')} \`Bypass-User:\` \`${settings.bypassUserIds.length}\`\n`,
-        'AUTOBAN')],
+      components: [systemContainer('fib_falle_01', title('Bärenfalle', 'Aktiv'), 'Jede Nachricht in diesem Kanal löst automatisch einen Bann aus.\n\n'
+        + `\`Status:\` \`${settings.enabled ? 'aktiv' : 'inaktiv'}\`\n`
+        + `\`Gebannte Member:\` \`${settings.banCount}\`\n`
+        + `\`Bypass-Rollen:\` \`${settings.bypassRoleIds.length}\`\n`
+        + `\`Bypass-User:\` \`${settings.bypassUserIds.length}\`\n`)],
     }
   }
 
-  private async upsertPanelMessage(config: BotConfig, settings: AutoBanSettings) {
+  private async upsertPanelMessage(settings: AutoBanSettings) {
     if (isBlankId(settings.channelId)) return
     const channel = this.messageChannel(settings.guildId, settings.channelId)
     if (!channel) {
       this.log.warn(`Bärenfallen-Panel konnte nicht gesendet werden: Kanal ${settings.channelId} nicht gefunden.`)
       return
     }
-    const message = this.panelMessage(config, settings)
+    const message = this.panelMessage(settings)
     if (!isBlankId(settings.panelMessageId)) {
       try {
         await this.client.editMessage(channel.id, settings.panelMessageId, message)
@@ -259,7 +253,7 @@ export class AutoBanModule extends BotModule {
     try {
       const settings = await findSettings(guildId)
       if (isBlankId(settings.channelId) || isBlankId(settings.panelMessageId)) return
-      await this.upsertPanelMessage(this.config(), settings)
+      await this.upsertPanelMessage(settings)
     } catch (exception) {
       this.log.warn('Bärenfallen-Panel konnte nicht aktualisiert werden.', exception)
     }

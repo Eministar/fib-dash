@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma'
-import type { BotConfig } from '../config'
 import { opt, slash, sub, type SlashCommand } from '../commands'
 import { actionRow, Buttons, disabled, divider, label, modal, selectOption, stringSelect, textDisplay, textInput, TextInputStyle, type Button } from '../discord/components'
 import type { Interaction } from '../discord/interaction'
@@ -250,49 +249,44 @@ function truncate(value: string | null | undefined, maxLength: number) {
   return safe.length <= maxLength ? safe : safe.substring(0, maxLength - 1) + '…'
 }
 
-/** Container mit Akzentfarbe (JDA: Container#withAccentColor). */
-function colored(children: ApiComponent[], color: number) {
-  return container(children, 'DEFAULT', color)
-}
-
-export function lawPanel(config: BotConfig) {
-  return colored([
-    textDisplay(`${heading(config, 'shield', 'Strafbuch', null)}\n\nDurchsuche alle Gesetzbücher nach Nummer, Name oder Wortlaut,\noder blättere durch die vollständige Übersicht.\n`),
+export function lawPanel() {
+  return container('fib_strafbuch_01', [
+    textDisplay(`${heading('fib_strafbuch_01', 'Strafbuch')}\n\nDurchsuche alle Gesetzbücher nach Nummer, Name oder Wortlaut,\noder blättere durch die vollständige Übersicht.\n`),
     divider(),
-    actionRow(Buttons.primary(BUTTON_SEARCH, 'Suche', config.emojis.emoji('question')), Buttons.secondary(BUTTON_OVERVIEW, 'Übersicht', config.emojis.emoji('document'))),
+    actionRow(Buttons.primary(BUTTON_SEARCH, 'Suche'), Buttons.secondary(BUTTON_OVERVIEW, 'Übersicht')),
   ], DEFAULT_COLOR)
 }
 
-function overview(config: BotConfig, books: LawBook[]) {
-  if (books.length === 0) return systemContainer(config, title(config, 'shield', 'Strafbuch', 'Übersicht'), '`keine Gesetzbücher hinterlegt`')
-  const children: ApiComponent[] = [textDisplay(heading(config, 'shield', 'Gesetzbücher', books.length + ' Bücher')), divider()]
+function overview(books: LawBook[]) {
+  if (books.length === 0) return systemContainer('fib_strafbuch_02', title('Strafbuch', 'Übersicht'), '`keine Gesetzbücher hinterlegt`')
+  const children: ApiComponent[] = [textDisplay(heading('fib_strafbuch_02', 'Gesetzbücher', books.length + ' Bücher')), divider()]
   if (books.length > MAX_BUTTONS) {
     children.push(textDisplay(books.length > MAX_OPTIONS
       ? `-# Nur die ersten ${MAX_OPTIONS} Bücher sind hier wählbar. Nutze \`/gesetz suche\` für die übrigen ${books.length - MAX_OPTIONS}.`
       : '-# Zu viele Bücher für Buttons — wähle eines aus der Liste.'))
     children.push(actionRow(stringSelect(SELECT_BOOK_MENU, books.slice(0, MAX_OPTIONS).map((book) => selectOption(truncate(book.name, 100), book.bookKey)), { placeholder: 'Gesetzbuch auswählen' })))
-    return colored(children, DEFAULT_COLOR)
+    return container('fib_strafbuch_02', children, DEFAULT_COLOR)
   }
   const buttons = books.map((book) => Buttons.secondary(BUTTON_BOOK_PREFIX + book.bookKey + ':0', truncate(book.name, 80)))
   for (let index = 0; index < buttons.length; index += 5) children.push(actionRow(...buttons.slice(index, index + 5)))
-  return colored(children, DEFAULT_COLOR)
+  return container('fib_strafbuch_02', children, DEFAULT_COLOR)
 }
 
 function paragraphMenu(customId: string, page: LawParagraph[]) {
   return stringSelect(customId, page.map((paragraph) => selectOption(truncate(paragraph.nummer + ' ' + paragraph.name, 100), paragraph.nummer, truncate(strafeKurz(paragraph), 100))), { placeholder: 'Paragraph auswählen für Details' })
 }
 
-function bookPage(config: BotConfig, book: LawBook, all: LawParagraph[], pageIndex: number) {
+function bookPage(book: LawBook, all: LawParagraph[], pageIndex: number) {
   const pages = paginate(all)
   const safeIndex = Math.max(0, Math.min(pageIndex, pages.length - 1))
   const page = pages[safeIndex]
-  let body = heading(config, 'shield', book.name, all.length + ' Paragraphen')
+  let body = heading('fib_strafbuch_02', book.name, all.length + ' Paragraphen')
   if (book.beschreibung.trim()) body += '\n-# ' + truncate(book.beschreibung, 200)
   if (pages.length > 1) body += '\n-# Seite ' + (safeIndex + 1) + ' von ' + pages.length
   const children: ApiComponent[] = [textDisplay(body), divider()]
   if (page.length === 0) {
     children.push(textDisplay('`dieses Gesetzbuch hat keine Paragraphen`'), actionRow(Buttons.secondary(BUTTON_OVERVIEW, 'Zur Übersicht')))
-    return colored(children, book.farbe)
+    return container('fib_strafbuch_02', children, book.farbe)
   }
   children.push(textDisplay(page.map(paragraphLine).join('\n').trim()))
   children.push(actionRow(paragraphMenu(SELECT_BOOK_PREFIX + book.bookKey + ':' + safeIndex, page)))
@@ -303,13 +297,13 @@ function bookPage(config: BotConfig, book: LawBook, all: LawParagraph[], pageInd
   }
   navigation.push(Buttons.primary(BUTTON_OVERVIEW, 'Zur Übersicht'))
   children.push(actionRow(...navigation))
-  return colored(children, book.farbe)
+  return container('fib_strafbuch_02', children, book.farbe)
 }
 
-function paragraphDetail(config: BotConfig, book: LawBook, paragraph: LawParagraph) {
+function paragraphDetail(book: LawBook, paragraph: LawParagraph) {
   const text = paragraph.text.trim() ? truncate(paragraph.text, MAX_DETAIL_TEXT_LENGTH) : '`kein Gesetzestext hinterlegt`'
-  return colored([
-    textDisplay(`${heading(config, 'shield', paragraph.nummer + ' ' + paragraph.name, null)}\n\n${text}\n\n`
+  return container('fib_strafbuch_02', [
+    textDisplay(`${heading('fib_strafbuch_02', paragraph.nummer + ' ' + paragraph.name)}\n\n${text}\n\n`
       + `**Haft:** \`${paragraph.haftMonate > 0 ? paragraph.haftMonate + ' Monate' : 'keine'}\`\n`
       + `**Geldstrafe:** \`${paragraph.geldstrafe > 0 ? paragraph.geldstrafe + '$' : 'keine'}\`\n`
       + `**Punkte:** \`${paragraph.punkte > 0 ? paragraph.punkte : 'keine'}\`\n`
@@ -319,8 +313,8 @@ function paragraphDetail(config: BotConfig, book: LawBook, paragraph: LawParagra
   ], book.farbe)
 }
 
-function searchResults(config: BotConfig, query: string, hits: LawParagraph[], booksByKey: Map<string, LawBook>) {
-  if (hits.length === 0) return systemContainer(config, title(config, 'question', 'Suche', truncate(query, 40)), '`keine Treffer`')
+function searchResults(query: string, hits: LawParagraph[], booksByKey: Map<string, LawBook>) {
+  if (hits.length === 0) return systemContainer('fib_strafbuch_03', title('Suche', truncate(query, 40)), '`keine Treffer`')
   const bookName = (paragraph: LawParagraph) => booksByKey.get(paragraph.bookKey)?.name ?? paragraph.bookKey
   const lines = hits.map((paragraph) => paragraphLine(paragraph) + ' -# ' + bookName(paragraph)).join('\n')
   const options = hits.map((paragraph) => selectOption(
@@ -328,8 +322,8 @@ function searchResults(config: BotConfig, query: string, hits: LawParagraph[], b
     paragraph.bookKey + '|' + paragraph.nummer,
     truncate(bookName(paragraph) + ' • ' + strafeKurz(paragraph), 100),
   ))
-  return colored([
-    textDisplay(`${heading(config, 'question', 'Suche', truncate(query, 40))}\n-# ${hits.length} Treffer`),
+  return container('fib_strafbuch_03', [
+    textDisplay(`${heading('fib_strafbuch_03', 'Suche', truncate(query, 40))}\n-# ${hits.length} Treffer`),
     divider(),
     textDisplay(lines.trim()),
     actionRow(stringSelect(SELECT_SEARCH, options, { placeholder: 'Paragraph auswählen für Details' })),
@@ -360,7 +354,7 @@ export class LawBookModule extends BotModule {
     if (name !== 'strafbuch' && name !== 'gesetz') return
     const config = this.config()
     if (!interaction.isFromGuild()) {
-      await this.reply(interaction, error(config, 'Dieser Command funktioniert nur auf einem Server.'))
+      await this.reply(interaction, error('Dieser Command funktioniert nur auf einem Server.'))
       return
     }
     try {
@@ -369,7 +363,7 @@ export class LawBookModule extends BotModule {
         return
       }
       if (!canManage(this.client, interaction.member, config)) {
-        await this.reply(interaction, error(config, config.emojis.markdown('warning') + ' • Dir fehlt die Berechtigung für Gesetzbücher.'))
+        await this.reply(interaction, error('Dir fehlt die Berechtigung für Gesetzbücher.'))
         return
       }
       switch (interaction.subcommandName) {
@@ -378,24 +372,23 @@ export class LawBookModule extends BotModule {
         case 'delete': await this.deleteBook(interaction); break
         case 'list': await this.listBooks(interaction); break
         case 'panel':
-          this.client.sendMessage(interaction.channelId, { components: [lawPanel(config)], componentsV2: true }).catch((err) => this.log.warn('Panel konnte nicht gepostet werden.', err))
-          await this.reply(interaction, success(config, 'Panel wurde gepostet.'))
+          this.client.sendMessage(interaction.channelId, { components: [lawPanel()], componentsV2: true }).catch((err) => this.log.warn('Panel konnte nicht gepostet werden.', err))
+          await this.reply(interaction, success('Panel wurde gepostet.'))
           break
       }
     } catch (exception) {
       if (exception instanceof UserError) {
-        await this.reply(interaction, error(config, exception.message))
+        await this.reply(interaction, error(exception.message))
         return
       }
       this.log.error('Strafbuch-Command konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler beim Ausführen des Commands.'))
+      await this.reply(interaction, error('Unerwarteter Fehler beim Ausführen des Commands.'))
     }
   }
 
   async onButton(interaction: Interaction) {
     const id = interaction.customId
     if (!id.startsWith('lawbook:') || !interaction.isFromGuild()) return
-    const config = this.config()
     try {
       if (id === BUTTON_SEARCH) {
         await interaction.replyModal(modal(MODAL_SEARCH, 'Strafbuch durchsuchen', [
@@ -404,7 +397,7 @@ export class LawBookModule extends BotModule {
         return
       }
       if (id === BUTTON_OVERVIEW) {
-        await this.reply(interaction, overview(config, await listLawBooks(interaction.guildId!)))
+        await this.reply(interaction, overview(await listLawBooks(interaction.guildId!)))
         return
       }
       if (id.startsWith(BUTTON_BOOK_PREFIX)) {
@@ -414,14 +407,13 @@ export class LawBookModule extends BotModule {
       }
     } catch (exception) {
       this.log.error('Strafbuch-Button konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler bei dieser Aktion.'))
+      await this.reply(interaction, error('Unerwarteter Fehler bei dieser Aktion.'))
     }
   }
 
   async onStringSelect(interaction: Interaction) {
     const id = interaction.customId
     if (!id.startsWith('lawbook:') || !interaction.isFromGuild()) return
-    const config = this.config()
     try {
       const value = interaction.values[0]
       if (id === SELECT_SEARCH) {
@@ -439,19 +431,18 @@ export class LawBookModule extends BotModule {
       }
     } catch (exception) {
       this.log.error('Strafbuch-Auswahl konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler bei dieser Auswahl.'))
+      await this.reply(interaction, error('Unerwarteter Fehler bei dieser Auswahl.'))
     }
   }
 
   async onModal(interaction: Interaction) {
     if (interaction.customId !== MODAL_SEARCH || !interaction.isFromGuild()) return
-    const config = this.config()
     try {
       const query = interaction.getValue(INPUT_QUERY)?.getAsString() ?? ''
-      await this.reply(interaction, await this.searchContainer(config, interaction.guildId!, query))
+      await this.reply(interaction, await this.searchContainer(interaction.guildId!, query))
     } catch (exception) {
       this.log.error('Strafbuch-Suche konnte nicht verarbeitet werden.', exception)
-      await this.reply(interaction, error(config, 'Unerwarteter Fehler bei der Suche.'))
+      await this.reply(interaction, error('Unerwarteter Fehler bei der Suche.'))
     }
   }
 
@@ -475,7 +466,6 @@ export class LawBookModule extends BotModule {
   }
 
   private async searchCommand(interaction: Interaction) {
-    const config = this.config()
     const raw = interaction.getOption('begriff')!.getAsString()
     const guildId = interaction.guildId!
     // Autocomplete-Vorschlag: "<bookKey>|<nummer>".
@@ -484,42 +474,39 @@ export class LawBookModule extends BotModule {
       const book = await findLawBook(guildId, raw.substring(0, separator))
       const paragraph = await findParagraph(guildId, raw.substring(0, separator), raw.substring(separator + 1))
       if (book && paragraph) {
-        await this.reply(interaction, paragraphDetail(config, book, paragraph))
+        await this.reply(interaction, paragraphDetail(book, paragraph))
         return
       }
     }
-    await this.reply(interaction, await this.searchContainer(config, guildId, raw))
+    await this.reply(interaction, await this.searchContainer(guildId, raw))
   }
 
-  private async searchContainer(config: BotConfig, guildId: string, query: string) {
-    return searchResults(config, query, searchParagraphs(await listParagraphs(guildId), query), await this.booksByKey(guildId))
+  private async searchContainer(guildId: string, query: string) {
+    return searchResults(query, searchParagraphs(await listParagraphs(guildId), query), await this.booksByKey(guildId))
   }
 
   private async showBookPage(interaction: Interaction, bookKey: string, page: number) {
-    const config = this.config()
     const book = await findLawBook(interaction.guildId!, bookKey)
     if (!book) {
-      await this.reply(interaction, error(config, 'Dieses Gesetzbuch existiert nicht mehr.'))
+      await this.reply(interaction, error('Dieses Gesetzbuch existiert nicht mehr.'))
       return
     }
-    await this.reply(interaction, bookPage(config, book, await listParagraphs(interaction.guildId!, bookKey), page))
+    await this.reply(interaction, bookPage(book, await listParagraphs(interaction.guildId!, bookKey), page))
   }
 
   private async showParagraph(interaction: Interaction, bookKey: string, nummer: string) {
-    const config = this.config()
     const book = await findLawBook(interaction.guildId!, bookKey)
     const paragraph = await findParagraph(interaction.guildId!, bookKey, nummer)
     if (!book || !paragraph) {
-      await this.reply(interaction, error(config, 'Dieser Paragraph existiert nicht mehr.'))
+      await this.reply(interaction, error('Dieser Paragraph existiert nicht mehr.'))
       return
     }
-    await this.reply(interaction, paragraphDetail(config, book, paragraph))
+    await this.reply(interaction, paragraphDetail(book, paragraph))
   }
 
   private async importBook(interaction: Interaction) {
     const attachment = interaction.getOption('datei')!.getAsAttachment()
     if (attachment.size > MAX_UPLOAD_BYTES) throw new UserError('Die Datei ist größer als 1 MB.')
-    const config = this.config()
     const guildId = interaction.guildId!
     await interaction.deferReply(true)
     const followUp = (component: ApiComponent) => interaction.getHook().sendMessage({ components: [component], componentsV2: true }, true).catch(() => undefined)
@@ -528,20 +515,20 @@ export class LawBookModule extends BotModule {
       data = await this.client.rest.download(attachment.proxy_url || attachment.url)
     } catch (err) {
       this.log.error('Gesetzbuch-Datei konnte nicht geladen werden.', err)
-      await followUp(error(config, 'Die Datei konnte nicht geladen werden.'))
+      await followUp(error('Die Datei konnte nicht geladen werden.'))
       return
     }
     try {
       const parsed = parseLawBook(data.toString('utf8'), guildId)
       await saveLawBook(parsed.book, parsed.paragraphs)
-      await followUp(success(config, `Gesetzbuch \`${parsed.book.name}\` importiert — ${parsed.paragraphs.length} Paragraphen.`))
+      await followUp(success(`Gesetzbuch \`${parsed.book.name}\` importiert — ${parsed.paragraphs.length} Paragraphen.`))
     } catch (exception) {
       if (exception instanceof UserError) {
-        await followUp(error(config, exception.message))
+        await followUp(error(exception.message))
         return
       }
       this.log.error('Gesetzbuch-Import fehlgeschlagen.', exception)
-      await followUp(error(config, 'Der Import ist fehlgeschlagen.'))
+      await followUp(error('Der Import ist fehlgeschlagen.'))
     }
   }
 
@@ -555,19 +542,17 @@ export class LawBookModule extends BotModule {
   }
 
   private async deleteBook(interaction: Interaction) {
-    const config = this.config()
     const bookKey = lawSlug(interaction.getOption('buch')?.getAsString().trim())
     const deleted = await deleteLawBook(interaction.guildId!, bookKey)
     await this.reply(interaction, deleted
-      ? success(config, 'Gesetzbuch `' + bookKey + '` wurde gelöscht.')
-      : error(config, 'Dieses Gesetzbuch wurde nicht gefunden.'))
+      ? success('Gesetzbuch `' + bookKey + '` wurde gelöscht.')
+      : error('Dieses Gesetzbuch wurde nicht gefunden.'))
   }
 
   private async listBooks(interaction: Interaction) {
-    const config = this.config()
     const books = await listLawBooks(interaction.guildId!)
     if (books.length === 0) {
-      await this.reply(interaction, systemContainer(config, title(config, 'shield', 'Strafbuch', 'Liste'), '`keine Gesetzbücher hinterlegt`'))
+      await this.reply(interaction, systemContainer('fib_strafbuch_02', title('Strafbuch', 'Liste'), '`keine Gesetzbücher hinterlegt`'))
       return
     }
     let body = ''
@@ -575,7 +560,7 @@ export class LawBookModule extends BotModule {
       const count = await prisma.botLawParagraph.count({ where: { guildId: book.guildId, bookKey: book.bookKey } })
       body += '- `' + book.bookKey + '` ' + book.name + ' • `' + count + ' Paragraphen`\n'
     }
-    await this.reply(interaction, systemContainer(config, title(config, 'shield', 'Strafbuch', 'Liste'), body.trim()))
+    await this.reply(interaction, systemContainer('fib_strafbuch_02', title('Strafbuch', 'Liste'), body.trim()))
   }
 
   private async booksByKey(guildId: string) {

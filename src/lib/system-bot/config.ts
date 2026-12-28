@@ -19,7 +19,6 @@ export type BotConfig = {
   welcome: { enabled: boolean; channelId: string; mentionUser: boolean }
   backup: { enabled: boolean; directory: string; intervalMinutes: number; keepCount: number }
   presence: { rotationEnabled: boolean; rotationIntervalSeconds: number; fibMemberRoleIds: string[] }
-  emojis: EmojiSet
   upload: UploadConfig
   dashboardStatus: DashboardStatusConfig
 }
@@ -84,40 +83,6 @@ export const DEFAULT_PROPERTIES: Record<string, string> = {
 export const SECRET_PROPERTY_KEYS = new Set(['bot.token', 'storage.mysql.password', 'storage.mysql.user', 'storage.mysql.url', 'storage.type', 'storage.sqlite.path'])
 
 // ---------------------------------------------------------------------------
-// Emojis – ausschließlich Unicode, wie im Java-Bot (EmojiSet).
-// ---------------------------------------------------------------------------
-
-const EMOJIS: Record<string, string> = {
-  fib: '🕵️', logo: '🕵️', logo2: '🕵️', staff: '🕵️', agent: '🎖️',
-  shield: '🛡️', user: '👤', users: '👥', owner: '👑', partner: '🤝', booster: '🚀', creator: '🌟',
-  designer: '🎨', developer: '🛠️', editor: '✏️',
-  ticket: '🎫', folder: '📁', document: '📄', calendar: '📅', settings: '⚙️',
-  verified: '✅', success: '✅', warning: '⚠️', viral: '🚨', error: '⛔', delete: '🗑️', closed: '🔒',
-  open: '🔓', transfer: '🔄', question: '❓',
-  down: '🔻', up: '🔺',
-}
-const UNKNOWN_EMOJI = '❔'
-
-export class EmojiSet {
-  /** Emoji für Fließtext in Backticks (`✅`), unbekannte Keys liefern ''. */
-  markdown(key: string) {
-    const unicode = EMOJIS[key]
-    return unicode ? '`' + unicode + '`' : ''
-  }
-
-  /** Emoji-Objekt für Buttons, Auswahlmenüs und Reaktionen. */
-  emoji(key: string) {
-    return { name: EMOJIS[key] ?? UNKNOWN_EMOJI }
-  }
-
-  unicode(key: string) {
-    return EMOJIS[key] ?? UNKNOWN_EMOJI
-  }
-}
-
-const EMOJI_SET = new EmojiSet()
-
-// ---------------------------------------------------------------------------
 // Laden
 // ---------------------------------------------------------------------------
 
@@ -173,7 +138,6 @@ export function buildConfig(properties: Record<string, string>): BotConfig {
       rotationIntervalSeconds: integer(properties['presence.rotation.interval-seconds'], 30, 10),
       fibMemberRoleIds: ids(prop('presence.fib-member-role-ids')),
     },
-    emojis: EMOJI_SET,
     upload: {
       enabled: bool(properties['upload.enabled'], false),
       url: prop('upload.url'),
