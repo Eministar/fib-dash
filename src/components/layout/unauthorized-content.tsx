@@ -12,9 +12,7 @@ export function UnauthorizedContent() {
       title="Kein Zugriff"
       description="Sie haben keine Berechtigung, diese Seite anzuzeigen. Wenden Sie sich bei Rückfragen an die Administration."
     >
-      <div className="mt-6 flex flex-col gap-2.5">
-        <StatusLink href="/" variant="primary">Zur Startseite</StatusLink>
-      </div>
+      <StatusLink href="/">Zur Startseite</StatusLink>
     </StatusPageFrame>
   )
 }

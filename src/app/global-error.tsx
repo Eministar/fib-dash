@@ -2,17 +2,15 @@
 
 import { useEffect } from 'react'
 import './globals.css'
+import './theme.css'
 import { ServerCrash } from 'lucide-react'
 import { StatusPageFrame, StatusLink } from '@/components/layout/status-page-frame'
-import { Button } from '@/components/ui/button'
 import { isChunkLoadProblem, reloadOnce } from '@/components/runtime/chunk-load-guard'
 
 export default function GlobalError({
   error,
-  reset,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
 }) {
   useEffect(() => {
     if (isChunkLoadProblem(error)) {
@@ -47,12 +45,8 @@ export default function GlobalError({
           title="Schwerer Fehler"
           description="Die Anwendung konnte nicht korrekt geladen werden. Bitte laden Sie die Seite neu oder versuchen Sie es später erneut."
         >
-          <div className="mt-6 flex flex-col gap-2.5">
-            <Button type="button" onClick={reset} className="h-[38px] w-full">
-              Erneut versuchen
-            </Button>
-            <StatusLink href="/" variant="secondary">Zur Startseite</StatusLink>
-          </div>
+          <button type="button" className="public-retro-button" onClick={() => window.location.reload()}>Erneut versuchen</button>
+          <StatusLink href="/">Zur Startseite</StatusLink>
         </StatusPageFrame>
       </body>
     </html>

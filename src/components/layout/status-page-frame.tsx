@@ -4,30 +4,13 @@ import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link, { type LinkProps } from 'next/link'
 import type { LucideIcon } from 'lucide-react'
-import { cn } from '@/lib/utils'
 
-const linkBase =
-  'inline-flex w-full h-[38px] items-center justify-center rounded-[9px] text-[13px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4d4d4]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#000000] active:scale-[0.98]'
+import { useInsideDashboard } from '@/components/os/core/os-context'
+import { IMPRINT_URL } from '@/lib/site'
+import '@/components/portal/public-portal.css'
 
-const linkVariants = {
-  primary:
-    'bg-[#0a84ff] text-white hover:bg-[#1a8cff]',
-  secondary:
-    'bg-[#2c2c2e] text-[#f5f5f7] shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:bg-[#3a3a3c]',
-  ghost: 'text-[#98989d] hover:text-white hover:bg-[#2c2c2e]/70 h-[38px] rounded-[9px]',
-}
-
-export function StatusLink({
-  variant = 'primary',
-  className,
-  children,
-  ...props
-}: LinkProps & { variant?: keyof typeof linkVariants; className?: string; children: ReactNode }) {
-  return (
-    <Link className={cn(linkBase, linkVariants[variant], className)} {...props}>
-      {children}
-    </Link>
-  )
+export function StatusLink({ children, ...props }: LinkProps & { children: ReactNode }) {
+  return <Link className="public-retro-button" {...props}>{children}</Link>
 }
 
 type StatusPageFrameProps = {
@@ -36,47 +19,34 @@ type StatusPageFrameProps = {
   code?: string
   title: string
   description: string
-  children?: React.ReactNode
-  className?: string
+  children?: ReactNode
 }
 
-export function StatusPageFrame({
-  icon: Icon,
-  kicker,
-  code,
-  title,
-  description,
-  children,
-  className,
-}: StatusPageFrameProps) {
-  return (
-    <div
-      className={cn(
-        'min-h-screen flex items-center justify-center bg-[#000000] p-4 relative overflow-hidden bg-pattern',
-        className
-      )}
-    >
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-[-40%] left-[-20%] w-[80%] h-[80%] rounded-full bg-[#d4d4d4]/[0.03] blur-[100px]" />
-        <div className="absolute bottom-[-30%] right-[-10%] w-[60%] h-[60%] rounded-full bg-[#1c1c1e]/[0.04] blur-[80px]" />
+/** Fehler- und Hinweisseiten im Rahmen der Website. Ohne PublicShell, weil dieser Rahmen auch ohne Provider (global-error) stehen muss. */
+export function StatusPageFrame({ icon: Icon, kicker, code, title, description, children }: StatusPageFrameProps) {
+  const content = (
+    <div className="public-retro-main">
+      <div className="public-retro-title"><h1>{title}</h1></div>
+      <div className="public-retro-box">
+        <h2 className="flex items-center gap-2"><Icon size={16} aria-hidden />{kicker}{code && ` · ${code}`}</h2>
+        <p className="mt-2">{description}</p>
+        <div className="public-retro-actions">{children}</div>
       </div>
-      <div className="w-full max-w-[420px] glass-panel-elevated rounded-[18px] p-6 text-center relative z-10">
-        <div className="mx-auto mb-5 flex h-[88px] w-[88px] items-center justify-center rounded-[20px] bg-[#1c1c1e] border border-[#d4d4d4]/30 shadow-[0_4px_20px_rgba(0,0,0,0.15),inset_0_1px_0_rgba(212,212,212,0.08)]">
-          <Image src="/shield.webp" alt="FIB" width={72} height={72} className="rounded-full" priority />
-        </div>
-        <div className="mb-2 flex items-center justify-center gap-2 text-[#d4d4d4]">
-          <Icon size={17} strokeWidth={1.8} aria-hidden />
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">{kicker}</span>
-          {code && (
-            <span className="text-[11px] font-mono text-[#8e8e93] tabular-nums" aria-label={`Code ${code}`}>
-              · {code}
-            </span>
-          )}
-        </div>
-        <h1 className="text-[20px] font-semibold text-white">{title}</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#98989d]">{description}</p>
-        {children}
-        <p className="mt-5 text-[11px] text-[#8e8e93]">FIB · Federal Investigation Bureau</p>
+    </div>
+  )
+
+  // „Kein Zugriff“ erscheint auch mitten im Dashboard, dort steht der Rahmen schon.
+  if (useInsideDashboard()) return <div className="public-retro">{content}</div>
+
+  return (
+    <div className="public-retro">
+      <div className="public-retro-frame">
+        <Link href="/" className="public-retro-masthead">
+          <Image src="/home/fib-seal.png" alt="" width={86} height={86} />
+          <span>Federal<br className="public-retro-mobile-break" /> Investigation Bureau<small>Nerowood</small></span>
+        </Link>
+        {content}
+        <footer className="public-retro-footer"><span>Federal Investigation Bureau · Nerowood</span><a href={IMPRINT_URL} target="_blank" rel="noopener noreferrer">Impressum</a></footer>
       </div>
     </div>
   )

@@ -23,6 +23,9 @@ const STAMP_TONES: Record<InvestigationStatusKey, 'green' | 'blue' | 'amber' | '
 }
 export const caseStamp = (status: InvestigationStatusKey) => ({ text: INVESTIGATION_STATUS_LABELS[status], tone: STAMP_TONES[status] })
 
+/** Aus dem MDT übernommen = Einsatzakte, bei uns angelegt = Ermittlungsakte. */
+export const caseKind = (item: { sourceKey: string | null }) => item.sourceKey ? 'Einsatzakte' : 'Ermittlungsakte'
+
 export const agentLine = (agent: AgentLite) => `${agent.firstName} ${agent.lastName} · ${displayBadgeNumber(agent.badgeNumber)}`
 
 /** Die komplette Einsatzakte als Schriftstück. Bearbeitet wird in den Reitern daneben. */
@@ -35,7 +38,7 @@ export function CasePaper({ investigation }: { investigation: InvestigationDetai
   ]
   return (
     <Paper
-      kind="Einsatzakte"
+      kind={caseKind(investigation)}
       reference={investigation.caseNumber}
       title={investigation.title}
       meta={`Angelegt am ${formatDate(investigation.createdAt)}${investigation.createdBy ? ` von ${investigation.createdBy.displayName}` : ''}`}

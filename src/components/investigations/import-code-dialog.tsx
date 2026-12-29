@@ -17,6 +17,7 @@ import { INVESTIGATION_PERSON_ROLE_LABELS, INVESTIGATION_PRIORITY_LABELS, INVEST
 import { IMPORT_LIMITS, type ImportDraft, type ImportRole } from '@/lib/investigations/fib-code-import'
 import { labelOptions } from '@/components/investigations/investigation-badges'
 import { useInvestigationToast } from '@/components/investigations/use-investigation-toast'
+import { affiliationFamilies } from '@/lib/mdt/mdt'
 import { formatDateTime } from '@/lib/utils'
 
 interface PreviewResponse {
@@ -25,6 +26,7 @@ interface PreviewResponse {
     caseId: number
     viaApi: boolean
     affiliation: string
+    familyTitle: string | null
     issuedAt: string
     issuerName: string
     issuerBadge: string
@@ -75,7 +77,7 @@ export function ImportCodeDialog({ open, initialCode = '', onClose, onCreated }:
       })) as PreviewResponse
       setPreview(result)
       setDraft(result.draft)
-      setDossierSearch(result.meta.affiliation)
+      setDossierSearch(result.meta.familyTitle ?? affiliationFamilies(result.meta.affiliation)[0] ?? '')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Der Code konnte nicht gelesen werden.')
     }
@@ -98,6 +100,17 @@ export function ImportCodeDialog({ open, initialCode = '', onClose, onCreated }:
       router.push(`/investigations/${created.id}`)
     } catch (cause) {
       toastError('Import fehlgeschlagen', cause instanceof Error ? cause.message : 'Unbekannter Fehler')
+    }
+  }
+
+  const createFamily = async (title: string) => {
+    try {
+      const created = (await execute('/api/investigations/dossiers', { method: 'POST', body: JSON.stringify({ title }) })) as { id: string }
+      setDossierSearch(title)
+      await dossiers.refetch()
+      patch({ dossierId: created.id })
+    } catch (cause) {
+      toastError('Familienakte nicht angelegt', cause instanceof Error ? cause.message : 'Unbekannter Fehler')
     }
   }
 
@@ -203,8 +216,11 @@ export function ImportCodeDialog({ open, initialCode = '', onClose, onCreated }:
               ]}
             />
             {preview.meta.affiliation && (
-              <p className="text-xs text-[#98989d]">Zugehörigkeit laut MDT: {preview.meta.affiliation}. Es wird nichts automatisch zugeordnet.</p>
+              <p className="text-xs text-[#98989d]">Zugehörigkeit laut MDT: {preview.meta.affiliation}{preview.meta.familyTitle ? '. Die passende Familienakte ist vorausgewählt.' : ''}</p>
             )}
+            {!draft.dossierId && affiliationFamilies(preview.meta.affiliation).map((title) => (
+              <Button key={title} type="button" variant="outline" size="sm" disabled={loading} onClick={() => void createFamily(title)}>Familienakte „{title}“ neu anlegen</Button>
+            ))}
           </div>
 
           <ListSection title="Personen" count={draft.persons.length}>

@@ -12,9 +12,7 @@ export function NotFoundContent() {
       title="Seite nicht gefunden"
       description="Diese Seite existiert nicht, wurde verschoben oder der Link ist veraltet."
     >
-      <div className="mt-6 flex flex-col gap-2.5">
-        <StatusLink href="/" variant="primary">Zur Startseite</StatusLink>
-      </div>
+      <StatusLink href="/">Zur Startseite</StatusLink>
     </StatusPageFrame>
   )
 }

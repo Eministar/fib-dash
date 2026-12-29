@@ -10,6 +10,7 @@ import { cleanText } from '@/lib/investigations/investigations-server'
 import { prisma } from '@/lib/prisma'
 import {
   isMdtIdentifier,
+  matchFamilies,
   matchPersons,
   partialProfile,
   payloadFromMdtCase,
@@ -26,7 +27,7 @@ const TIMEOUT_MS = 15_000
 /** Öfter als einmal pro Minute bringt beim Mirror nichts Neues. */
 const DATASET_TTL_MS = 60_000
 
-type Datasets = { profiles: MdtProfile[]; warrants: MdtWarrant[]; vehicles: MdtVehicle[] }
+type Datasets = { profiles: MdtProfile[]; warrants: MdtWarrant[]; vehicles: MdtVehicle[]; cases: MdtCaseFull[] }
 type CacheEntry = { data: unknown; etag: string | null; checkedAt: number }
 
 const cache = new Map<string, CacheEntry>()
@@ -180,6 +181,11 @@ export async function resolvePerson(body: { personId?: unknown; identifier?: unk
   if (personId) return prisma.person.findUnique({ where: { id: personId } })
   const identifier = cleanText(body.identifier)
   return identifier ? ensureMdtPerson(identifier, userId) : null
+}
+
+/** Familienakten, auf die die Zugehörigkeit einer MDT-Akte passt. */
+export async function familiesFor(affiliation: string | null) {
+  return affiliation ? matchFamilies(affiliation, await prisma.dossier.findMany({ select: { id: true, title: true } })) : []
 }
 
 /** Fehler des MDT als Antwort; alles andere `null`. */

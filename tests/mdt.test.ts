@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { buildImportDraft, importSourceKey, parseImportDraft } from '../src/lib/investigations/fib-code-import'
 import {
-  buildDirectory, isMdtIdentifier, matchPersons, mdtCaseNumber, payloadFromMdtCase, splitName,
+  affiliationFamilies, buildDirectory, matchFamilies, isMdtIdentifier, matchPersons, mdtCaseNumber, payloadFromMdtCase, searchVehicles, splitName,
   type LocalPerson, type MdtCaseFull, type MdtProfile, type MdtVehicle, type MdtWarrant,
 } from '../src/lib/mdt/mdt'
 
@@ -77,4 +77,28 @@ test('MDT-Akte wird zu einem gültigen Import-Entwurf', () => {
   assert.equal(draft.occurredTime, '20:15')
   assert.match(draft.report, /\[Tatort\]\(https:\/\/bild\.example\/1\.png\) \(Strawberry\)/)
   assert.deepEqual(draft.items, [{ title: 'Gras', quantity: 5 }])
+})
+
+test('Fahrzeugsuche: Kennzeichen, Halter, Fahndung und vorhandene Akte', () => {
+  const vehicles = [
+    { plate: 'ABC 123', model: 'sultan', model_label: 'Sultan', owner: { identifier: 'char1:b', name: 'Berta Brav' }, wanted: { active: true, status: 'open', reason: null } },
+    { plate: 'XYZ 9', model: 'bati', model_label: null, owner: null, wanted: null },
+  ] as MdtVehicle[]
+  const plates = (search: string, wantedOnly = false) => searchVehicles({ vehicles, own: [{ id: 'v1', plate: 'abc 123' }, { id: 'v2', plate: null }, { id: 'v3', plate: 'XYZ9' }], search, wantedOnly, limit: 10 }).items.map((item) => [item.plate, item.vehicleId])
+  assert.deepEqual(plates('abc12'), [['ABC 123', 'v1']])
+  assert.deepEqual(plates('brav sultan'), [['ABC 123', 'v1']])
+  assert.deepEqual(plates('bati'), [['XYZ 9', null]])
+  assert.equal(plates('').length, 2)
+  assert.deepEqual(plates('', true), [['ABC 123', 'v1']])
+})
+
+test('Zugehörigkeit: Familien ja, Zivilisten, Behörden und leere Angaben nein', () => {
+  for (const none of [null, '', '/', '-', 'Zivi', 'ZIVIL', 'Zivilisten', 'keine', 'LSPD']) assert.deepEqual(affiliationFamilies(none), [], String(none))
+  assert.deepEqual(affiliationFamilies('Veto / inoffi MG13'), ['Veto', 'inoffi MG13'])
+  const dossiers = [{ title: 'Familie Veto' }, { title: 'MG-13' }, { title: 'Los Muertos' }, { title: 'Zivilist' }]
+  const titles = (affiliation: string) => matchFamilies(affiliation, dossiers).map((dossier) => dossier.title)
+  assert.deepEqual(titles('veto / inoffi mg13'), ['Familie Veto', 'MG-13'])
+  assert.deepEqual(titles('LOS MUERTOS'), ['Los Muertos'])
+  assert.deepEqual(titles('Muertos'), [])
+  assert.deepEqual(titles('Zivilist'), [])
 })

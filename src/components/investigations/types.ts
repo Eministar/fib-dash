@@ -187,6 +187,8 @@ export type InvestigationEntry = {
 export type InvestigationListItem = {
   id: string
   caseNumber: string
+  /** Gesetzt, wenn die Akte aus dem MDT stammt. */
+  sourceKey: string | null
   title: string
   summary: string | null
   status: InvestigationStatusKey

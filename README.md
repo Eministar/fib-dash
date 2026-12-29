@@ -1,291 +1,137 @@
 <div align="center">
 
-  <!-- Schöner Header-Banner (Capsule Render) — Navy + Gold, FIB-Vibe -->
-  <img
-    width="100%"
-    src="https://capsule-render.vercel.app/api?type=waving&height=200&color=0:061426,100:0a1e38&text=FIB%20HR%20Dashboard&fontSize=34&fontColor=d4af37&fontAlignY=36&desc=Personalverwaltung%20%E2%80%94%20Los%20Santos%20Police%20Department&descSize=12&descAlignY=58&section=header"
-    alt="FIB HR Dashboard — Banner"
-  />
+<img src="public/logo.webp" alt="FIB-Logo" width="120">
 
-  <br /><br />
+# FIB Dashboard
 
-  <sub>🚓 🚔 ✨ <strong> Federal Investigation Bureau</strong> · HR & Personal · FiveM-Ready ✨ 🚔 🚓</sub>
+Website und interne Verwaltung des Federal Investigation Bureau in Nerowood.
 
-  <br /><br />
-
-  <p>
-    <a href="https://fib-demo.star-dev.xyz/">
-      <img src="https://img.shields.io/badge/🌐_LIVE--DEMO-059669?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=064e3b" alt="Live Demo" />
-    </a>
-    <a href="https://nextjs.org/">
-      <img src="https://img.shields.io/badge/⚡_Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js" />
-    </a>
-    <a href="https://www.typescriptlang.org/">
-      <img src="https://img.shields.io/badge/🛡️_TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-    </a>
-    <a href="https://www.prisma.io/">
-      <img src="https://img.shields.io/badge/◆_Prisma%207-2D3748?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma" />
-    </a>
-  </p>
-
-  <b>Modernes Web-Dashboard</b> für Ränge, Roster, Beförderungen, Ausbildungen &amp; Protokoll —<br />
-  gebaut mit Liebe zum Detail und einem dunkel-goldenen <i>Premium-UI</i>.
-
-  <p>
-    <a href="https://fib-demo.star-dev.xyz/"><b>➡️ Demo in neuem Tab öffnen</b></a>
-  </p>
-
-  <p><sub>🔒 Nur Demo-Instanz — keine echten Dienstdaten</sub></p>
-
-  <br />
-
-  <a href="https://github.com/Eministar/fib-hr">
-    <img src="https://img.shields.io/badge/⭐_Star_auf_GitHub-0d1b2a?style=for-the-badge&logo=github&logoColor=gold" alt="GitHub Repository" />
-  </a>
+[nerovfib.de](https://nerovfib.de) · [Loslegen](#loslegen) · [Entwickeln](#entwickeln) · [Betrieb](#betrieb) · [Dokumentation](#dokumentation)
 
 </div>
 
----
+![Startseite nach der Anmeldung](docs/screenshots/start.webp)
 
-## 🎯 · Live · Demo
+Abgemeldet ist die Seite die öffentliche Website des FIB: Pressemitteilungen, Schwarzes Brett und Bewerbung. Nach der Anmeldung über Discord wird daraus das interne Dashboard. Was jemand sieht und darf, ergibt sich aus den Discord-Rollen.
 
-### 🌐 Einsteigen
+## Was drin ist
 
-| | |
-| :-- | :-- |
-| **Link** | [**fib-demo.star-dev.xyz**](https://fib-demo.star-dev.xyz/) |
-| **Was?** | Interaktiv — Dashboard, Roster, Admin, UI ausprobieren |
+| Bereich | Inhalt |
+| --- | --- |
+| **Dienst** | Dienstzeiten, Kalender, Lagekarte, Notizen, Statistik |
+| **Personal** | Personalakten, Rangänderungen, Probezeiten, Sanktionen, Vereinbarungen, Kündigungen |
+| **Ermittlungen** | Ermittlungsakten, Bodycams, Korruptions- und Qualitätskontrollen, Kummerkasten, Ermittlungsgruppen |
+| **Dokumente** | Dienstvorschriften, Schreiben und Dateien, Aushänge |
+| **Units** | Eigene Bereiche der einzelnen Units |
+| **Verwaltung** | Benutzer, Gruppen, Ränge, Ausbildungen, API-Tokens, Exporte, Lagerlogs |
 
-### 🔑 Demo-Login
+Dazu gehören ein Discord-Bot und eine [Desktop-App](desktop) für Windows.
 
-| | |
-| :--: | :-- |
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/akten.webp" alt="Ermittlungsakten mit Register und Aktenvorschau"><br><sub>Ermittlungsakten</sub></td>
+    <td width="50%"><img src="docs/screenshots/personal.webp" alt="Personalbestand mit geöffneter Akte"><br><sub>Personalakten</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/zeiten.webp" alt="Zeiterfassung mit den Agents im Dienst"><br><sub>Dienstzeiten</sub></td>
+    <td><img src="docs/screenshots/kalender.webp" alt="Dienstkalender in der Wochenansicht"><br><sub>Dienstkalender</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/oeffentlich.webp" alt="Öffentliche Startseite"><br><sub>Öffentliche Website</sub></td>
+    <td><img src="docs/screenshots/dunkel.webp" alt="Startseite im dunklen Design"><br><sub>Dunkles Design</sub></td>
+  </tr>
+</table>
 
+<sub>Alle Personen und Akten auf den Bildern sind erfunden.</sub>
 
-*Dieselben Werte legt `prisma/seed.ts` an — lokal identisch, wenn du seetest.*
+## Loslegen
 
-> ⚠️ **Hinweis · Demo**  
-> Daten können **jederzeit zurückgesetzt** werden. Bitte **keine echten** Passwörter oder realen personenbezogenen Daten eintragen — es ist **nur eine Spiel-/Vorschau-Umgebung**.
-
----
-
-## ✨ · Features · im Überblick
-
-| | Feature | Kurz & knackig |
-| :-: | --- | --- |
-| 📊 | **Dashboard** | Kennzahlen, Dienstbereitschaft, Ausbildung, Ränge, Aktivität |
-| 👮 | **Officer-Roster** | Suche, Filter, Units, Bearbeiten |
-| 🗃️ | **Gekündigte Officers** | eigener Bereich außerhalb der normalen Officer-Liste |
-| ⬆️ | **Beförderungen** | Listen, Historie, Workflows |
-| ⬇️ | **Degradierungen** | Listen & Übersicht |
-| 🏁 | **Kündigungen** | inkl. Wiedereingliederung |
-| 📝 | **Notizen** | global & pro Officer |
-| ✅ | **Aufgaben** | Academy, HR und SRU |
-| ⚙️ | **Admin** | Ränge, Ausbildungen, Units, Benutzergruppen, Benutzer, Einstellungen |
-| 📜 | **Protokoll** | Audit-Log |
-| 🎨 | **UI** | Dark-Mode, Glaspanele, **Gold-Akzente** · responsive |
-| 🔐 | **Auth** | JWT und frei konfigurierbare Benutzergruppen |
-| 🌐 | **Öffentliche Ansicht** | `/public/officers` zeigt Officers ohne Anmeldung im Lesemodus |
-| 🔌 | **Public API** | Jede Funktion per HTTP · OpenAPI 3.1 · Bearer-Tokens · Try-it-out unter `/docs` |
-
----
-
-## 🔌 · Public API · alles per HTTP
-
-> **Jede Dashboard-Funktion** ist auch über die HTTP-API verfügbar. So kannst du Discord-Bots, FiveM-Skripte, CI-Pipelines, Mobile Apps etc. anbinden, ohne das Dashboard zu bemühen.
-
-### Endpoints (Auszug)
-
-| Methode | Pfad | Beschreibung |
-| :-- | :-- | --- |
-| `GET` / `POST` | `/api/officers` | Officers listen / anlegen (auto-Dienstnummer) |
-| `PATCH` | `/api/officers/{id}` | Officer bearbeiten |
-| `POST` | `/api/officers/{id}/move` | Officer in Unit verschieben |
-| `POST` | `/api/sanctions` | Sanktion ausstellen |
-| `GET` / `POST` | `/api/rank-change-lists` | Beförderungs-/Degradierungs-Listen |
-| `POST` | `/api/rank-change-lists/{id}/execute` | Liste ausführen |
-| `POST` | `/api/terminations` | Officer kündigen |
-| `GET` / `POST` / `PATCH` / `DELETE` | `/api/calendar-events` | Kalender |
-| `GET` / `POST` / `PATCH` / `DELETE` | `/api/notes` | Notizen |
-| `GET` / `POST` | `/api/task-lists`, `/api/tasks` | Aufgaben (Academy / HR / SRU / Detective) |
-| `GET` / `POST` | `/api/sru/folders`, `/api/sru/documents` | S.R.U.-Dokumente |
-| `GET` / `POST` / `PATCH` / `DELETE` | `/api/patrol-boards`, `/api/patrol-boards/{id}` | Vollständiges Streifenboard-CRUD |
-| `GET` | `/api/audit-logs` | Vollständiges Aktivitätsprotokoll |
-| `GET` / `POST` | `/api/api-tokens`, `DELETE /api/api-tokens/{id}` | Token-Management |
-| `GET` | `/api/health` | Health-Check (kein Auth nötig) |
-| `GET` | `/api/public/officers` | Public Officer-Liste (kein Auth nötig) |
-
-Vollständige Liste inkl. Parametern, Body-Schemas und Try-it-out: **`/docs`** im Dashboard.
-
-### Authentifizierung
+Du brauchst Node.js 22, eine MySQL- oder MariaDB-Datenbank und eine Discord-Anwendung mit Bot. Für die Komprimierung von Clips muss zusätzlich `ffmpeg` installiert sein.
 
 ```bash
-curl https://deine-domain/api/officers \
-  -H "Authorization: Bearer fib_DEIN_TOKEN"
-```
-
-**Token erstellen**
-
-1. Dashboard → **Admin → API-Tokens → „Neuer Token"**
-2. Scope wählen (leer = alle deinen Rechte) — der Token erbt **niemals** mehr Rechte als du selbst hast
-3. Optional Ablaufdatum (`30 Tage / 90 Tage / 1 Jahr / Nie`)
-4. Klartext-Token wird **einmalig** angezeigt — sicher speichern (z. B. in einem Secrets-Manager)
-
-### Features
-
-- **Bearer-Token** mit Prefix `fib_` — SHA-256-Hash wird gespeichert, Klartext nie.
-- **Scopes**: pro Token frei wählbar (z. B. nur `officers:view` für ein Read-Only-Skript).
-- **Ablaufdatum** optional (oder unbegrenzt).
-- **Usage-Tracking**: `lastUsedAt`, `usageCount`, detaillierte `ApiTokenUsage`-Logs (Methode, Pfad, Status, Dauer, IP).
-- **Revoke**: ein Klick im Dashboard — der Token ist sofort ungültig.
-- **OpenAPI 3.1 Spec**: unter `/api/v1/openapi.json` — direkt in Postman / Insomnia / Swagger UI importierbar.
-- **CORS**: Proxy reflektiert Origins (per Default permissiv, via `FIB_API_CORS_ALLOWED_ORIGINS` einschränkbar).
-- **Audit-Log**: jede Token-Erstellung / Revoke landet im zentralen Protokoll.
-
-### Beispiele
-
-```bash
-# Neuen Officer anlegen
-curl -X POST https://deine-domain/api/officers \
-  -H "Authorization: Bearer fib_…" \
-  -H "Content-Type: application/json" \
-  -d '{"firstName":"Max","lastName":"Muster","rankId":"ckxyz…"}'
-
-# Sanktion ausstellen
-curl -X POST https://deine-domain/api/sanctions \
-  -H "Authorization: Bearer fib_…" \
-  -H "Content-Type: application/json" \
-  -d '{"officerId":"ckabc…","reason":"Dienstvergehen","penalGrade":"III","measureType":"SG_ROUNDS","deadlineDays":14}'
-
-# Beförderungs-Liste ausführen
-curl -X POST https://deine-domain/api/rank-change-lists/{id}/execute \
-  -H "Authorization: Bearer fib_…"
-```
-
----
-
-## 🛠️ · Tech-Stack
-
-```
-┌─────────────────────────────────────────────────────┐
-│  Next.js  ·  TypeScript  ·  Tailwind 4              │
-│  Prisma 7  ·  MySQL/MariaDB  ·  Radix  ·  Motion    │
-└─────────────────────────────────────────────────────┘
-```
-
-| | |
-| :--: | :-- |
-| **⚡ Framework** | [Next.js](https://nextjs.org/) (App Router) |
-| **📦 Sprache** | TypeScript |
-| **🎨 Styling** | Tailwind CSS 4 |
-| **🗄️ Datenbank** | **MySQL / MariaDB** |
-| **🧩 ORM** | Prisma 7 |
-| **🔒 Auth** | JWT · httpOnly-Cookie · **API-Token (Bearer)** |
-| **🧱 UI-Toolkit** | Radix UI, Framer Motion, Lucide |
-
----
-
-## 🚀 · Lokal starten
-
-### Checkliste
-
-- ✔️ **Node.js 22** (laut `engines` in `package.json`)
-- ✔️ **MySQL** oder **MariaDB** erreichbar
-
-### 🧰 Setup-Befehle
-
-```bash
-# 📥 Repository klonen
-git clone https://github.com/Eministar/fib-hr.git
-cd fib-hr
-
-# 📦 Dependencies
+git clone https://github.com/Eministar/fib-dash.git
+cd fib-dash
 npm install
-
-# 🔧 .env anlegen (siehe .env.example)
-cp .env.example .env
-# → DATABASE_URL + JWT_SECRET setzen
-
-# 🗃️ Prisma + Datenbank
-npm run db:generate
-npm run db:push
-npm run db:seed
-
-# ▶️ Dev-Server
 npm run dev
 ```
 
-Dann: **http://localhost:3000** — Login nach Seed: `admin` / `admin123`
+Öffne danach <http://localhost:3000/setup>. Die Einrichtung fragt Datenbank, Bot und berechtigte Rollen ab und schreibt die Konfiguration selbst.
 
-### 📋 Scripts
+Lieber von Hand? Dann kopiere [`.env.example`](.env.example) nach `.env`, trage die Werte ein und lege die Tabellen mit `npm run db:setup` an. In der Datei steht zu jeder Einstellung, wofür sie da ist.
 
-| Befehl | ✨ Wofür? |
+> [!WARNING]
+> Zeigt deine lokale `.env` auf die Produktionsdatenbank, schreibt auch `npm run dev` in echte Daten. Nimm zum Entwickeln eine eigene Datenbank. Bot und Hintergrund-Jobs bleiben lokal aus, bis du `FIB_DEV_BACKGROUND=1` setzt.
+
+## Entwickeln
+
+Gebaut mit Next.js 16, React 19, TypeScript, Tailwind CSS 4 und Prisma 7.
+
+| Befehl | Zweck |
 | --- | --- |
-| `npm run dev` | DB sync + Prisma + Next (Dev) |
+| `npm run dev` | Entwicklungsserver |
+| `npm run check` | Typprüfung, Lint und Tests ohne Datenbank |
+| `npm run test:db` | Datenbanktests, brauchen eine eigene `.env.test` |
 | `npm run build` | Produktions-Build |
-| `npm run db:push` | Schema an die DB |
-| `npm run db:seed` | Admin, Ränge, Ausbildungen, Units, Benutzergruppen |
-| `npm run db:studio` | Prisma Studio |
+| `npm run db:push` | Backup anlegen, dann das Schema übertragen |
+| `npm run db:studio` | Datenbank im Browser ansehen |
+| `npm run laws:sync` | Gesetze neu einlesen |
+
+`npm run db:seed` setzt die Rechte von Gruppen und Units zurück. Führe es nicht auf einer laufenden Installation aus.
+
+```text
+src/app/          Seiten und API-Routen
+src/components/   Oberfläche
+src/lib/          Fachlogik, nach Bereichen sortiert
+prisma/           Datenbankschema, Grunddaten, Backup
+scripts/          Deploy, Import und Wartung
+desktop/          Desktop-App (Tauri)
+tests/            Tests
+```
+
+Wie die Oberfläche aufgebaut ist und wie ein neues Werkzeug dazukommt, steht in [docs/dashboard.md](docs/dashboard.md).
+
+## Betrieb
+
+Ein Push auf `main` startet den [Deploy](.github/workflows/deploy.yml). Er führt nur aus, was sich geändert hat, sichert vor Schemaänderungen die Datenbank und bricht ab, wenn dabei Daten verloren gingen. Die nötigen GitHub-Secrets stehen am Anfang der Datei.
+
+Andere Wege:
+
+- **Docker:** `docker compose up -d` startet App und MariaDB
+- **Plesk:** Anleitung in [PLESK.md](PLESK.md)
+- **Andere Hoster:** `node start.js` nach dem Build, `Procfile` und `nixpacks.toml` liegen bei
+
+`/api/health` zeigt, ob Datenbank, Anmeldung, Discord und Dienstzeiten funktionieren.
+
+### Dienstzeiten
+
+Die Zeiten kommen von der Player-Online-API des Spielservers oder aus der Stempeluhr. Umschalten lässt sich das in den Einstellungen. Die API lässt nur freigegebene Server-IPs zu. Meldet sie `403`, prüfe zuerst, ob IPv4 **und** IPv6 des Servers freigegeben sind.
+
+### API
+
+API-Tokens legst du unter **Verwaltung → API-Tokens** an. Ein Token hat nie mehr Rechte als die Person, die es erstellt.
+
+```bash
+curl https://nerovfib.de/api/agents -H "Authorization: Bearer fib_DEIN_TOKEN"
+```
+
+Die Beschreibung der Schnittstelle liegt als OpenAPI unter `/api/v1/openapi.json`.
+
+## Dokumentation
+
+| Thema | Datei |
+| --- | --- |
+| Aufbau der Oberfläche | [dashboard.md](docs/dashboard.md) |
+| Fotos, Bodycams und Familienakten | [investigation-media-setup.md](docs/investigation-media-setup.md) |
+| Große Uploads und Einstellungs-Ping | [large-uploads-and-hire-ping.md](docs/large-uploads-and-hire-ping.md) |
+| Upload-API | [upload-api.md](docs/upload-api.md) |
+| Einsatzcodes aus dem MDT | [fib-einsatzcodes.md](docs/fib-einsatzcodes.md) |
+| Korruptionskontrollen | [corruption-checks-setup.md](docs/corruption-checks-setup.md) |
+| LSPD-Anbindung und Qualitätskontrollen | [lspd-and-quality-checks.md](docs/lspd-and-quality-checks.md) |
+| Ermittlungsgruppen | [leadership-groups.md](docs/leadership-groups.md) |
+| Freigabelinks | [record-shares.md](docs/record-shares.md) |
+| Benachrichtigungen und Beweiskette | [notifications-and-custody.md](docs/notifications-and-custody.md) |
+| System-Bot | [system-bot-migration.md](docs/system-bot-migration.md) |
 
 ---
 
-## 🛡️ · Sicherheit (Production)
-
-- 🔐 **`JWT_SECRET`** — stark, zufällig, **nur** in `.env`, **niemals** im Repo
-- 🚫 **Default-Login** `admin` / `admin123` in Produktion **deaktivieren** oder ersetzen
-- ☁️ Secrets nur per **Hostinger / PaaS / Secret-Manager**
-
----
-
-## 🚢 · Deployment-Optionen
-
-Mehrere vorkonfigurierte Deployment-Pfade stehen zur Verfügung:
-
-| Ziel | Datei | Anweisung |
-| :-- | :-- | :-- |
-| **Plesk / IIS** | `PLESK.md`, `web.config`, `start.js` | Siehe `PLESK.md` — Klassischer Windows-Server mit NodeJS-Plugin |
-| **Docker (standalone)** | `Dockerfile`, `.dockerignore` | `docker build -t fib-hr . && docker run -p 3000:3000 fib-hr` |
-| **Docker Compose** | `docker-compose.yml` | `docker compose up -d` (inkl. MariaDB) |
-| **Nixpacks** (Railway, Render, Coolify, Fly.io) | `nixpacks.toml` | Auto-detected, kein zusätzlicher Config nötig |
-| **Heroku / Dokku / Scalingo** | `Procfile` | Standard-Node-Buildpack |
-| **PM2 / systemd** | `start.js` + `npm run start` | Siehe `PLESK.md` für PM2-Konfiguration |
-
-### System-Update aus dem Dashboard
-
-Administratoren mit `users:manage` können One-Click-Updates aus dem Dashboard heraus ausführen:
-**Admin → System-Update → „Update starten"**.
-
-Der Workflow:
-1. `git pull --ff-only`
-2. `npm install --omit=dev`
-3. `npx prisma generate` + `npx prisma db push`
-4. `npm run build`
-5. Automatischer Neustart (PM2 / Docker / manuell)
-
-Während des Updates wird die Seite kurz nicht erreichbar (~30–120 Sekunden). Der Browser lädt automatisch neu, sobald `/api/health` wieder `200` zurückgibt. Live-Logs werden in Echtzeit per Server-Sent-Events gestreamt.
-
-> ⚠️ **Hinweis:** Funktioniert nur, wenn das Projekt via Git ausgecheckt ist und der Node-Prozess Schreibrechte im Projektverzeichnis hat. Auf stark restriktiven Shared-Hostern ggf. nicht verfügbar — in dem Fall manuell deployen.
-
----
-
-## 💜 · Credits
-
-| | |
-| :--: | :--: |
-| **Coded with** | **&lt;3** |
-| **by** | **[Eministar](https://eministar.dev)** · [GitHub](https://github.com/Eministar) |
-
-> *Für FIB- & FiveM-Roleplay-Setups, die Wert auf klare Struktur legen.*
-
-➡️ **Repo:** [github.com/Eministar/fib-hr](https://github.com/Eministar/fib-hr)  
-➡️ **Demo:** [fib-demo.star-dev.xyz](https://fib-demo.star-dev.xyz/)
-
-<div align="center">
-  <br />
-  <img
-    width="100%"
-    src="https://capsule-render.vercel.app/api?type=waving&height=120&color=0:0a1e38,100:061426&section=footer&text=Thanks%20for%20visiting!&fontSize=20&fontColor=d4af37&fontAlignY=78&desc=Stay%20safe%20%E2%80%94%20FIB%20RP&descSize=10&descAlignY=52&reversal=true"
-    alt="Footer Banner"
-  />
-  <p><sub>⭐ Wenn’s hilft — gerne ein Stern auf GitHub ⭐</sub></p>
-</div>
+Entwickelt von [Eministar](https://github.com/Eministar). Ein Fanprojekt für Roleplay, ohne Verbindung zu echten Behörden.

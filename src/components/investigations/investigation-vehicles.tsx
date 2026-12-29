@@ -12,6 +12,8 @@ import type { CaseRef } from '@/lib/investigations/cross-hits'
 import { Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { MdtVehicleList, mdtVehicleBody } from '@/components/investigations/mdt-vehicles'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useFetch } from '@/hooks/use-fetch'
 import { useInvestigationMutation } from '@/components/investigations/use-investigation-mutation'
 import { useInvestigationToast } from '@/components/investigations/use-investigation-toast'
@@ -41,7 +43,10 @@ export function InvestigationVehicles({
   const { mutate, saving } = useInvestigationMutation(onChanged)
   const { toastError } = useInvestigationToast()
   const [open, setOpen] = useState(false)
-  const [creating, setCreating] = useState(false)
+  const [mode, setMode] = useState<'register' | 'mdt' | 'new'>('register')
+  const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search)
+  const creating = mode === 'new'
   const [vehicleId, setVehicleId] = useState('')
   const [note, setNote] = useState('')
   const [draft, setDraft] = useState({ plate: '', model: '', color: '', ownerPersonId: '' })
@@ -68,10 +73,11 @@ export function InvestigationVehicles({
     setVehicleId('')
     setNote('')
     setDraft({ plate: '', model: '', color: '', ownerPersonId: '' })
-    setCreating(false)
+    setSearch('')
+    setMode('register')
   }
 
-  const handleLink = async () => {
+  const handleLink = async (vehicleId: string) => {
     const ok = await mutate(`/api/investigations/${investigationId}/vehicles`, {
       body: { vehicleId, note },
       successTitle: 'Fahrzeug verknüpft',
@@ -83,7 +89,7 @@ export function InvestigationVehicles({
     }
   }
 
-  const handleCreateAndLink = async () => {
+  const handleCreateAndLink = async (body: object) => {
     // Anlegen und Verknüpfen in einem Rutsch: das Register erst getrennt zu
     // pflegen wäre für den Regelfall ein unnötiger Umweg.
     try {
@@ -91,7 +97,7 @@ export function InvestigationVehicles({
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...draft, ownerPersonId: draft.ownerPersonId || null }),
+        body: JSON.stringify(body),
       })
       const parsed = (await response.json()) as { success?: boolean; error?: string; data?: Vehicle }
       if (!response.ok || !parsed.success || !parsed.data) {
@@ -186,20 +192,9 @@ export function InvestigationVehicles({
       >
         <div className="space-y-4">
           <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant={creating ? 'ghost' : 'outline'}
-              onClick={() => setCreating(false)}
-            >
-              Aus Register
-            </Button>
-            <Button
-              size="sm"
-              variant={creating ? 'outline' : 'ghost'}
-              onClick={() => setCreating(true)}
-            >
-              Neu anlegen
-            </Button>
+            {([['register', 'Aus Register'], ['mdt', 'Aus dem MDT'], ['new', 'Neu anlegen']] as const).map(([id, label]) => (
+              <Button key={id} size="sm" variant={mode === id ? 'outline' : 'ghost'} aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</Button>
+            ))}
           </div>
 
           {creating ? (
@@ -239,6 +234,20 @@ export function InvestigationVehicles({
                 />
               </div>
             </>
+          ) : mode === 'mdt' ? (
+            <>
+              <Input label="Fahrzeug im MDT suchen" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kennzeichen oder Halter" />
+              {debouncedSearch.trim() && (
+                <div className="max-h-72 overflow-y-auto">
+                  <MdtVehicleList
+                    search={debouncedSearch}
+                    action={(vehicle) => linkedIds.has(vehicle.vehicleId ?? '')
+                      ? <span className="text-[12px] text-[#98989d]">Schon verknüpft</span>
+                      : <Button size="sm" disabled={saving} onClick={() => vehicle.vehicleId ? handleLink(vehicle.vehicleId) : handleCreateAndLink(mdtVehicleBody(vehicle))}>Verknüpfen</Button>}
+                  />
+                </div>
+              )}
+            </>
           ) : (
             <Select label="Fahrzeug" options={options} value={vehicleId} onValueChange={setVehicleId} />
           )}
@@ -261,13 +270,15 @@ export function InvestigationVehicles({
             >
               Abbrechen
             </Button>
-            <Button
-              onClick={creating ? handleCreateAndLink : handleLink}
-              loading={saving}
-              disabled={creating ? !draft.plate && !draft.model : !vehicleId}
-            >
-              {creating ? 'Anlegen & verknüpfen' : 'Verknüpfen'}
-            </Button>
+            {mode !== 'mdt' && (
+              <Button
+                onClick={() => creating ? handleCreateAndLink({ ...draft, ownerPersonId: draft.ownerPersonId || null }) : handleLink(vehicleId)}
+                loading={saving}
+                disabled={creating ? !draft.plate && !draft.model : !vehicleId}
+              >
+                {creating ? 'Anlegen & verknüpfen' : 'Verknüpfen'}
+              </Button>
+            )}
           </div>
         </div>
       </Modal>

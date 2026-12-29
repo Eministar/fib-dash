@@ -15,10 +15,8 @@ import { isChunkLoadProblem, reloadOnce } from '@/components/runtime/chunk-load-
  */
 export default function DashboardError({
   error,
-  unstable_retry,
 }: {
   error: Error & { digest?: string }
-  unstable_retry: () => void
 }) {
   useEffect(() => {
     if (isChunkLoadProblem(error)) {
@@ -50,14 +48,16 @@ export default function DashboardError({
         <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[#98989d]">
           {process.env.NODE_ENV === 'development' && error?.message
             ? error.message
-            : 'Der Fehler wurde automatisch gemeldet. Versuchen Sie es erneut. Die anderen Seiten bleiben verfügbar.'}
+            : error?.name === 'ChunkLoadError'
+              ? 'Das Dashboard wird gerade aktualisiert. Bitte versuchen Sie es in einer Minute erneut.'
+              : 'Der Fehler wurde automatisch gemeldet. Versuchen Sie es erneut. Die anderen Seiten bleiben verfügbar.'}
         </p>
         {error?.digest && <p className="mt-2 font-mono text-[11px] text-[#8e8e93]">Fehler-ID: {error.digest}</p>}
         <div className="mt-6 flex flex-col-reverse justify-center gap-2 sm:flex-row">
           <Link href="/">
             <Button variant="ghost" className="w-full">Zur Startseite</Button>
           </Link>
-          <Button onClick={() => unstable_retry()}>
+          <Button onClick={() => window.location.reload()}>
             <RefreshCw size={14} />
             Erneut versuchen
           </Button>

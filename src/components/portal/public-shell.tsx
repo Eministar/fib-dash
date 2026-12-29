@@ -9,6 +9,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { useInsideDashboard } from '@/components/os/core/os-context'
 import { useAuth } from '@/context/auth-context'
 import { useFetch } from '@/hooks/use-fetch'
+import { IMPRINT_URL } from '@/lib/site'
 import './public-portal.css'
 
 export type PublicSection = 'start' | 'bewerbung' | 'presse' | 'aushang'
@@ -120,6 +121,7 @@ function PublicFrame({ active, children }: { active?: PublicSection; children: R
         </div>
         <footer className="public-retro-footer">
           <span>Federal Investigation Bureau · Nerowood</span>
+          <a href={IMPRINT_URL} target="_blank" rel="noopener noreferrer">Impressum</a>
           <a href="#portal-seitenanfang">Nach oben ↑</a>
         </footer>
       </div>

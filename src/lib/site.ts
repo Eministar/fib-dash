@@ -2,6 +2,8 @@
 export const GITHUB_REPO_URL =
   process.env.NEXT_PUBLIC_GITHUB_URL?.trim() ?? ''
 
+export const IMPRINT_URL = 'https://www.eministar.dev/impressum'
+
 function firstForwardedValue(value: string | null | undefined) {
   return value?.split(',')[0]?.trim() || ''
 }

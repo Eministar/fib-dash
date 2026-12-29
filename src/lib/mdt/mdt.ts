@@ -155,6 +155,43 @@ export function normalizeName(value: string | null | undefined) {
 
 const compactPlate = (plate: string) => plate.replace(/\s+/g, '').toLowerCase()
 
+/** Zeile für eine MDT-Akte in unseren Listen. */
+export type MdtCaseRow = Pick<MdtCase, 'id' | 'title' | 'status' | 'finalized' | 'created_at'> & { families: string[] }
+export type CaseDirectory = { configured: boolean; error: string | null; items: MdtCaseRow[] }
+
+// Freitext der Beamten: Zivilisten, leere Angaben und Behörden sind keine Familie.
+const NO_FAMILY = /^(zivi(l(ist(en|in)?|person(en)?)?)?|privat|arbeitslos|unbekannt|unbk|keine?|nichts|nix|none|na|nein|lspd|lssd|sapd|bcso|pd|md|lsmd|fib|fjd)$/
+const familyKey = (name: string) => normalizeName(name).replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\b(familie|family|fam|inoffi|inoffiziell|offiziell)\b/g, '').replace(/ /g, '')
+
+/** „Veto / inoffi MG13“ → [„Veto“, „inoffi MG13“]; „Zivi“, „/“ und leer → []. */
+export function affiliationFamilies(affiliation: string | null | undefined) {
+  return (affiliation ?? '').split(/[/,;&+|]| und /i).map((part) => part.trim()).filter((part) => familyKey(part) && !NO_FAMILY.test(familyKey(part)))
+}
+
+/** Familienakten zur Zugehörigkeit einer MDT-Akte. Schreibweise, Akzente und Zusätze wie „Familie“ zählen nicht. */
+export function matchFamilies<T extends { title: string }>(affiliation: string | null | undefined, dossiers: T[]) {
+  const keys = new Set(affiliationFamilies(affiliation).map(familyKey))
+  return dossiers.filter((dossier) => keys.has(familyKey(dossier.title)))
+}
+
+/** MDT-Fahrzeug, mit der eigenen Fahrzeugakte, falls es eine zu diesem Kennzeichen gibt. */
+export type DirectoryVehicle = MdtVehicle & { vehicleId: string | null }
+export type VehicleDirectory = { configured: boolean; error: string | null; total: number; items: DirectoryVehicle[] }
+
+export function searchVehicles(input: { vehicles: MdtVehicle[]; own: { id: string; plate: string | null }[]; search: string; wantedOnly: boolean; limit: number }) {
+  const tokens = normalizeName(input.search).split(' ').filter(Boolean)
+  const plateQuery = compactPlate(input.search)
+  // Nicht ohne Leerzeichen vergleichen: „0 1“ und „01“ sind im MDT verschiedene Fahrzeuge.
+  const plateKey = (plate: string) => plate.trim().toLowerCase()
+  const own = new Map(input.own.flatMap(({ id, plate }) => plate ? [[plateKey(plate), id] as const] : []))
+  const hits = input.vehicles.filter((vehicle) => {
+    if (input.wantedOnly && !vehicle.wanted?.active) return false
+    const text = normalizeName([vehicle.plate, vehicle.model_label, vehicle.model, vehicle.owner?.name].filter(Boolean).join(' '))
+    return compactPlate(vehicle.plate).includes(plateQuery) || tokens.every((token) => text.includes(token))
+  })
+  return { total: hits.length, items: hits.slice(0, input.limit).map((vehicle): DirectoryVehicle => ({ ...vehicle, vehicleId: own.get(plateKey(vehicle.plate)) ?? null })) }
+}
+
 /** „Karl Heinz Krimi“ → Vorname „Karl Heinz“, Nachname „Krimi“. */
 export function splitName(name: string) {
   const parts = name.trim().split(/\s+/)

@@ -53,6 +53,8 @@
   color: #edf2fb;
 }
 .os-case-index { min-width: 0; background: #111722; }
+/* Mit den MDT-Akten sind es Hunderte Zeilen; die Vorschau daneben soll erreichbar bleiben. */
+.os-case-index ul { max-height: 75vh; overflow-y: auto; }
 .os-case-index-head {
   display: flex;
   justify-content: space-between;
@@ -148,6 +150,7 @@
   .os-case-page { padding: 15px; }
   .os-case-desk { grid-template-columns: minmax(0, 1fr); }
   .os-case-index { max-height: 280px; overflow: auto; }
+  .os-case-index ul { max-height: none; }
   .os-case-preview { position: static; padding: 18px; }
 }
 @container (max-width: 560px) {

@@ -29,6 +29,7 @@ import { ImageLightbox, LightboxThumb } from '@/components/ui/image-lightbox'
 import { PriorityBadge, StatusBadge } from './investigation-badges'
 import { cn, formatDate, formatRelativeTime } from '@/lib/utils'
 import type { InvestigationPriorityKey, InvestigationStatusKey } from '@/lib/investigations/investigations'
+import type { CaseDirectory } from '@/lib/mdt/mdt'
 import { useUrlState } from '@/hooks/use-url-state'
 import { useTrackRecentItem } from '@/hooks/use-recent-items'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
@@ -182,6 +183,7 @@ function DossierDetail({ id, dossier, error, manage, onEdit, onChanged }: {
   const [lightboxId, setLightboxId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const { execute, loading: saving } = useApi()
+  const mdtCases = useFetch<CaseDirectory>(`/api/mdt/cases?dossierId=${encodeURIComponent(id)}`)
 
   const investigations = dossier?.investigations ?? []
   const openCount = investigations.filter(item => isOpen(item.status)).length
@@ -247,6 +249,18 @@ function DossierDetail({ id, dossier, error, manage, onEdit, onChanged }: {
               <span className="flex gap-1.5"><PriorityBadge priority={item.priority} /><StatusBadge status={item.status} /></span>
               <span className="hidden text-[12px] text-[#8e8e93] sm:block">{item.createdBy?.displayName ?? ''}</span>
               <span className="text-right text-[12px] text-[#8e8e93]">{formatDate(item.updatedAt)}</span>
+            </Link>
+          </li>)}
+        </ul>
+      </SectionCard>
+
+      <SectionCard title="Einsatzakten aus dem MDT" count={mdtCases.data?.items.length ?? 0} empty={mdtCases.error || mdtCases.data?.error || (mdtCases.loading ? 'Wird geladen …' : 'Keine weitere FIB-Akte im MDT nennt diese Familie als Zugehörigkeit.')}>
+        <ul className="divide-y divide-[#2c2c2e]">
+          {mdtCases.data?.items.map(item => <li key={item.id}>
+            <Link href={`/investigations?status=ALL&akte=mdt:${item.id}`} className="flex items-center gap-3 py-2.5 transition-colors hover:bg-[#1c1c1e] sm:px-1">
+              <span className="font-mono text-[12px] text-[#d4af37]">#{item.id}</span>
+              <span className="min-w-0 flex-1 truncate text-[13.5px] text-white">{item.title ?? 'Titel zensiert'}</span>
+              <span className="text-right text-[12px] text-[#8e8e93]">{formatDate(item.created_at)}</span>
             </Link>
           </li>)}
         </ul>

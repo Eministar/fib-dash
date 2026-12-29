@@ -3,15 +3,12 @@
 import { useEffect } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { StatusPageFrame, StatusLink } from '@/components/layout/status-page-frame'
-import { Button } from '@/components/ui/button'
 import { isChunkLoadProblem, reloadOnce } from '@/components/runtime/chunk-load-guard'
 
 export default function ErrorPage({
   error,
-  reset,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
 }) {
   useEffect(() => {
     if (isChunkLoadProblem(error)) {
@@ -43,15 +40,13 @@ export default function ErrorPage({
       description={
         process.env.NODE_ENV === 'development' && error?.message
           ? error.message
-          : 'Die Anwendung konnte diesen Inhalt nicht laden. Bitte versuchen Sie es erneut.'
+          : error?.name === 'ChunkLoadError'
+            ? 'Das Dashboard wird gerade aktualisiert. Bitte versuchen Sie es in einer Minute erneut.'
+            : 'Die Anwendung konnte diesen Inhalt nicht laden. Bitte versuchen Sie es erneut.'
       }
     >
-      <div className="mt-6 flex flex-col gap-2.5">
-        <Button type="button" onClick={reset} className="h-[38px] w-full">
-          Erneut versuchen
-        </Button>
-        <StatusLink href="/" variant="secondary">Zur Startseite</StatusLink>
-      </div>
+      <button type="button" className="public-retro-button" onClick={() => window.location.reload()}>Erneut versuchen</button>
+      <StatusLink href="/">Zur Startseite</StatusLink>
     </StatusPageFrame>
   )
 }

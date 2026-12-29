@@ -20,6 +20,7 @@ import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import { PriorityBadge, StatusBadge } from '@/components/investigations/investigation-badges'
 import { useInvestigationMutation } from '@/components/investigations/use-investigation-mutation'
+import { MdtVehicleList, mdtVehicleBody } from '@/components/investigations/mdt-vehicles'
 import { vehicleLabel } from '@/components/investigations/investigation-vehicles'
 import {
   VehicleFormFields,
@@ -35,6 +36,7 @@ import type {
   Person,
   Vehicle,
 } from '@/components/investigations/types'
+import type { DirectoryVehicle } from '@/lib/mdt/mdt'
 import { useUrlState } from '@/hooks/use-url-state'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { usePageAction } from '@/hooks/use-page-action'
@@ -67,6 +69,8 @@ export function VehicleRegister() {
   /** Gefüllt, solange die geöffnete Fahrzeugakte bearbeitet wird. */
   const [edit, setEdit] = useState<VehicleForm | null>(null)
   const [deleting, setDeleting] = useState(false)
+  /** Lädt die MDT-Liste nach dem Anlegen einer Fahrzeugakte neu. */
+  const [mdtVersion, setMdtVersion] = useState(0)
   const searchParams = useSearchParams()
 
   // Direktsprung auf eine Fahrzeugakte, z. B. aus dem Hinweis „Bereits erfasst“.
@@ -119,6 +123,11 @@ export function VehicleRegister() {
       setForm(emptyVehicleForm())
       setCreateOpen(false)
     }
+  }
+
+  const handleAdopt = async (vehicle: DirectoryVehicle) => {
+    const ok = await mutate('/api/vehicles', { body: mdtVehicleBody(vehicle), successTitle: 'Fahrzeugakte angelegt', errorTitle: 'Anlegen fehlgeschlagen' })
+    if (ok) setMdtVersion((version) => version + 1)
   }
 
   const handleUpdate = async () => {
@@ -227,6 +236,16 @@ export function VehicleRegister() {
           ))}
         </div>
       )}
+
+      <h2 className="mt-8 text-[15px] font-semibold text-white">Aus dem MDT</h2>
+      <MdtVehicleList
+        key={mdtVersion}
+        search={debouncedSearch}
+        flagged={flaggedOnly}
+        action={(vehicle) => vehicle.vehicleId
+          ? <Button variant="outline" size="sm" onClick={() => setSelectedId(vehicle.vehicleId)}>Fahrzeugakte öffnen</Button>
+          : canManage && <Button variant="outline" size="sm" disabled={saving} onClick={() => handleAdopt(vehicle)}>Fahrzeugakte anlegen</Button>}
+      />
 
       {/* Fahrzeugakte */}
       <Modal

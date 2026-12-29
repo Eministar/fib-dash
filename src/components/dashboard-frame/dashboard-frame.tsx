@@ -12,6 +12,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { useOs } from '@/components/os/core/os-context'
 import { PUBLIC_LINKS } from '@/components/portal/public-shell'
 import { useAuth } from '@/context/auth-context'
+import { IMPRINT_URL } from '@/lib/site'
 import { PERSONAL_APPS, dashboardAreas } from '@/lib/dashboard-areas'
 import { appPaths } from '@/lib/os/registry'
 
@@ -113,7 +114,7 @@ export function DashboardFrame({ children }: { children: ReactNode }) {
         </div>
         <footer className="dash-footer">
           <span>Federal Investigation Bureau · Nerowood</span>
-          <nav aria-label="Weitere Seiten">{personal.map((app) => <Link key={app.id} href={app.path!}>{app.name}</Link>)}</nav>
+          <nav aria-label="Weitere Seiten">{personal.map((app) => <Link key={app.id} href={app.path!}>{app.name}</Link>)}<a href={IMPRINT_URL} target="_blank" rel="noopener noreferrer">Impressum</a></nav>
         </footer>
       </div>
     </div>

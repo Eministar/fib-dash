@@ -5,7 +5,7 @@ import { requirePermission } from '@/lib/auth'
 import { findImportedInvestigation } from '@/lib/investigations/fib-code-import-server'
 import { routeError } from '@/lib/investigations/investigations-server'
 import { MDT_SOURCE, mdtCaseNumber } from '@/lib/mdt/mdt'
-import { mdtCase, mdtErrorResponse } from '@/lib/mdt/mdt-server'
+import { familiesFor, mdtCase, mdtErrorResponse } from '@/lib/mdt/mdt-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const id = mdtCaseNumber((await params).id)
     if (!id) return error('Ungültige Aktennummer')
     const [file, imported] = await Promise.all([mdtCase(id), findImportedInvestigation(`${MDT_SOURCE}:${id}`)])
-    return success({ file, imported: imported && { id: imported.id, caseNumber: imported.caseNumber } })
+    return success({ file, families: await familiesFor(file.affiliation), imported: imported && { id: imported.id, caseNumber: imported.caseNumber } })
   } catch (cause: unknown) {
     return mdtErrorResponse(cause) ?? routeError(cause)
   }

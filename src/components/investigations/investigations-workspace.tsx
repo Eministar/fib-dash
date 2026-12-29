@@ -46,6 +46,7 @@ import { useInvestigationToast } from '@/components/investigations/use-investiga
 import type { AgentLite, InvestigationListItem, LinkedCorruptionCheck } from '@/components/investigations/types'
 import { CorruptionCheckSelect, corruptionCheckTitle } from '@/components/investigations/corruption-check-select'
 import { useUrlState } from '@/hooks/use-url-state'
+import type { CaseDirectory } from '@/lib/mdt/mdt'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { checklistProgress, composeTitle, templatePrefill, mergeTemplatePrefill, type InvestigationTemplateData } from '@/lib/investigations/investigation-templates'
 import { SavedViews } from '@/components/ui/saved-views'
@@ -66,6 +67,12 @@ const STATUS_FILTER_OPTIONS = [
   { value: 'OPEN_ONLY', label: 'Nur laufende' },
   ...labelOptions(INVESTIGATION_STATUS_LABELS),
 ]
+
+const KIND_FILTER_OPTIONS = [
+  { value: 'ALL', label: 'Alle Aktenarten' },
+  { value: 'MDT', label: 'Einsatzakten (MDT)' },
+  { value: 'OWN', label: 'Ermittlungsakten' },
+] as const
 
 const SCOPE_FILTER_OPTIONS = [
   { value: 'all', label: 'Alle Akten' },
@@ -133,6 +140,7 @@ export function InvestigationsWorkspace() {
   const [status, setStatus] = useUrlState<InvestigationViewFilters['status']>('status', 'OPEN_ONLY', STATUS_FILTER_OPTIONS.map((item) => item.value) as InvestigationViewFilters['status'][])
   const [priority, setPriority] = useUrlState<InvestigationViewFilters['priority']>('priority', 'ALL', PRIORITY_FILTER_OPTIONS.map((item) => item.value) as InvestigationViewFilters['priority'][])
   const [mine, setMine] = useUrlState('mine', '')
+  const [kind, setKind] = useUrlState<'ALL' | 'MDT' | 'OWN'>('art', 'ALL', KIND_FILTER_OPTIONS.map((item) => item.value))
   const [search, setSearch] = useUrlState('q', '')
   const filters: InvestigationViewFilters = { search, status, priority, mine: mine === '1' }
   const applyFilters = (next: InvestigationViewFilters) => {
@@ -145,7 +153,8 @@ export function InvestigationsWorkspace() {
   const [createOpen, setCreateOpen] = useState(false)
   const [selectedId, setSelectedId] = useUrlState('akte', '')
   const [chooseType, setChooseType] = useState(false)
-  const [importOpen, setImportOpen] = useState(false)
+  /** Vorbelegte Aktennummer des geöffneten Import-Dialogs; `null` = geschlossen. */
+  const [importCode, setImportCode] = useState<string | null>(null)
   const [dossierSearch, setDossierSearch] = useState('')
   const [form, setForm] = useState<CreateForm>(emptyForm)
   usePageAction('new', () => setCreateOpen(true), canManage)
@@ -161,6 +170,9 @@ export function InvestigationsWorkspace() {
   }, [status, priority, mine, debouncedSearch])
 
   const { data, loading, error, refetch } = useFetch<InvestigationListItem[]>(canView ? query : null)
+  // Priorität, Zuständigkeit und Zwischenstände kennt das MDT nicht.
+  const wantsMdt = canView && kind !== 'OWN' && priority === 'ALL' && mine !== '1' && ['ALL', 'OPEN_ONLY', 'OPEN', 'CLOSED'].includes(status)
+  const mdt = useFetch<CaseDirectory>(wantsMdt ? `/api/mdt/cases?search=${encodeURIComponent(debouncedSearch.trim())}` : null)
   const { data: agents } = useFetch<AgentLite[]>(canManage && createOpen ? '/api/investigations/agents' : null)
   const { data: templates, loading: templatesLoading, error: templatesError } = useFetch<InvestigationTemplateData[]>(canManage && createOpen ? '/api/investigation-templates' : null)
   const selectedTemplate = templates?.find((template) => template.id === form.templateId) ?? null
@@ -228,10 +240,12 @@ export function InvestigationsWorkspace() {
     }
   }
 
-  const investigations = data ?? []
+  const investigations = (data ?? []).filter((item) => kind === 'ALL' || Boolean(item.sourceKey) === (kind === 'MDT'))
+  const mdtCases = wantsMdt ? (mdt.data?.items ?? []).filter((item) => status === 'ALL' || item.finalized === (status === 'CLOSED')) : []
+  const mdtProblem = wantsMdt ? mdt.error || mdt.data?.error : null
   // „Nur laufende“ ist die Voreinstellung und blendet abgeschlossene Akten
   // aus – der Leerzustand muss das erklären, sonst sucht man vergeblich.
-  const filtered = Boolean(search.trim()) || status !== 'ALL' || priority !== 'ALL' || mine === '1'
+  const filtered = Boolean(search.trim()) || status !== 'ALL' || priority !== 'ALL' || mine === '1' || kind !== 'ALL'
 
   const steps: WizardStep[] = [
     {
@@ -524,7 +538,7 @@ export function InvestigationsWorkspace() {
         action={
           canManage ? (
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => setImportOpen(true)} title="Strafakte per Aktennummer oder Einsatzcode übernehmen">
+              <Button variant="secondary" onClick={() => setImportCode('')} title="Strafakte per Aktennummer oder Einsatzcode übernehmen">
                 <ScanBarcode className="h-4 w-4" />
                 Aus dem MDT übernehmen
               </Button>
@@ -538,7 +552,7 @@ export function InvestigationsWorkspace() {
         }
       />
 
-      {canManage && <ImportCodeDialog open={importOpen} onClose={() => setImportOpen(false)} onCreated={() => void refetch()} />}
+      {canManage && importCode !== null && <ImportCodeDialog open initialCode={importCode} onClose={() => setImportCode(null)} onCreated={() => void refetch()} />}
 
       {chooseType && <Modal open onClose={() => setChooseType(false)} title="Was möchten Sie dokumentieren?" size="lg">
         <div className="space-y-3">
@@ -554,6 +568,7 @@ export function InvestigationsWorkspace() {
           label="Einsatzakte suchen"
           placeholder="Aktenzeichen, Titel, Person oder Fallführung"
         />
+        <Select aria-label="Aktenart" options={[...KIND_FILTER_OPTIONS]} value={kind} onValueChange={(value) => setKind(value as typeof kind)} />
         <Select options={SCOPE_FILTER_OPTIONS} value={mine === '1' ? 'mine' : 'all'} onValueChange={(value) => setMine(value === 'mine' ? '1' : '')} />
         <Select options={STATUS_FILTER_OPTIONS} value={status} onValueChange={(value) => setStatus(value as InvestigationViewFilters['status'])} />
         <Select options={PRIORITY_FILTER_OPTIONS} value={priority} onValueChange={(value) => setPriority(value as InvestigationViewFilters['priority'])} />
@@ -574,11 +589,13 @@ export function InvestigationsWorkspace() {
         />
       )}
 
+      {mdtProblem && <p role="alert" className="mb-3 text-[12.5px] text-[#98989d]">Einsatzakten aus dem MDT fehlen gerade: {mdtProblem}</p>}
+
       {error ? (
         <EmptyState icon={FolderOpen} title="Akten konnten nicht geladen werden" hint={error} action={<Button variant="outline" onClick={() => void refetch()}>Erneut laden</Button>} />
-      ) : loading && !data ? (
+      ) : (loading && !data) || (wantsMdt && mdt.loading && !mdt.data) ? (
         <ListSkeleton rows={6} />
-      ) : investigations.length === 0 ? (
+      ) : investigations.length + mdtCases.length === 0 ? (
         <EmptyState
           icon={FolderOpen}
           title={filtered ? 'Keine Akte passt zu diesem Filter.' : 'Noch keine Einsatzakten.'}
@@ -591,7 +608,7 @@ export function InvestigationsWorkspace() {
             filtered ? (
               <Button
                 variant="outline"
-                onClick={() => applyFilters({ ...defaultInvestigationFilters, status: 'ALL' })}
+                onClick={() => { applyFilters({ ...defaultInvestigationFilters, status: 'ALL' }); setKind('ALL') }}
               >
                 Filter zurücksetzen
               </Button>
@@ -604,7 +621,15 @@ export function InvestigationsWorkspace() {
           }
         />
       ) : (
-        <CaseDesk cases={investigations} selectedId={selectedId} onSelect={setSelectedId} />
+        <CaseDesk
+          cases={investigations}
+          mdtCases={mdtCases}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          canImport={canManage}
+          onImport={(id) => setImportCode(String(id))}
+          onOpenPerson={(identifier) => router.push(`/investigations/persons?mdt=${encodeURIComponent(identifier)}`)}
+        />
       )}
 
       <Modal

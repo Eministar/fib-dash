@@ -135,7 +135,7 @@ export function MdtCasePaper({ id, canImport, onImport, onOpenCase, onOpenPerson
   onOpenCase: (id: number) => void
   onOpenPerson: (identifier: string) => void
 }) {
-  const { data, error } = useFetch<{ file: MdtCaseFull; imported: { id: string; caseNumber: string } | null }>(`/api/mdt/cases/${id}`, MDT_REFRESH_MS)
+  const { data, error } = useFetch<{ file: MdtCaseFull; families: { id: string; title: string }[]; imported: { id: string; caseNumber: string } | null }>(`/api/mdt/cases/${id}`, MDT_REFRESH_MS)
   // Beim Wechsel der Akte liefert useFetch kurz noch die vorige.
   const file = data?.file.id === id ? data.file : null
   if (!file) return error ? <p role="alert" className="py-8 text-center text-sm text-[#98989d]">{error}</p> : <PageLoader />
@@ -146,7 +146,7 @@ export function MdtCasePaper({ id, canImport, onImport, onOpenCase, onOpenPerson
   const names = (refs: MdtRef[]) => refs.map(refName).join(', ')
   return (
     <Paper
-      kind="MDT-Strafakte"
+      kind={file.department === 'FIB' ? 'Einsatzakte' : 'MDT-Strafakte'}
       reference={`#${file.id}`}
       title={caseTitle(file)}
       meta={`Angelegt am ${formatDateTime(file.created_at)}${file.created_by ? ` von ${refName(file.created_by)}` : ''}`}
@@ -160,7 +160,10 @@ export function MdtCasePaper({ id, canImport, onImport, onOpenCase, onOpenPerson
           ['Behörde', file.department],
           ['Tatzeit', file.incident.date && `${formatDate(file.incident.date)}${file.incident.time ? `, ${file.incident.time.slice(0, 5)} Uhr` : ''}`],
           ['Tatort (PLZ)', file.incident.postal_code],
-          ['Zugehörigkeit', file.affiliation],
+          ['Zugehörigkeit', file.affiliation && <>
+            {file.affiliation}
+            {data?.families.map((family) => <span key={family.id}> · <Link className="paper-link" href={`/investigations/dossiers?id=${family.id}`}>Familienakte {family.title}</Link></span>)}
+          </>],
           ['Beamte', names(file.officers)],
           ['Ausbilder', names(file.trainers)],
           ['Strafmaß gesamt', penalty(file.totals)],

@@ -6,6 +6,7 @@ import { createAuditLog } from '@/lib/audit/audit'
 import { prisma } from '@/lib/prisma'
 import { investigationVisibilityWhere } from '@/lib/investigations/investigations'
 import { cleanText, nextVehicleNumber, routeError } from '@/lib/investigations/investigations-server'
+import { mdtErrorResponse, resolvePerson } from '@/lib/mdt/mdt-server'
 import type { Prisma } from '@/generated/prisma'
 import { tokenizedWhere } from '@/lib/core/search-match'
 
@@ -58,11 +59,8 @@ export async function POST(req: NextRequest) {
     const model = cleanText(body.model).slice(0, 120) || null
     if (!plate && !model) return error('Kennzeichen oder Modell ist erforderlich')
 
-    const ownerPersonId = cleanText(body.ownerPersonId) || null
-    if (ownerPersonId) {
-      const owner = await prisma.person.findUnique({ where: { id: ownerPersonId }, select: { id: true } })
-      if (!owner) return notFound('Halter')
-    }
+    const owner = await resolvePerson({ personId: body.ownerPersonId, identifier: body.ownerIdentifier }, user.id)
+    if (!owner && cleanText(body.ownerPersonId)) return notFound('Halter')
 
     const photoId = cleanText(body.photoId) || null
     if (photoId && !(await prisma.investigationPhoto.findUnique({ where: { id: photoId }, select: { id: true } }))) {
@@ -80,7 +78,7 @@ export async function POST(req: NextRequest) {
         notes: cleanText(body.notes) || null,
         stolen: body.stolen === true,
         wanted: body.wanted === true,
-        ownerPersonId,
+        ownerPersonId: owner?.id ?? null,
         photoId,
         createdById: user.id,
       },
@@ -95,6 +93,6 @@ export async function POST(req: NextRequest) {
 
     return success(vehicle, 201)
   } catch (cause: unknown) {
-    return routeError(cause)
+    return mdtErrorResponse(cause) ?? routeError(cause)
   }
 }
