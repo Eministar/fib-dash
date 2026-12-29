@@ -8,27 +8,28 @@ import {
   DuplicateImportError,
   createInvestigationFromImport,
   fibCodeErrorStatus,
-  verifyFibCode,
+  readImportSource,
 } from '@/lib/investigations/fib-code-import-server'
 import { routeError } from '@/lib/investigations/investigations-server'
+import { mdtErrorResponse } from '@/lib/mdt/mdt-server'
 
 export const dynamic = 'force-dynamic'
 
 /**
- * Legt aus einem Einsatzcode und dem vom Agenten geprüften Entwurf eine Akte an.
- * Der Code wird hier erneut verifiziert (Signatur) – von ihm zählt nur die
+ * Legt aus einem Einsatzcode oder einer MDT-Aktennummer und dem vom Agenten geprüften Entwurf eine Akte an.
+ * Die Quelle wird hier erneut geprüft (Signatur bzw. Abruf im MDT) – von ihm zählt nur die
  * Herkunft (MDT-Akte); alle Inhalte stammen aus dem validierten Entwurf.
  */
 export async function POST(req: NextRequest) {
   try {
     const user = await requirePermission('investigations:manage')
     const body = (await req.json().catch(() => null)) as { code?: unknown; draft?: unknown } | null
-    if (typeof body?.code !== 'string') return error('Bitte einen Einsatzcode eingeben.')
+    if (typeof body?.code !== 'string') return error('Bitte eine Aktennummer oder einen Einsatzcode eingeben.')
 
     let payload
     let draft
     try {
-      payload = verifyFibCode(body.code)
+      payload = await readImportSource(body.code)
       draft = parseImportDraft(body.draft)
     } catch (cause) {
       if (cause instanceof FibCodeError) return error(cause.message, fibCodeErrorStatus(cause))
@@ -45,6 +46,6 @@ export async function POST(req: NextRequest) {
       throw cause
     }
   } catch (cause) {
-    return routeError(cause)
+    return mdtErrorResponse(cause) ?? routeError(cause)
   }
 }

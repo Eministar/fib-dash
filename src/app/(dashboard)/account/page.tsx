@@ -4,6 +4,7 @@ import { MessageCircle, ShieldCheck } from 'lucide-react'
 
 import { PageHeader } from '@/components/layout/page-header'
 import { useAuth } from '@/context/auth-context'
+import { AgentIngamePanel } from '@/components/agents/agent-ingame-panel'
 import { AgentRecordsPanel } from '@/components/agents/agent-records-panel'
 import { useOs, usePrefs } from '@/components/os/core/os-context'
 import { AUTO_LOCK_OPTIONS } from '@/lib/os/preferences'
@@ -40,6 +41,8 @@ export default function AccountPage() {
             </div>
           </div>
         </div>
+
+        <AgentIngamePanel />
 
         <div className="glass-panel-elevated rounded-[14px] p-6">
           <div className="flex items-center gap-3 mb-4">

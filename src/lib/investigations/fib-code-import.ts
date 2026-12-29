@@ -20,6 +20,8 @@ export interface ImportPersonDraft {
   firstName: string
   lastName: string
   role: ImportRole
+  /** Kennung im MDT, leer beim Import per Einsatzcode. */
+  identifier?: string
   /** Notiz zur Person in genau dieser Akte (z. B. vorgeworfene Delikte). */
   note: string
 }
@@ -109,6 +111,7 @@ export function buildImportDraft(payload: FibPayload): ImportDraft {
       // Der MDT unterscheidet nur Kriminelle/Zivilisten. Zivilisten werden nicht
       // als Zeugen oder Geschädigte geraten – die Rolle wählt der Agent.
       role: p.role === 'criminal' ? 'SUSPECT' : 'OTHER',
+      ...(p.identifier ? { identifier: p.identifier } : {}),
       note: offenseLines(p.offenses).join('\n'),
     })),
     vehicles: payload.vehicles.map((v) => ({ plate: v.plate, model: v.model, owner: v.owner })),
@@ -192,7 +195,8 @@ export function parseImportDraft(input: unknown): ImportDraft {
       const firstName = text(p, 'firstName', IMPORT_LIMITS.name, 'Vorname')
       const lastName = text(p, 'lastName', IMPORT_LIMITS.name, 'Nachname')
       if (!firstName || !lastName) throw new ImportDraftError('Jede Person braucht Vor- und Nachnamen')
-      return { firstName, lastName, role: oneOf(p.role, IMPORT_ROLES, 'Rolle'), note: text(p, 'note', IMPORT_LIMITS.note, 'Notiz') }
+      const identifier = text(p, 'identifier', IMPORT_LIMITS.name, 'Kennung')
+      return { firstName, lastName, ...(identifier ? { identifier } : {}), role: oneOf(p.role, IMPORT_ROLES, 'Rolle'), note: text(p, 'note', IMPORT_LIMITS.note, 'Notiz') }
     }),
     vehicles: items(d, 'vehicles', IMPORT_LIMITS.vehicles, 'Fahrzeuge', (v) => {
       const plate = text(v, 'plate', IMPORT_LIMITS.plate, 'Kennzeichen')

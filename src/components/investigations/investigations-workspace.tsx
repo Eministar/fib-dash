@@ -22,6 +22,7 @@ import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import {
   INVESTIGATION_ENTRY_KIND_LABELS,
+  INVESTIGATION_PERSON_ROLE_LABELS,
   INVESTIGATION_PRIORITY_LABELS,
   INVESTIGATION_STATUS_LABELS,
 } from '@/lib/investigations/investigations'
@@ -38,6 +39,8 @@ import { FilterBar, SearchInput } from '@/components/ui/filter-bar'
 import { Wizard, type WizardStep } from '@/components/ui/wizard'
 import { SpotPickerField, type PickedSpot } from '@/components/map/spot-picker'
 import { PhotoPicker, type CatalogPhoto } from '@/components/investigations/photo-catalog'
+import { PersonPicker, PickedPerson } from '@/components/investigations/person-picker'
+import type { DirectoryPerson } from '@/lib/mdt/mdt'
 import { CaseDesk } from '@/components/investigations/case-desk'
 import { useInvestigationToast } from '@/components/investigations/use-investigation-toast'
 import type { AgentLite, InvestigationListItem, LinkedCorruptionCheck } from '@/components/investigations/types'
@@ -87,6 +90,8 @@ type CreateForm = {
   priority: string
   leadAgentId: string
   assigneeIds: string[]
+  /** Beteiligte aus MDT oder eigenen Akten. */
+  persons: { person: DirectoryPerson; role: string }[]
   mapSpots: PickedSpot[]
   photos: CatalogPhoto[]
   /** Straftatbestände aus dem Gesetzbuch des FJD. */
@@ -107,6 +112,7 @@ function emptyForm(): CreateForm {
     priority: 'NORMAL',
     leadAgentId: '',
     assigneeIds: [],
+    persons: [],
     mapSpots: [],
     photos: [],
     charges: [],
@@ -204,6 +210,7 @@ export function InvestigationsWorkspace() {
           priority: form.priority,
           leadAgentId: form.leadAgentId || null,
           assigneeIds: form.assigneeIds,
+          persons: form.persons.map(({ person, role }) => ({ personId: person.personId, identifier: person.identifier, role })),
           mapSpotIds: form.mapSpots.map((spot) => spot.id),
           photoIds: form.photos.map((photo) => photo.id),
           charges: form.charges,
@@ -383,6 +390,36 @@ export function InvestigationsWorkspace() {
       ),
     },
     {
+      id: 'beteiligte',
+      label: 'Beteiligte',
+      optional: true,
+      content: (
+        <div className="space-y-3">
+          <p className="text-[12.5px] text-[#98989d]">
+            Personen aus dem MDT oder den eigenen Akten hinzufügen. Strafakten, Haftbefehle und Fahrzeuge werden direkt angezeigt.
+          </p>
+          <PersonPicker
+            exclude={form.persons.map(({ person }) => person.key)}
+            onPick={(person) => setForm((prev) => ({ ...prev, persons: [...prev.persons, { person, role: 'SUSPECT' }] }))}
+          />
+          {form.persons.map(({ person, role }) => (
+            <div key={person.key} className="grid gap-3 rounded-[10px] border border-[#38383a] p-3 sm:grid-cols-[minmax(0,1fr)_180px]">
+              <PickedPerson person={person} />
+              <div className="space-y-2">
+                <Select
+                  aria-label={`Rolle von ${person.firstName} ${person.lastName}`}
+                  options={labelOptions(INVESTIGATION_PERSON_ROLE_LABELS)}
+                  value={role}
+                  onValueChange={(value) => setForm((prev) => ({ ...prev, persons: prev.persons.map((item) => (item.person.key === person.key ? { ...item, role: value } : item)) }))}
+                />
+                <Button variant="ghost" size="sm" onClick={() => setForm((prev) => ({ ...prev, persons: prev.persons.filter((item) => item.person.key !== person.key) }))}>Entfernen</Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
       id: 'straftaten',
       label: 'Straftatbestände',
       optional: true,
@@ -465,6 +502,7 @@ export function InvestigationsWorkspace() {
             ['Priorität', INVESTIGATION_PRIORITY_LABELS[form.priority as keyof typeof INVESTIGATION_PRIORITY_LABELS] ?? form.priority],
             ['Fallführung', agentOptions.find((option) => option.value === form.leadAgentId)?.label ?? 'Keine Fallführung'],
             ['Ermittler', form.assigneeIds.length ? `${form.assigneeIds.length} zugewiesen` : 'Keine'],
+            ['Beteiligte', form.persons.length ? form.persons.map(({ person }) => `${person.firstName} ${person.lastName}`).join(', ') : 'Keine'],
             ['Kartenpunkte', form.mapSpots.length ? form.mapSpots.map((spot) => spot.title).join(', ') : 'Keine'],
             ['Bilder', form.photos.length ? `${form.photos.length} ausgewählt` : 'Keine'],
           ] as [string, string][]).map(([label, value]) => (
@@ -486,9 +524,9 @@ export function InvestigationsWorkspace() {
         action={
           canManage ? (
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => setImportOpen(true)} title="FIB-Einsatzcode aus dem MDT importieren">
+              <Button variant="secondary" onClick={() => setImportOpen(true)} title="Strafakte per Aktennummer oder Einsatzcode übernehmen">
                 <ScanBarcode className="h-4 w-4" />
-                Einsatzcode importieren
+                Aus dem MDT übernehmen
               </Button>
               <Button onClick={() => setChooseType(true)} title="Neue Akte (Taste N)" aria-keyshortcuts="n">
                 <Plus className="h-4 w-4" />

@@ -11,11 +11,13 @@ import {
   INVESTIGATION_STATUS_LABELS,
   investigationListInclude,
   investigationVisibilityWhere,
+  isInvestigationPersonRole,
   isInvestigationPriority,
   isInvestigationStatus,
   myInvestigationsWhere,
   serializeBigInts,
   validateIdList,
+  type InvestigationPersonRoleKey,
 } from '@/lib/investigations/investigations'
 import {
   agentDisplayName,
@@ -27,6 +29,7 @@ import {
 import type { Prisma } from '@/generated/prisma'
 import { normalizeCharges } from '@/lib/laws/charges-server'
 import { readDraftEntries } from '@/lib/investigations/draft-entries'
+import { mdtErrorResponse, resolvePerson } from '@/lib/mdt/mdt-server'
 import { tokenizedWhere } from '@/lib/core/search-match'
 import { checklistFromTemplate, openRolesFromTemplate, toTemplateData } from '@/lib/investigations/investigation-templates'
 
@@ -149,6 +152,16 @@ export async function POST(req: NextRequest) {
     const charges = await normalizeCharges(body.charges)
     const draftEntries = readDraftEntries(body.entries)
 
+    // Beteiligte: vorhandene Personenakten oder Personen aus dem MDT.
+    const persons = new Map<string, { personId: string; role: InvestigationPersonRoleKey }>()
+    for (const entry of Array.isArray(body.persons) ? body.persons.slice(0, 50) : []) {
+      const role = cleanText(entry?.role) || 'SUSPECT'
+      if (!isInvestigationPersonRole(role)) return error('Unbekannte Rolle')
+      const person = await resolvePerson({ personId: entry?.personId, identifier: entry?.identifier }, user.id)
+      if (!person) return error('Person wurde nicht gefunden', 404)
+      persons.set(`${person.id}:${role}`, { personId: person.id, role })
+    }
+
     const caseNumber = await nextInvestigationCaseNumber()
 
     const investigation = await prisma.investigation.create({
@@ -172,6 +185,7 @@ export async function POST(req: NextRequest) {
         } : {}),
         ...(templateCopy ? { templateId, checklist: templateCopy.checklist, openRoles: templateCopy.openRoles } : {}),
         ...(dossierId ? { dossiers: { connect: { id: dossierId } } } : {}),
+        persons: { create: [...persons.values()] },
         assignees: { create: assigneeIds.map((agentId) => ({ agentId, addedById: user.id })) },
         mapSpots: { connect: mapSpotIds.map((id) => ({ id })) },
         photos: { connect: photoIds.map((id) => ({ id })) },
@@ -220,6 +234,6 @@ export async function POST(req: NextRequest) {
 
     return success(serializeBigInts(investigation), 201)
   } catch (cause: unknown) {
-    return routeError(cause)
+    return mdtErrorResponse(cause) ?? routeError(cause)
   }
 }

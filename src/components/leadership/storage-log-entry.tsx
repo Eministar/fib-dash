@@ -19,7 +19,6 @@ type Detail = {
   entry: ContextEntry & {
     actorName: string
     actorDiscordId: string | null
-    rawText: string
     agent: { id: string; firstName: string; lastName: string; badgeNumber: string; rank: { name: string } } | null
   }
   context: ContextEntry[]
@@ -66,8 +65,8 @@ export function StorageLogEntryView({ slug }: { slug: string }) {
           </div>
           <div><dt className="text-[11.5px] text-[#8e8e93]">Gegenstand (technisch)</dt><dd className="font-mono text-[12.5px] text-[#c7c7cc]">{entry.item}</dd></div>
           {entry.actorDiscordId && <div><dt className="text-[11.5px] text-[#8e8e93]">Discord-ID</dt><dd className="font-mono text-[12.5px] text-[#c7c7cc]">{entry.actorDiscordId}</dd></div>}
+          {entry.actorName !== name && <div><dt className="text-[11.5px] text-[#8e8e93]">Name im Lagerlog</dt><dd className="text-white">{entry.actorName}</dd></div>}
         </dl>
-        <p className="mt-4 rounded-[8px] bg-[#161617] px-3 py-2 text-[12.5px] text-[#98989d]">„{entry.rawText}“</p>
       </Card>
 
       {alerts.length > 0 && (

@@ -47,7 +47,7 @@ body:has(.fibos) [data-fib-modal] :is(input:not([type='checkbox']):not([type='ra
 }
 body:has(.fibos) [data-fib-modal] :is(input, textarea):focus { border-color: var(--ov-accent); }
 body:has(.fibos) [data-fib-modal] button[data-variant='primary'] { color: #fff; background: var(--ov-accent); }
-body:has(.fibos) [data-fib-modal] button[data-variant='danger'] { color: #fff; background: var(--ov-red); }
+body:has(.fibos) [data-fib-modal] button[data-variant='danger'] { color: #fff !important; background: var(--ov-red); }
 body:has(.fibos) [data-fib-modal] button[data-variant='danger']:hover:not(:disabled) { background: #a92139; }
 body:has(.fibos) [data-fib-modal] :is(button[data-variant='secondary'], button[data-variant='outline']) { color: var(--ov-text); background: var(--ov-bg); border: 0; box-shadow: inset 0 0 0 1px var(--ov-line); }
 body:has(.fibos) [data-fib-modal] button[data-variant='ghost'] { color: var(--ov-text); background: var(--ov-sunken); }

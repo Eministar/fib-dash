@@ -10,6 +10,8 @@ import {
   VEHICLE_NUMBER_PREFIX,
 } from '@/lib/investigations/investigations'
 import { FibCodeError, readFibCode, type FibPayload } from '@/lib/investigations/fib-code'
+import { mdtCaseNumber } from '@/lib/mdt/mdt'
+import { mdtCasePayload } from '@/lib/mdt/mdt-server'
 import { ImportDraftError, draftOccurredAt, importSourceKey, type ImportDraft } from '@/lib/investigations/fib-code-import'
 
 /** Signatur-Schlüssel; muss mit `nerov_mdt_fibcode_secret` im FiveM-Server übereinstimmen. */
@@ -22,13 +24,20 @@ export function verifyFibCode(code: string): FibPayload {
   return readFibCode(code, fibCodeSecret())
 }
 
+/** Eingabe im Importdialog: Nummer einer MDT-Akte (über die API) oder signierter Einsatzcode. */
+export async function readImportSource(input: string): Promise<FibPayload> {
+  const caseId = mdtCaseNumber(input)
+  return caseId ? mdtCasePayload(caseId) : verifyFibCode(input)
+}
+
 export function fibCodeErrorStatus(error: FibCodeError) {
   return error.reason === 'no_secret' ? 503 : 400
 }
 
+/** Gleiche MDT-Akte, egal ob sie per Einsatzcode oder über die API kam. */
 export async function findImportedInvestigation(sourceKey: string) {
-  return prisma.investigation.findUnique({
-    where: { sourceKey },
+  return prisma.investigation.findFirst({
+    where: { sourceKey: { endsWith: sourceKey.slice(sourceKey.lastIndexOf(':')) } },
     select: { id: true, caseNumber: true, title: true },
   })
 }
@@ -110,15 +119,22 @@ export async function createInvestigationFromImport(params: {
         const personNumbers = (await tx.person.findMany({ select: { personNumber: true } })).map((row) => row.personNumber)
         const linked = new Set<string>()
         for (const person of draft.persons) {
-          let record = await tx.person.findFirst({
-            where: { firstName: person.firstName, lastName: person.lastName },
-            select: { id: true },
-          })
+          // Mit Kennung zählt nur sie; über den Namen nur Akten, die noch keiner MDT-Person gehören.
+          let record = person.identifier
+            ? await tx.person.findFirst({ where: { identifier: person.identifier }, select: { id: true } })
+            : null
+          if (!record) {
+            record = await tx.person.findFirst({
+              where: { firstName: person.firstName, lastName: person.lastName, ...(person.identifier ? { identifier: null } : {}) },
+              select: { id: true },
+            })
+            if (record && person.identifier) await tx.person.update({ where: { id: record.id }, data: { identifier: person.identifier } })
+          }
           if (!record) {
             const personNumber = nextSequenceNumber(PERSON_NUMBER_PREFIX, personNumbers)
             personNumbers.push(personNumber)
             record = await tx.person.create({
-              data: { personNumber, firstName: person.firstName, lastName: person.lastName, createdById: userId },
+              data: { personNumber, firstName: person.firstName, lastName: person.lastName, identifier: person.identifier || null, createdById: userId },
               select: { id: true },
             })
           }
@@ -184,7 +200,7 @@ export async function createInvestigationFromImport(params: {
         {
           action: 'INVESTIGATION_CREATED',
           userId,
-          details: `Ermittlungsakte ${caseNumber}: "${draft.title}" (Import per Einsatzcode, MDT-Akte #${payload.src.caseId})`,
+          details: `Ermittlungsakte ${caseNumber}: "${draft.title}" (Import aus dem MDT, Akte #${payload.src.caseId})`,
         },
         tx,
       )

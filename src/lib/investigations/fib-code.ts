@@ -95,7 +95,7 @@ export function decodeFibCode(code: string, secret: string | undefined): string 
 // ── Nutzdaten ──────────────────────────────────────────────────────────────
 
 export interface FibOffense { name: string; paragraph: string; fine: number; jail: number }
-export interface FibPerson { first: string; last: string; role: 'criminal' | 'civilian'; offenses: FibOffense[] }
+export interface FibPerson { first: string; last: string; role: 'criminal' | 'civilian'; offenses: FibOffense[]; /** Nur beim Abruf über die MDT-API. */ identifier?: string }
 export interface FibOfficer { first: string; last: string }
 export interface FibVehicle { plate: string; model: string; owner: string }
 export interface FibItem { name: string; amount: number }

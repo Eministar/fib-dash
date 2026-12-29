@@ -11,6 +11,7 @@ import {
   isInvestigationPersonRole,
 } from '@/lib/investigations/investigations'
 import { cleanText, routeError } from '@/lib/investigations/investigations-server'
+import { mdtErrorResponse, resolvePerson } from '@/lib/mdt/mdt-server'
 import { isUniqueConstraintError } from '@/lib/core/prisma-errors'
 
 export const dynamic = 'force-dynamic'
@@ -28,20 +29,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!investigation) return notFound('Ermittlungsakte')
     if (!canAccessInvestigation(user, investigation)) return forbidden()
 
-    const personId = cleanText(body.personId)
-    if (!personId) return error('Person ist erforderlich')
-
     const role = cleanText(body.role) || 'SUSPECT'
     if (!isInvestigationPersonRole(role)) return error('Unbekannte Rolle')
 
-    const person = await prisma.person.findUnique({ where: { id: personId } })
+    if (!cleanText(body.personId) && !cleanText(body.identifier)) return error('Person ist erforderlich')
+    const person = await resolvePerson(body, user.id)
     if (!person) return notFound('Person')
 
     try {
       const link = await prisma.investigationPerson.create({
         data: {
           investigationId: id,
-          personId,
+          personId: person.id,
           role,
           note: cleanText(body.note) || null,
         },
@@ -62,6 +61,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       throw cause
     }
   } catch (cause: unknown) {
-    return routeError(cause)
+    return mdtErrorResponse(cause) ?? routeError(cause)
   }
 }

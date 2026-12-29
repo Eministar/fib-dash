@@ -23,6 +23,7 @@ interface PreviewResponse {
   draft: ImportDraft
   meta: {
     caseId: number
+    viaApi: boolean
     affiliation: string
     issuedAt: string
     issuerName: string
@@ -34,14 +35,14 @@ interface PreviewResponse {
 const ROLE_OPTIONS = labelOptions(INVESTIGATION_PERSON_ROLE_LABELS)
 
 /**
- * Importiert einen FIB-Einsatzcode aus dem MDT: Code einfügen → Vorschau prüfen
+ * Übernimmt eine MDT-Akte: Aktennummer oder Einsatzcode eingeben → Vorschau prüfen
  * und bearbeiten → Akte anlegen. Gespeichert wird erst nach Bestätigung.
  */
-export function ImportCodeDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: () => void }) {
+export function ImportCodeDialog({ open, initialCode = '', onClose, onCreated }: { open: boolean; /** Vorbelegte Aktennummer; gilt beim Einhängen. */ initialCode?: string; onClose: () => void; onCreated?: () => void }) {
   const router = useRouter()
   const { toastSuccess, toastError } = useInvestigationToast()
   const { execute, loading } = useApi<unknown>()
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(initialCode)
   const [error, setError] = useState<string | null>(null)
   const [preview, setPreview] = useState<PreviewResponse | null>(null)
   const [draft, setDraft] = useState<ImportDraft | null>(null)
@@ -91,7 +92,7 @@ export function ImportCodeDialog({ open, onClose, onCreated }: { open: boolean; 
         method: 'POST',
         body: JSON.stringify({ code: digits, draft }),
       })) as { id: string; caseNumber: string }
-      toastSuccess('Akte angelegt', `${created.caseNumber} wurde aus dem Einsatzcode erstellt.`)
+      toastSuccess('Akte angelegt', `${created.caseNumber} wurde aus dem MDT übernommen.`)
       onCreated?.()
       close()
       router.push(`/investigations/${created.id}`)
@@ -116,27 +117,27 @@ export function ImportCodeDialog({ open, onClose, onCreated }: { open: boolean; 
     <Modal
       open={open}
       onClose={close}
-      title="Einsatzcode importieren"
-      description={draft ? 'Angaben prüfen und bei Bedarf anpassen. Gespeichert wird erst nach Bestätigung.' : 'Den Zahlencode aus dem MDT (Akte → Einsatzcode) einfügen.'}
+      title="Akte aus dem MDT übernehmen"
+      description={draft ? 'Angaben prüfen und bei Bedarf anpassen. Gespeichert wird erst nach Bestätigung.' : 'Nummer der MDT-Akte eingeben oder den Einsatzcode einfügen.'}
       size="xl"
     >
       {!draft || !preview ? (
         <div className="space-y-3">
           <Textarea
-            label="Einsatzcode"
+            label="Aktennummer oder Einsatzcode"
             value={code}
             onChange={(event) => setCode(event.target.value)}
-            rows={6}
+            rows={3}
             inputMode="numeric"
             spellCheck={false}
             autoFocus
-            placeholder="Nur Ziffern, z. B. 1234567890 …"
+            placeholder="z. B. 5524"
             error={error ?? undefined}
           />
           <p className="text-xs text-[#98989d]">{digits.length ? `${digits.length.toLocaleString('de-DE')} Ziffern` : 'Leerzeichen und Zeilenumbrüche werden ignoriert.'}</p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={close}>Abbrechen</Button>
-            <Button onClick={check} disabled={!digits} loading={loading}>Code prüfen</Button>
+            <Button onClick={check} disabled={!digits} loading={loading}>Akte laden</Button>
           </div>
         </div>
       ) : (
@@ -144,9 +145,9 @@ export function ImportCodeDialog({ open, onClose, onCreated }: { open: boolean; 
           <div className="flex items-start gap-2 rounded-lg border border-[#30d158]/30 bg-[#30d158]/10 p-3 text-sm">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#30d158]" />
             <p>
-              Signatur gültig – Code stammt vom FIB-Server. Erfasst
+              {preview.meta.viaApi ? 'Direkt aus dem MDT geladen.' : 'Signatur gültig – Code stammt vom FIB-Server.'} Erfasst
               {preview.meta.issuerName ? ` von ${preview.meta.issuerName}${preview.meta.issuerBadge ? ` (${preview.meta.issuerBadge})` : ''}` : ''}
-              {' '}am {formatDateTime(preview.meta.issuedAt)} aus MDT-Akte #{preview.meta.caseId}. Die Signatur belegt nur die Herkunft, nicht die inhaltliche Richtigkeit – bitte prüfen.
+              {' '}am {formatDateTime(preview.meta.issuedAt)} aus MDT-Akte #{preview.meta.caseId}. Bitte die Angaben prüfen.
             </p>
           </div>
 
@@ -175,7 +176,7 @@ export function ImportCodeDialog({ open, onClose, onCreated }: { open: boolean; 
               rows={8}
               value={draft.report}
               maxLength={IMPORT_LIMITS.report}
-              placeholder="Im Code war kein Bericht enthalten."
+              placeholder="Im MDT ist kein Bericht hinterlegt."
               onChange={(e) => patch({ report: e.target.value })}
             />
             <p className="mt-1 text-xs text-[#98989d]">

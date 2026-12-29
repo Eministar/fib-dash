@@ -25,6 +25,8 @@
 /* Reiter der Units */
 .hr .os-module-tabs { gap: 20px; padding: 0; border: 0; background: none; }
 .hr .os-module-tabs > :is(a, button) { min-height: 34px; padding: 0; border: 0; border-radius: 0; font-size: 13.5px; font-weight: 500; color: var(--os-text-2); background: none; }
+/* Bleibt beim Scrollen stehen, braucht über Aktenblättern also eine deckende Fläche. */
+.hr .os-case-app > .os-module-tabs { background: inherit; }
 .hr .os-module-tabs > :is(a, button):hover { color: var(--os-text); background: none; }
 .hr .os-module-tabs > [aria-current='page'] { color: var(--os-text); font-weight: 650; background: none; box-shadow: inset 0 -2px 0 var(--os-accent); }
 .hr .os-module-tabs > [aria-current='page'] > svg { color: var(--os-accent); }

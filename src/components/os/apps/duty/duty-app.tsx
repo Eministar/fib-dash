@@ -55,6 +55,7 @@ interface DutySnapshot {
   totalWeekDurationMs: number
   totalSessionCount: number
   rows: DutyAgent[]
+  sync: { configured: boolean; errorCount: number; errorSummary: { message: string; count: number }[]; results: unknown[] }
 }
 
 interface MyDuty {
@@ -107,14 +108,29 @@ export function DutyApp() {
         <AgentDrawer agent={open} canManage={canManage} onClose={() => setOpenId(null)} onChanged={() => void refetch()} />
       )}
     >
+      {data?.mode === 'api' && <SyncProblem sync={data.sync} showDetails={canManage} />}
       {error && !data ? <ErrorState message={error} onRetry={() => void refetch()} /> : !data ? <Loading /> : (
         tab === 'me' ? <MyTime me={me} myRow={myRow} mode={data.mode} onMe={setMe} onChanged={() => void refetch()} />
-          : tab === 'presence' ? <Presence rows={data.rows} onOpen={setOpenId} openId={openId} />
+          : tab === 'presence' ? <Presence rows={data.rows} syncFailed={data.mode === 'api' && (!data.sync.configured || data.sync.errorCount > 0)} onOpen={setOpenId} openId={openId} />
           : tab === 'timesheet' ? <Timesheet data={data} onOpen={setOpenId} openId={openId} />
           : <Report onOpen={setOpenId} />
       )}
       {loading && data && <span className="sr-only" role="status">Wird aktualisiert</span>}
     </HrWindow>
+  )
+}
+
+/** Ohne diesen Hinweis sieht ein Ausfall der Schnittstelle aus wie „niemand im Dienst“. */
+function SyncProblem({ sync, showDetails }: { sync: DutySnapshot['sync']; showDetails: boolean }) {
+  if (sync.configured && sync.errorCount === 0) return null
+  return (
+    <div role="alert" className="duty-clock-warn duty-sync-warn">
+      <strong>{sync.configured
+        ? `Der Spielserver antwortet nicht richtig: ${sync.errorCount} von ${sync.results.length} Abfragen sind fehlgeschlagen.`
+        : 'Die Verbindung zum Spielserver ist nicht eingerichtet.'}</strong>
+      {' '}Anwesenheit und Zeiten sind deshalb unvollständig.
+      {showDetails && sync.errorSummary.map((entry) => <div key={entry.message}>{entry.count}× {entry.message}</div>)}
+    </div>
   )
 }
 
@@ -225,7 +241,7 @@ function MyTime({ me, myRow, mode, onMe, onChanged }: {
 
 /* ───────── Anwesenheit ───────── */
 
-function Presence({ rows, onOpen, openId }: { rows: DutyAgent[]; onOpen: (id: string) => void; openId: string | null }) {
+function Presence({ rows, syncFailed, onOpen, openId }: { rows: DutyAgent[]; syncFailed: boolean; onOpen: (id: string) => void; openId: string | null }) {
   const now = useNow(30_000)
   const [search, setSearch] = useState('')
   const onDuty = rows.filter((agent) => agent.activeSession)
@@ -241,7 +257,9 @@ function Presence({ rows, onOpen, openId }: { rows: DutyAgent[]; onOpen: (id: st
         <span className="hr-muted">{onDuty.length} von {rows.length} Agents im Dienst</span>
       </div>
       <h2 className="duty-h">Jetzt im Dienst</h2>
-      {onDuty.filter(match).length === 0 ? <HrEmpty title="Gerade ist niemand im Dienst" text="Sobald jemand einstempelt, erscheint die Person hier." /> : (
+      {onDuty.filter(match).length === 0 ? syncFailed
+        ? <HrEmpty title="Kein aktueller Stand" text="Wer gerade im Dienst ist, lässt sich ohne den Spielserver nicht sagen." />
+        : <HrEmpty title="Gerade ist niemand im Dienst" text="Sobald jemand einstempelt, erscheint die Person hier." /> : (
         <ul className="duty-cards">
           {onDuty.filter(match).sort((a, b) => b.activeSession!.currentDurationMs - a.activeSession!.currentDurationMs).map((agent) => {
             const since = new Date(agent.activeSession!.clockInAt)

@@ -60,6 +60,7 @@
 .duty-sheet tr[data-today='true'] { background: color-mix(in srgb, var(--os-accent) 7%, transparent); }
 .duty-sheet tr[data-future='true'] { color: var(--os-text-3); }
 
+.duty-sync-warn { margin-bottom: 18px; overflow-wrap: anywhere; }
 .duty-presence-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 18px; font-size: 13px; }
 .duty-h { margin: 6px 0 12px; }
 .duty-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-bottom: 28px; }

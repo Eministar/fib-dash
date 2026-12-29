@@ -7,22 +7,24 @@ import { buildImportDraft, importSourceKey } from '@/lib/investigations/fib-code
 import {
   fibCodeErrorStatus,
   findImportedInvestigation,
-  verifyFibCode,
+  readImportSource,
 } from '@/lib/investigations/fib-code-import-server'
 import { routeError } from '@/lib/investigations/investigations-server'
+import { mdtCaseNumber } from '@/lib/mdt/mdt'
+import { mdtErrorResponse } from '@/lib/mdt/mdt-server'
 
 export const dynamic = 'force-dynamic'
 
-/** Prüft einen Einsatzcode und liefert den Entwurf für die Vorschau – speichert nichts. */
+/** Prüft einen Einsatzcode oder holt eine MDT-Akte und liefert den Entwurf für die Vorschau – speichert nichts. */
 export async function POST(req: NextRequest) {
   try {
     await requirePermission('investigations:manage')
     const body = (await req.json().catch(() => null)) as { code?: unknown } | null
-    if (typeof body?.code !== 'string') return error('Bitte einen Einsatzcode eingeben.')
+    if (typeof body?.code !== 'string') return error('Bitte eine Aktennummer oder einen Einsatzcode eingeben.')
 
     let payload
     try {
-      payload = verifyFibCode(body.code)
+      payload = await readImportSource(body.code)
     } catch (cause) {
       if (cause instanceof FibCodeError) return error(cause.message, fibCodeErrorStatus(cause))
       throw cause
@@ -33,6 +35,8 @@ export async function POST(req: NextRequest) {
       draft: buildImportDraft(payload),
       meta: {
         caseId: payload.src.caseId,
+        /** Signierter Einsatzcode oder direkter Abruf über die MDT-API. */
+        viaApi: mdtCaseNumber(body.code) !== null,
         affiliation: payload.case.affiliation,
         issuedAt: new Date(payload.iat * 1000).toISOString(),
         issuerName: payload.issuer.name,
@@ -41,6 +45,6 @@ export async function POST(req: NextRequest) {
       },
     })
   } catch (cause) {
-    return routeError(cause)
+    return mdtErrorResponse(cause) ?? routeError(cause)
   }
 }

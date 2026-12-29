@@ -2,7 +2,7 @@
 
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import Link from '@/components/os/kit/app-navigation'
 import { useAppRouter as useRouter, useAppSearchParams as useSearchParams } from '@/components/os/kit/app-navigation'
 import {
@@ -12,6 +12,7 @@ import {
   Network,
   Pencil,
   Plus,
+  Scale,
   Trash2,
   Upload,
   UserPlus,
@@ -71,6 +72,10 @@ import type {
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useTrackRecentItem } from '@/hooks/use-recent-items'
 import { Breadcrumbs } from '@/components/layout/breadcrumbs'
+import { Markdown } from '@/components/ui/markdown'
+import { CasePaper } from '@/components/investigations/case-paper'
+import { PersonPicker, PickedPerson } from '@/components/investigations/person-picker'
+import type { DirectoryPerson } from '@/lib/mdt/mdt'
 import { InvestigationTemplateProgress } from './investigation-template-progress'
 import { OtherCasesNote } from '@/components/investigations/cross-hits'
 import { InvestigationTimeline } from '@/components/investigations/investigation-timeline'
@@ -119,7 +124,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
   const [entryOpen, setEntryOpen] = useState(false)
   const [entryForm, setEntryForm] = useState<EntryForm>(emptyEntryForm)
   const [personOpen, setPersonOpen] = useState(false)
-  const [personId, setPersonId] = useState('')
+  const [person, setPerson] = useState<DirectoryPerson | null>(null)
   const [personRole, setPersonRole] = useState('SUSPECT')
   const [personNote, setPersonNote] = useState('')
   const [uploadOpen, setUploadOpen] = useState(false)
@@ -130,17 +135,6 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
   const [aiEntriesOpen, setAiEntriesOpen] = useState(false)
   const [linkOpen, setLinkOpen] = useState<'spots' | 'photos' | null>(null)
   const [lightboxId, setLightboxId] = useState<string | null>(null)
-
-  const personOptions = useMemo(
-    () => [
-      { value: '', label: 'Person wählen' },
-      ...(persons ?? []).map((person) => ({
-        value: person.id,
-        label: `${person.lastName}, ${person.firstName}${person.alias ? ` „${person.alias}"` : ''} (${person.personNumber})`,
-      })),
-    ],
-    [persons],
-  )
 
   if (!canView) return <UnauthorizedContent />
   if (loading && !data) return <PageLoader />
@@ -165,6 +159,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
   }))
 
   const tabs: TabItem[] = [
+    { id: 'akte', label: 'Akte' },
     { id: 'chronologie', label: 'Chronologie', count: investigation.entries.length },
     { id: 'zeitstrahl', label: 'Zeitstrahl' },
     {
@@ -260,7 +255,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
   }
 
   const handleLinkPerson = async () => {
-    if (!personId) {
+    if (!person) {
       toastError('Keine Person', 'Bitte eine Person auswählen.')
       return
     }
@@ -268,11 +263,11 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
     try {
       await execute(`/api/investigations/${investigationId}/persons`, {
         method: 'POST',
-        body: JSON.stringify({ personId, role: personRole, note: personNote }),
+        body: JSON.stringify({ personId: person.personId, identifier: person.identifier, role: personRole, note: personNote }),
       })
       toastSuccess('Person verknüpft', 'Die Person wurde der Akte zugeordnet.')
       setPersonOpen(false)
-      setPersonId('')
+      setPerson(null)
       setPersonNote('')
       await refetch()
     } catch (cause) {
@@ -330,6 +325,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
     { id: 'clip', label: 'Clip hochladen', icon: Upload, onSelect: () => setUploadOpen(true) },
     { id: 'person', label: 'Person verknüpfen', icon: UserPlus, onSelect: () => setPersonOpen(true) },
     { id: 'edit', label: 'Akte bearbeiten', icon: Pencil, onSelect: () => setSettingsOpen(true) },
+    { id: 'charges', label: 'Straftatbestände bearbeiten', icon: Scale, onSelect: () => setChargesOpen(true) },
     { id: 'handover', label: 'Fallführung übergeben', icon: UserRoundCog, onSelect: () => setHandoverOpen(true) },
     ...(canDelete
       ? [{ id: 'delete', label: 'Akte löschen', icon: Trash2, danger: true, onSelect: handleDeleteInvestigation }]
@@ -370,12 +366,8 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
 
         {investigation.corruptionCheck && <CorruptionReason check={investigation.corruptionCheck} />}
 
-        {investigation.summary && (
-          <p className="mt-4 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#c7c7cc]">
-            {investigation.summary}
-          </p>
-        )}
-
+        {/* Sachverhalt, Straftatbestände und Eckdaten stehen auf dem Aktenblatt. */}
+        {activeTab !== 'akte' && <>
         <ChargesSummary charges={readCharges(investigation.charges)} canEdit={canManage} onEdit={() => setChargesOpen(true)} />
 
         {/* Beschriftetes Raster statt der früheren Fließtext-Zeile: wer die
@@ -390,6 +382,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
             </div>
           ))}
         </dl>
+        </>}
       </header>
 
       <nav className="os-module-tabs" aria-label="Bereiche der Akte">
@@ -399,6 +392,8 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
       </nav>
 
       <div className="os-case-file-body">
+      {activeTab === 'akte' && <CasePaper investigation={investigation} />}
+
       {activeTab === 'chronologie' && <InvestigationTemplateProgress investigation={investigation} persons={persons ?? []} canManage={canManage} onChanged={refetch} />}
 
       {activeTab === 'chronologie' && (
@@ -455,9 +450,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
                 </div>
 
                 {entry.content && (
-                  <p className="mt-2.5 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#c7c7cc]">
-                    {entry.content}
-                  </p>
+                  <Markdown text={entry.content} className="mt-2.5 text-[12.5px] leading-relaxed text-[#c7c7cc]" />
                 )}
 
                 {entry.clips.length > 0 && (
@@ -523,7 +516,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
                       <RoleBadge role={link.role} />
                       <span className="font-mono text-[11px] text-[#8e8e93]">{link.person.personNumber}</span>
                     </div>
-                    {link.note && <p className="mt-0.5 text-[12px] text-[#98989d]">{link.note}</p>}
+                    {link.note && <Markdown text={link.note} className="mt-0.5 text-[12px] text-[#98989d]" />}
                     <OtherCasesNote cases={investigation.crossHits?.persons[link.person.id]} />
                   </div>
                   {canManage && (
@@ -796,11 +789,16 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
         open={personOpen}
         onClose={() => setPersonOpen(false)}
         title="Person verknüpfen"
-        description="Personen kommen aus dem fallübergreifenden Register."
+        description="Suche im MDT und in den eigenen Personenakten."
         size="lg"
       >
         <div className="space-y-4">
-          <Select label="Person" options={personOptions} value={personId} onValueChange={setPersonId} />
+          {person ? (
+            <div className="flex items-start justify-between gap-3 rounded-[10px] border border-[#38383a] p-3">
+              <PickedPerson person={person} />
+              <Button variant="ghost" size="sm" onClick={() => setPerson(null)}>Ändern</Button>
+            </div>
+          ) : <PersonPicker onPick={setPerson} />}
           <Select
             label="Rolle"
             options={labelOptions(INVESTIGATION_PERSON_ROLE_LABELS)}

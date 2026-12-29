@@ -15,6 +15,7 @@ Direkt hier liegen nur die Dateien, die fast überall gebraucht werden:
 | `contracts/` | Arbeitsverträge, Unterschriften, Vereinbarungen |
 | `hr/` | Bewerbungen, Formulartests, Probezeiten, Versetzungen |
 | `investigations/` | Ermittlungsakten, Familienakten, Beweiskette, Freigaben, Karte |
+| `mdt/` | MDT von Nero-V über den Mirror: Personen, Strafakten, Fahrzeuge, Haftbefehle (nur lesend) |
 | `media/` | Uploads, Bodycam-Clips, Komprimierung |
 | `lspd/` | LSPD-Anbindung, Qualitäts- und Korruptionskontrollen |
 | `publications/` | Ordnungen, Pressemitteilungen, Veröffentlichungen, Klagen |

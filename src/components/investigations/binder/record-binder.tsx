@@ -3,7 +3,8 @@
 import { useMemo } from 'react'
 import { useFetch } from '@/hooks/use-fetch'
 import type { ShareKind } from '@/lib/investigations/record-share-kinds'
-import { BinderViewer, splitText, type A4Block, type A4Section } from './a4-pages'
+import { Markdown } from '@/components/ui/markdown'
+import { BinderViewer, splitMarkdown, splitText, type A4Block, type A4Section } from './a4-pages'
 
 export type SharedItem = { kind: ShareKind; recordId: string; title: string }
 type Charge = { ref: string; label: string; title: string; text: string | null; url: string | null }
@@ -132,7 +133,7 @@ function recordSections(detail: SharedDetail, mediaUrl: (photoId?: string) => st
   }
   for (const field of long) {
     facts.push({ key: `field-${field.label}`, keepWithNext: true, node: <h3 className="a4-subhead">{field.label}</h3> })
-    splitText(field.value).forEach((part, index) => facts.push({ key: `field-${field.label}-${index}`, node: <p className="a4-text">{part}</p> }))
+    splitMarkdown(field.value).forEach((part, index) => facts.push({ key: `field-${field.label}-${index}`, node: <Markdown text={part} /> }))
   }
   if (facts.length) sections.push({ id: 'facts', title: detail.kind === 'CASE' ? 'Sachstand' : 'Stammdaten', blocks: facts })
 
@@ -156,7 +157,7 @@ function recordSections(detail: SharedDetail, mediaUrl: (photoId?: string) => st
       id: 'chronology',
       title: 'Chronologie',
       blocks: chronological.flatMap((entry, number): A4Block[] => {
-        const parts = splitText(entry.content ?? '', 620)
+        const parts = splitMarkdown(entry.content ?? '', 620)
         const head = (
           <div className="a4-entry-head">
             <span className="a4-entry-no">{number + 1}</span>
@@ -170,8 +171,8 @@ function recordSections(detail: SharedDetail, mediaUrl: (photoId?: string) => st
         return parts.map((part, index) => ({
           key: `entry-${number}-${index}`,
           node: index === 0
-            ? <div className="a4-entry">{head}<p className="a4-text a4-entry-text">{part}</p></div>
-            : <div className="a4-entry a4-entry-cont"><p className="a4-text a4-entry-text">{part}</p></div>,
+            ? <div className="a4-entry">{head}<Markdown className="a4-entry-text" text={part} /></div>
+            : <div className="a4-entry a4-entry-cont"><Markdown className="a4-entry-text" text={part} /></div>,
         }))
       }),
     })

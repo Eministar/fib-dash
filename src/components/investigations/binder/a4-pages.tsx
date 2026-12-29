@@ -57,6 +57,24 @@ export function splitText(text: string, max = 650): string[] {
   return parts
 }
 
+/**
+ * Markdown in Stücke für den Seitenumbruch: Absätze, lange Listen zeilenweise.
+ * shortcut: Tabellen und Codeblöcke bleiben ganz; länger als eine Seite werden sie abgeschnitten, dann Zeilen einzeln umbrechen.
+ */
+export function splitMarkdown(text: string, max = 650): string[] {
+  const whole = text.replace(/\r\n?/g, '\n')
+  return (whole.match(/```[\s\S]*?(?:```|$)|(?:(?!\n{2,}|```)[\s\S])+/g) ?? []).map((part) => part.trim()).filter(Boolean).flatMap((block) => {
+    if (block.length <= max || /^(```|\|)/.test(block)) return [block]
+    const parts: string[] = []
+    for (const line of block.split('\n').flatMap((row) => (row.length > max ? splitText(row, max) : [row]))) {
+      const last = parts.length - 1
+      if (last >= 0 && parts[last].length + line.length < max) parts[last] += `\n${line}`
+      else parts.push(line)
+    }
+    return parts
+  })
+}
+
 /** Seiten aus gemessenen Höhen bilden. */
 function paginate(sections: A4Section[], heights: Map<string, number>): A4Page[] {
   const pages: A4Page[] = []

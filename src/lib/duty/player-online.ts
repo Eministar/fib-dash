@@ -1,7 +1,9 @@
 import { prisma } from '@/lib/prisma'
 import { endActiveAbsencesForAgent, runAgentStatusAutomation } from '@/lib/agents/absence-status'
+import { playerFields, type PlayerField } from '@/lib/duty/player-fields'
+import { newSessionStart, reconnectedDuringGap, sessionEnd } from '@/lib/duty/playtime-rules'
 
-const DEFAULT_PLAYER_ONLINE_API_URL = 'https://dash.nero-v.cc/api/external/player-online'
+const DEFAULT_PLAYER_ONLINE_API_URL = 'https://dash.nero-v.com/api/external/player-online'
 const DEFAULT_POLICE_JOB = 'police'
 const DEFAULT_TIMEOUT_MS = 12_000
 const DEFAULT_SYNC_TTL_MS = 30_000
@@ -46,19 +48,6 @@ export type PlayerOnlineSyncSummary = {
 type AgentForPlayerSync = {
   id: string
   discordId: string | null
-}
-
-type RawPlayerOnlineResponse = {
-  discordId?: unknown
-  discord_id?: unknown
-  online?: unknown
-  isOnline?: unknown
-  is_online?: unknown
-  scriptConnected?: unknown
-  script_connected?: unknown
-  lastHeartbeat?: unknown
-  last_heartbeat?: unknown
-  player?: unknown
 }
 
 type RawPlayer = {
@@ -258,15 +247,19 @@ function playerList(value: unknown) {
   return null
 }
 
+function findListedPlayer(list: UnknownRecord[], discordId: string) {
+  return list.find((row) => {
+    const directId = cleanDiscordId(firstValue(row, ['discordId', 'discord_id', 'discord']))
+    const identifiers = Array.isArray(row.identifiers) ? row.identifiers : []
+    const identifierId = identifiers.map(cleanDiscordId).find(Boolean) ?? null
+    return (directId ?? identifierId) === discordId
+  })
+}
+
 function normalizePlayerOnlineResponse(value: unknown, requestedDiscordId: string) {
   const list = playerList(value)
   if (list) {
-    const match = list.find((row) => {
-      const directId = cleanDiscordId(firstValue(row, ['discordId', 'discord_id', 'discord']))
-      const identifiers = Array.isArray(row.identifiers) ? row.identifiers : []
-      const identifierId = identifiers.map(cleanDiscordId).find(Boolean) ?? null
-      return (directId ?? identifierId) === requestedDiscordId
-    })
+    const match = findListedPlayer(list, requestedDiscordId)
     if (!match) {
       return {
         discordId: requestedDiscordId,
@@ -357,14 +350,8 @@ async function responseErrorDetail(res: Response) {
     .slice(0, 160)
 }
 
-async function fetchPlayerOnline(discordId: string): Promise<{
-  discordId: string
-  online: boolean
-  scriptConnected: boolean
-  lastHeartbeat: Date | null
-  player: PlayerOnlinePlayer | null
-  treatAsOffline?: boolean
-}> {
+/** Rohe Antwort der API; `null` bei 404 (Spieler unbekannt). */
+async function requestPlayerOnline(discordId: string): Promise<unknown> {
   const secret = playerOnlineApiSecret()
   if (!secret) throw new Error('Player-Online API-Secret fehlt')
 
@@ -388,29 +375,53 @@ async function fetchPlayerOnline(discordId: string): Promise<{
     throw new Error(`Player-Online API verbietet die Anfrage (403)${detail ? `: ${detail}` : ''}. Secret-Berechtigung, Server-IP und Cloudflare prüfen.`)
   }
 
-  if (res.status === 404) {
-    return {
-      discordId,
-      online: false,
-      scriptConnected: false,
-      lastHeartbeat: null,
-      player: null,
-      treatAsOffline: true,
-    }
-  }
+  if (res.status === 404) return null
 
   if (!res.ok) {
     const detail = await responseErrorDetail(res)
     throw new Error(`Player-Online API ${res.status}: ${detail || res.statusText}`)
   }
 
-  const body = await res.json() as RawPlayerOnlineResponse
+  if (!res.headers.get('content-type')?.toLowerCase().includes('json')) {
+    throw new Error('Player-Online API lieferte kein JSON. PLAYER_ONLINE_API_URL prüfen.')
+  }
+  return res.json()
+}
+
+async function fetchPlayerOnline(discordId: string): Promise<{
+  discordId: string
+  online: boolean
+  scriptConnected: boolean
+  lastHeartbeat: Date | null
+  player: PlayerOnlinePlayer | null
+}> {
+  const body = await requestPlayerOnline(discordId)
+  if (body === null) return { discordId, online: false, scriptConnected: false, lastHeartbeat: null, player: null }
   return normalizePlayerOnlineResponse(body, discordId)
 }
 
-async function endActivePlaytime(agent: AgentForPlayerSync, endedAt: Date) {
+const FIELDS_TTL_MS = 10_000
+const fieldsCache = new Map<string, { at: number; fields: Promise<PlayerField[] | null> }>()
+
+/** Alle Angaben der API zu genau diesem Spieler; `null`, wenn er nicht online ist. */
+export function fetchPlayerFields(discordId: string) {
+  const cached = fieldsCache.get(discordId)
+  if (cached && Date.now() - cached.at < FIELDS_TTL_MS) return cached.fields
+  const fields = requestPlayerOnline(discordId).then((body) => {
+    if (body === null) return null
+    const status = normalizePlayerOnlineResponse(body, discordId)
+    // Nie Daten eines anderen Spielers zeigen, falls die API eine fremde ID zurückgibt.
+    if (!status.online || status.discordId !== discordId) return null
+    const list = playerList(body)
+    return playerFields(list ? findListedPlayer(list, discordId) : responseRecord(body))
+  })
+  fieldsCache.set(discordId, { at: Date.now(), fields })
+  return fields
+}
+
+async function endActivePlaytime(agent: AgentForPlayerSync, reportedEnd: Date) {
   // Capture lastSeenAt BEFORE updating so we store the real last-seen timestamp,
-  // not "now" (endedAt may just be the current sync time).
+  // not "now" (reportedEnd may just be the current sync time).
   const activeSessions = await prisma.playtimeSession.findMany({
     where: {
       endedAt: null,
@@ -425,10 +436,10 @@ async function endActivePlaytime(agent: AgentForPlayerSync, endedAt: Date) {
 
   if (activeSessions.length === 0) return
 
-  await prisma.playtimeSession.updateMany({
-    where: { id: { in: activeSessions.map((s) => s.id) } },
-    data: { endedAt, lastSeenAt: endedAt },
-  })
+  for (const session of activeSessions) {
+    const endedAt = sessionEnd(session.lastSeenAt, reportedEnd)
+    await prisma.playtimeSession.update({ where: { id: session.id }, data: { endedAt, lastSeenAt: endedAt } })
+  }
 
   // Use the session's pre-update lastSeenAt as the agent's last online time
   await prisma.agent.update({
@@ -438,20 +449,18 @@ async function endActivePlaytime(agent: AgentForPlayerSync, endedAt: Date) {
 }
 
 async function upsertActivePlaytime(agent: AgentForPlayerSync, player: PlayerOnlinePlayer, lastSeenAt: Date, now: Date) {
-  const startedAt = sessionStartFromPlayer(player, now)
+  const owner = [
+    { agentId: agent.id },
+    ...(agent.discordId ? [{ discordId: agent.discordId }] : []),
+  ]
   const active = await prisma.playtimeSession.findFirst({
-    where: {
-      endedAt: null,
-      OR: [
-        { agentId: agent.id },
-        ...(agent.discordId ? [{ discordId: agent.discordId }] : []),
-      ],
-    },
+    where: { endedAt: null, OR: owner },
     orderBy: { startedAt: 'desc' },
   })
 
-  if (active) {
-    const earliestStart = startedAt.getTime() < active.startedAt.getTime() ? startedAt : active.startedAt
+  if (active && reconnectedDuringGap(active.lastSeenAt, player.connectedAt, now)) {
+    await prisma.playtimeSession.update({ where: { id: active.id }, data: { endedAt: active.lastSeenAt } })
+  } else if (active) {
     return prisma.playtimeSession.update({
       where: { id: active.id },
       data: {
@@ -459,11 +468,23 @@ async function upsertActivePlaytime(agent: AgentForPlayerSync, player: PlayerOnl
         discordId: agent.discordId,
         license: player.identifier,
         playerName: player.name,
-        startedAt: earliestStart,
         lastSeenAt,
       },
     })
   }
+
+  const previous = await prisma.playtimeSession.findFirst({
+    where: { endedAt: { not: null }, OR: owner },
+    orderBy: { endedAt: 'desc' },
+    select: { endedAt: true },
+  })
+  const cached = agentResultCache.get(agent.id)
+  const startedAt = newSessionStart({
+    reportedStart: sessionStartFromPlayer(player, now),
+    lastEndedAt: previous?.endedAt ?? null,
+    lastOffDutyAt: cached?.result.status === 'ignored-job' || cached?.result.status === 'offline' ? cached.at : null,
+    now,
+  })
 
   return prisma.playtimeSession.create({
     data: {

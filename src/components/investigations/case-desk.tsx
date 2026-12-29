@@ -1,13 +1,17 @@
 'use client'
 
-import { ArrowUpRight, FileText, FolderOpen } from 'lucide-react'
+import { ArrowUpRight, FolderOpen } from 'lucide-react'
 
-import { displayBadgeNumber } from '@/lib/agents/badge-number'
 import { checklistProgress } from '@/lib/investigations/investigation-templates'
-import { formatDateTime } from '@/lib/utils'
+import { INVESTIGATION_PRIORITY_LABELS } from '@/lib/investigations/investigations'
+import { formatDate, formatDateTime } from '@/lib/utils'
 import Link from '@/components/os/kit/app-navigation'
+import { Button } from '@/components/ui/button'
+import { Markdown } from '@/components/ui/markdown'
 
-import { PriorityBadge, StatusBadge } from './investigation-badges'
+import { agentLine, caseStamp } from './case-paper'
+import { StatusBadge } from './investigation-badges'
+import { Paper, PaperSection, PaperTable } from './paper'
 import type { InvestigationListItem } from './types'
 
 export function CaseDesk({ cases, selectedId, onSelect }: {
@@ -40,25 +44,31 @@ export function CaseDesk({ cases, selectedId, onSelect }: {
         </ul>
       </section>
       <section className="os-case-preview" aria-label="Aktenvorschau">
-        <div className="os-case-preview-heading">
-          <span className="os-case-number"><FileText size={15} aria-hidden />{selected.caseNumber}</span>
-          <PriorityBadge priority={selected.priority} />
-        </div>
-        <h2>{selected.title}</h2>
-        <p>{selected.summary || 'Für diese Akte liegt noch keine Zusammenfassung vor.'}</p>
-        <dl>
-          <div><dt>Fallführung</dt><dd>{selected.leadAgent
-            ? `${selected.leadAgent.firstName} ${selected.leadAgent.lastName} · ${displayBadgeNumber(selected.leadAgent.badgeNumber)}`
-            : 'Nicht zugewiesen'}</dd></div>
-          <div><dt>Aktualisiert</dt><dd>{formatDateTime(selected.updatedAt)}</dd></div>
-          {progress && <div><dt>Arbeitsplan</dt><dd>{progress.done} von {progress.total} erledigt</dd></div>}
-        </dl>
         <div className="os-case-preview-links">
-          <Link href={href}>Chronologie <span>{selected._count.entries}</span></Link>
+          <Link href={`${href}?tab=chronologie`}>Chronologie <span>{selected._count.entries}</span></Link>
           <Link href={`${href}?tab=beteiligte`}>Personen <span>{selected._count.persons}</span></Link>
           <Link href={`${href}?tab=medien`}>Bodycams <span>{selected._count.clips}</span></Link>
         </div>
-        <Link className="os-case-open" href={href}>Akte öffnen <ArrowUpRight size={16} aria-hidden /></Link>
+        <Paper
+          kind="Einsatzakte"
+          reference={selected.caseNumber}
+          title={selected.title}
+          meta={`Angelegt am ${formatDate(selected.createdAt)}`}
+          stamp={caseStamp(selected.status)}
+          actions={<Link href={href}><Button size="sm">Akte öffnen <ArrowUpRight className="h-3.5 w-3.5" aria-hidden /></Button></Link>}
+        >
+          <PaperSection title="Sachverhalt" empty="Für diese Akte liegt noch keine Zusammenfassung vor.">
+            {selected.summary && <Markdown text={selected.summary} />}
+          </PaperSection>
+          <PaperSection title="Aktendaten">
+            <PaperTable rows={[
+              ['Priorität', INVESTIGATION_PRIORITY_LABELS[selected.priority]],
+              ['Fallführung', selected.leadAgent ? agentLine(selected.leadAgent) : 'Nicht zugewiesen'],
+              ['Aktualisiert', formatDateTime(selected.updatedAt)],
+              ['Arbeitsplan', progress && `${progress.done} von ${progress.total} erledigt`],
+            ]} />
+          </PaperSection>
+        </Paper>
       </section>
     </div>
   )

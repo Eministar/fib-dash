@@ -5,7 +5,7 @@ import Link from '@/components/os/kit/app-navigation'
 import { useAppSearchParams as useSearchParams } from '@/components/os/kit/app-navigation'
 import { usePageAction } from '@/hooks/use-page-action'
 import { CrossHitHint, personCrossHitQuery } from '@/components/investigations/cross-hits'
-import { AlertTriangle, Car, Network, Pencil, Plus, Trash2, UserSearch } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, FolderPlus, Link2, Network, Pencil, Plus, Trash2, UserSearch } from 'lucide-react'
 
 import { PageHeader } from '@/components/layout/page-header'
 import { UnauthorizedContent } from '@/components/layout/unauthorized-content'
@@ -21,24 +21,26 @@ import { useApi } from '@/hooks/use-api'
 import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import { formatDate } from '@/lib/utils'
-import { PriorityBadge, StatusBadge } from '@/components/investigations/investigation-badges'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterBar, SearchInput } from '@/components/ui/filter-bar'
+import { ImportCodeDialog } from '@/components/investigations/import-code-dialog'
+import { MDT_REFRESH_MS, MdtCasePaper } from '@/components/investigations/mdt-paper'
+import { PersonPaper, personTitle, type PersonDetail } from '@/components/investigations/person-paper'
+import type { MdtPersonFile, PersonDirectory } from '@/lib/mdt/mdt'
 import { PersonLinks } from '@/components/investigations/person-links'
 import { PersonPortrait, PersonPortraitField } from './person-portrait'
 import { DEFAULT_CROP, type PhotoCrop } from '@/lib/investigations/person-profile'
 import { PersonDossiers } from '@/components/investigations/dossiers-workspace'
 import { useInvestigationToast } from '@/components/investigations/use-investigation-toast'
-import type {
-  InvestigationListItem,
-  Person,
-  PersonLink,
-  Vehicle,
-} from '@/components/investigations/types'
+import type { Person } from '@/components/investigations/types'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useUrlState } from '@/hooks/use-url-state'
 import { useTrackRecentItem } from '@/hooks/use-recent-items'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+
+/** Zeilen je „Mehr anzeigen“; mehr als `MAX_ROWS` liefert die API nicht, dann hilft die Suche. */
+const PAGE = 60
+const MAX_ROWS = 600
 
 const catalogPhotoUrl = (id: string) => `/api/investigations/photos/${id}/image`
 /** Neue Fotos kommen aus dem Katalog; `photoUrl` bleibt für Altbestände. */
@@ -104,21 +106,6 @@ function emptyForm(): PersonForm {
   }
 }
 
-type PersonDetail = Person & {
-  vehiclesOwned: Vehicle[]
-  linksFrom: (PersonLink & { toPerson: Person })[]
-  linksTo: (PersonLink & { fromPerson: Person })[]
-  investigations: {
-    id: string
-    role: string
-    note: string | null
-    investigation: Pick<
-      InvestigationListItem,
-      'id' | 'caseNumber' | 'title' | 'status' | 'priority' | 'updatedAt'
-    >
-  }[]
-}
-
 export function PersonRegister() {
   const { user } = useAuth()
   const searchParams = useSearchParams()
@@ -133,11 +120,19 @@ export function PersonRegister() {
   const [search, setSearch] = useUrlState('q', '')
   const debouncedSearch = useDebouncedValue(search)
   const [wantedOnly, setWantedOnly] = useState(false)
+  const [limit, setLimit] = useState(PAGE)
   // `null` = Editor geschlossen, sonst der Modus. Anlegen und Bearbeiten teilen
   // sich dasselbe Formular, damit die Felder nicht auseinanderlaufen.
   const [editor, setEditor] = useState<'create' | 'edit' | null>(null)
   const [form, setForm] = useState<PersonForm>(emptyForm)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  /** Geöffnete Personenakte: eigener Eintrag (`id`) oder Person, die nur im MDT steht (`mdt`). */
+  const [selected, setSelected] = useState<{ id: string } | { mdt: string } | null>(null)
+  const selectedId = selected && 'id' in selected ? selected.id : null
+  const selectedMdt = selected && 'mdt' in selected ? selected.mdt : null
+  /** Strafakte aus dem MDT, die gerade statt der Personenakte gezeigt wird. */
+  const [caseId, setCaseId] = useState<number | null>(null)
+  const [importCase, setImportCase] = useState<number | null>(null)
+  const open = (next: typeof selected) => { setSelected(next); setCaseId(null) }
   usePageAction(
     'new',
     () => {
@@ -150,23 +145,32 @@ export function PersonRegister() {
   // Erlaubt den Direktsprung aus einer Akte auf eine bestimmte Personenakte.
   useEffect(() => {
     const requested = searchParams.get('person')
-    if (requested) setSelectedId(requested)
+    const mdt = searchParams.get('mdt')
+    if (requested) setSelected({ id: requested })
+    else if (mdt) setSelected({ mdt })
+    if (requested || mdt) setCaseId(null)
   }, [searchParams])
 
   const query = useMemo(() => {
     const params = new URLSearchParams()
     if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim())
     if (wantedOnly) params.set('wanted', 'true')
+    if (limit > PAGE) params.set('limit', String(limit))
     const suffix = params.toString()
-    return `/api/persons${suffix ? `?${suffix}` : ''}`
-  }, [debouncedSearch, wantedOnly])
+    return `/api/mdt/persons${suffix ? `?${suffix}` : ''}`
+  }, [debouncedSearch, wantedOnly, limit])
 
-  const { data, loading, refetch } = useFetch<Person[]>(canView ? query : null)
-  const {
-    data: detail,
-    loading: detailLoading,
-    refetch: refetchDetail,
-  } = useFetch<PersonDetail>(selectedId ? `/api/persons/${selectedId}` : null)
+  const { data, loading, refetch } = useFetch<PersonDirectory>(canView ? query : null, MDT_REFRESH_MS)
+  const { data: detailData, error: detailError, refetch: refetchDetail } = useFetch<PersonDetail>(selectedId ? `/api/persons/${selectedId}` : null)
+  const { data: mdtData, loading: mdtLoading, error: mdtError, refetch: refetchMdt } = useFetch<MdtPersonFile>(
+    selectedId ? `/api/persons/${selectedId}/mdt` : selectedMdt ? `/api/mdt/person?identifier=${encodeURIComponent(selectedMdt)}` : null,
+    MDT_REFRESH_MS,
+  )
+  // Für Verbindungen zwischen Personen: Auswahl aus den eigenen Akten.
+  const { data: localPersons } = useFetch<Person[]>(canManage && selectedId ? '/api/persons' : null)
+  // Beim Wechsel liefert useFetch kurz noch die vorige Person.
+  const detail = detailData && detailData.id === selectedId ? detailData : null
+  const mdt = mdtData && (selectedId ? mdtData.personId === selectedId : mdtData.profile?.identifier === selectedMdt) ? mdtData : null
   useTrackRecentItem(detail ? {
     href: `/investigations/persons?person=${encodeURIComponent(detail.id)}`,
     title: `${detail.firstName} ${detail.lastName}`,
@@ -203,7 +207,7 @@ export function PersonRegister() {
       setEditor(null)
       setForm(emptyForm())
       await refetch()
-      if (editing) await refetchDetail()
+      if (editing) await Promise.all([refetchDetail(), refetchMdt()])
     } catch (cause) {
       toastError(
         editing ? 'Speichern fehlgeschlagen' : 'Anlegen fehlgeschlagen',
@@ -227,7 +231,7 @@ export function PersonRegister() {
     try {
       await execute(`/api/persons/${detail.id}`, { method: 'DELETE' })
       toastSuccess('Personenakte gelöscht', `${detail.personNumber} wurde entfernt.`)
-      setSelectedId(null)
+      open(null)
       await refetch()
     } catch (cause) {
       // Die API blockt das Löschen, solange die Person noch an Akten hängt –
@@ -236,7 +240,22 @@ export function PersonRegister() {
     }
   }
 
-  const persons = data ?? []
+  /** Eigenen Eintrag zur MDT-Person anlegen bzw. die Kennung an der vorhandenen Akte speichern. */
+  const adopt = async (identifier: string) => {
+    try {
+      const person = await execute('/api/mdt/person', { method: 'POST', body: JSON.stringify({ identifier }) }) as { id: string; personNumber: string }
+      toastSuccess('Personenakte verknüpft', `${person.personNumber} ist mit dem MDT verbunden.`)
+      if (person.id === selectedId) await Promise.all([refetchDetail(), refetchMdt()])
+      else open({ id: person.id })
+      await refetch()
+    } catch (cause) {
+      toastError('Verknüpfen fehlgeschlagen', cause instanceof Error ? cause.message : 'Unbekannter Fehler')
+    }
+  }
+
+  const persons = data?.items ?? []
+  const mdtProblem = data && (data.configured ? data.error : 'Das MDT ist nicht verbunden (MDT_API_KEY fehlt). Gezeigt werden nur eigene Personenakten.')
+  const title = detail || mdt ? personTitle(detail, mdt) : 'Personenakte'
 
   return (
     <div className="mx-auto max-w-6xl pb-2">
@@ -244,7 +263,7 @@ export function PersonRegister() {
       <PageHeader
         eyebrow="Ermittlungen"
         title="Personenregister"
-        description="Fallübergreifende Personenakten. Eine Person kann in mehreren Ermittlungen auftauchen."
+        description="Alle Personen aus dem MDT zusammen mit den eigenen Erkenntnissen des FIB."
         action={
           canManage ? (
             <Button
@@ -263,12 +282,15 @@ export function PersonRegister() {
       <FilterBar>
         <SearchInput
           value={search}
-          onChange={setSearch}
+          onChange={(value) => { setSearch(value); setLimit(PAGE) }}
           label="Person suchen"
-          placeholder="Name, Beruf, Organisation, Rang oder Registernummer"
+          placeholder="Name, Kennzeichen, Beruf, Organisation oder Registernummer"
         />
         <Checkbox checked={wantedOnly} onCheckedChange={setWantedOnly} label="Nur zur Fahndung" />
       </FilterBar>
+
+      {mdtProblem && <p role="status" className="mb-3 text-[12.5px] text-[#98989d]">{mdtProblem}</p>}
+      {data && persons.length > 0 && <p className="mb-2 text-[12px] text-[#98989d]">{data.total.toLocaleString('de-DE')} Personen</p>}
 
       {loading && !data ? (
         <ListSkeleton rows={6} />
@@ -298,183 +320,108 @@ export function PersonRegister() {
         <div className="grid gap-2.5 sm:grid-cols-2">
           {persons.map((person) => (
             <button
-              key={person.id}
+              key={person.key}
               type="button"
-              onClick={() => setSelectedId(person.id)}
+              onClick={() => open(person.personId ? { id: person.personId } : { mdt: person.key })}
               className="rounded-[12px] border border-[#3a3a3c] bg-[#161617] p-3.5 text-left transition-colors hover:border-[#48484a] hover:bg-[#1c1c1e]"
             >
               <div className="flex items-start gap-4">
-                <PersonPortrait src={personPhoto(person)} name={`${person.firstName} ${person.lastName}`} crop={person.photoCrop} size={72} />
+                <PersonPortrait src={personPhoto(person)} name={`${person.firstName} ${person.lastName}`} crop={person.photoCrop} size={56} />
                 <div className="min-w-0 flex-1">
                   <p className="text-base font-semibold text-white">{person.firstName} {person.lastName}</p>
-                  <p className="text-xs text-[#98989d]">{person.personNumber}{person.alias ? ` · Alias: ${person.alias}` : ''}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">{person.wanted && <Badge variant="danger">Fahndung</Badge>}{person.dangerous && <Badge variant="warning"><AlertTriangle className="mr-1 h-3 w-3" />Gefährlich</Badge>}{!person.wanted && !person.dangerous && <span className="text-xs text-[#98989d]">Keine Warnhinweise erfasst</span>}</div>
+                  <p className="text-xs text-[#98989d]">{person.personNumber ?? 'Aus dem MDT'}{person.alias ? ` · Alias: ${person.alias}` : ''}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {person.activeWarrants > 0 && <Badge variant="danger">{person.activeWarrants === 1 ? 'Haftbefehl' : `${person.activeWarrants} Haftbefehle`}</Badge>}
+                    {person.wanted && <Badge variant="danger">Fahndung</Badge>}
+                    {person.dangerous && <Badge variant="warning"><AlertTriangle className="mr-1 h-3 w-3" />Gefährlich</Badge>}
+                    {person.online && <Badge variant="success">In der Stadt</Badge>}
+                  </div>
                 </div>
               </div>
-              <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[#38383a] pt-3 text-sm">
-                <div><dt className="text-xs text-[#98989d]">Beruf / Tätigkeit</dt><dd className="text-[#e4e4e4]">{person.occupation || 'Nicht erfasst'}</dd></div>
-                <div><dt className="text-xs text-[#98989d]">Rang / Position</dt><dd className="text-[#e4e4e4]">{person.rank || 'Nicht erfasst'}</dd></div>
-                <div><dt className="text-xs text-[#98989d]">Organisation / Arbeitgeber</dt><dd className="text-[#e4e4e4]">{person.organization || 'Nicht erfasst'}</dd></div>
-                <div><dt className="text-xs text-[#98989d]">Verknüpfte Ermittlungen</dt><dd className="text-[#e4e4e4]">{person._count?.investigations ?? 0}</dd></div>
+              <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-[#38383a] pt-3 text-sm">
+                <div><dt className="text-xs text-[#98989d]">Geburtsdatum</dt><dd className="text-[#e4e4e4]">{person.dateOfBirth ? formatDate(person.dateOfBirth) : 'Nicht erfasst'}</dd></div>
+                <div><dt className="text-xs text-[#98989d]">Beruf</dt><dd className="text-[#e4e4e4]">{person.occupation || 'Nicht erfasst'}</dd></div>
+                <div><dt className="text-xs text-[#98989d]">Einsatzakten</dt><dd className="text-[#e4e4e4]">{person.investigations}</dd></div>
               </dl>
             </button>
           ))}
         </div>
+      )}
+      {data && data.total > persons.length && limit < MAX_ROWS && (
+        <div className="mt-4 text-center"><Button variant="outline" onClick={() => setLimit(limit + PAGE)}>Mehr anzeigen</Button></div>
       )}
 
       {/* Personenakte */}
       <Modal
         // Solange der Editor offen ist, tritt die Akte zurück – zwei
         // gestapelte Dialoge würden sich um den Fokus streiten.
-        open={Boolean(selectedId) && editor !== 'edit'}
-        onClose={() => setSelectedId(null)}
-        title={detail ? `${detail.firstName} ${detail.lastName}` : 'Personenakte'}
-        description={detail?.personNumber}
-        size="xl"
+        open={Boolean(selected) && editor !== 'edit' && importCase === null}
+        onClose={() => open(null)}
+        title={caseId ? `Strafakte #${caseId}` : title}
+        className="sm:max-w-[980px]"
       >
-        {detailLoading || !detail ? (
-          <PageLoader />
+        {caseId ? (
+          <div className="space-y-3">
+            <Button variant="ghost" size="sm" onClick={() => setCaseId(null)}><ArrowLeft className="h-3.5 w-3.5" />Zurück zu {title}</Button>
+            <MdtCasePaper id={caseId} canImport={canManage} onImport={setImportCase} onOpenCase={setCaseId} onOpenPerson={(identifier) => open({ mdt: identifier })} />
+          </div>
+        ) : (selectedId ? !detail : !mdt) ? (
+          (selectedId ? detailError : mdtError)
+            ? <p role="alert" className="py-8 text-center text-sm text-[#98989d]">{selectedId ? detailError : mdtError}</p>
+            : <PageLoader />
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {detail.wanted && <Badge variant="danger">Zur Fahndung ausgeschrieben</Badge>}
-              {detail.dangerous && <Badge variant="warning">Als gefährlich eingestuft</Badge>}
-              <div className="ml-auto flex gap-2">
-                <Link href={`/investigations/graph?focus=person:${detail.id}`}>
-                  <Button variant="outline" size="sm">
-                    <Network className="h-3.5 w-3.5" />
-                    Netzwerk
-                  </Button>
-                </Link>
-                {canManage && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setForm(formFromPerson(detail))
-                      setEditor('edit')
-                    }}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Bearbeiten
-                  </Button>
-                )}
-                {canDelete && (
-                  <Button variant="danger" size="sm" loading={saving} onClick={handleDelete}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Akte löschen
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <dl className="grid gap-x-6 gap-y-2 text-[12.5px] sm:grid-cols-2">
-              <div className="sm:col-span-2 flex items-center gap-5 rounded-xl bg-[#161617] p-4">
-                <PersonPortrait src={personPhoto(detail)} name={`${detail.firstName} ${detail.lastName}`} crop={detail.photoCrop} size={104} />
-                <div className="grid flex-1 gap-3 sm:grid-cols-3">
-                  <div><dt className="text-[#98989d]">Beruf / Tätigkeit</dt><dd>{detail.occupation || 'Nicht erfasst'}</dd></div>
-                  <div><dt className="text-[#98989d]">Organisation / Arbeitgeber</dt><dd>{detail.organization || 'Nicht erfasst'}</dd></div>
-                  <div><dt className="text-[#98989d]">Rang / Position</dt><dd>{detail.rank || 'Nicht erfasst'}</dd></div>
-                </div>
-              </div>
-              <div className="sm:col-span-2"><PersonDossiers personId={detail.id} /></div>
-              {detail.alias && (
-                <div>
-                  <dt className="text-[#8e8e93]">Alias</dt>
-                  <dd className="text-[#e4e4e4]">{detail.alias}</dd>
-                </div>
-              )}
-              {detail.identifier && (
-                <div>
-                  <dt className="text-[#8e8e93]">Kennung</dt>
-                  <dd className="text-[#e4e4e4]">{detail.identifier}</dd>
-                </div>
-              )}
-              {detail.dateOfBirth && (
-                <div>
-                  <dt className="text-[#8e8e93]">Geburtsdatum</dt>
-                  <dd className="text-[#e4e4e4]">{formatDate(detail.dateOfBirth)}</dd>
-                </div>
-              )}
-              {detail.phone && (
-                <div>
-                  <dt className="text-[#8e8e93]">Telefon</dt>
-                  <dd className="text-[#e4e4e4]">{detail.phone}</dd>
-                </div>
-              )}
-            </dl>
-
-            {detail.notes && (
-              <div>
-                <p className="mb-1 text-[12px] font-medium text-[#98989d]">Notizen</p>
-                <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#c7c7cc]">
-                  {detail.notes}
-                </p>
-              </div>
-            )}
-
-            <PersonLinks
-              personId={detail.id}
-              linksFrom={detail.linksFrom}
-              linksTo={detail.linksTo}
-              persons={persons}
-              canManage={canManage}
-              onChanged={refetchDetail}
+            <PersonPaper
+              person={detail}
+              mdt={mdt}
+              mdtLoading={mdtLoading}
+              onOpenCase={setCaseId}
+              photo={detail && personPhoto(detail) ? <PersonPortrait src={personPhoto(detail)} name={title} crop={detail.photoCrop} size={120} /> : undefined}
+              actions={
+                <>
+                  {canManage && mdt?.profile && (!mdt.personId || mdt.matchedBy === 'name') && (
+                    <Button size="sm" loading={saving} onClick={() => void adopt(mdt.profile!.identifier)}>
+                      {mdt.personId ? <Link2 className="h-3.5 w-3.5" /> : <FolderPlus className="h-3.5 w-3.5" />}
+                      {mdt.personId ? 'Zuordnung bestätigen' : 'Eigene Erkenntnisse erfassen'}
+                    </Button>
+                  )}
+                  {!detail && mdt?.personId && <Button size="sm" onClick={() => open({ id: mdt.personId! })}>FIB-Akte öffnen</Button>}
+                  {detail && (
+                    <Link href={`/investigations/graph?focus=person:${detail.id}`}>
+                      <Button variant="outline" size="sm"><Network className="h-3.5 w-3.5" />Netzwerk</Button>
+                    </Link>
+                  )}
+                  {detail && canManage && (
+                    <Button variant="outline" size="sm" onClick={() => { setForm(formFromPerson(detail)); setEditor('edit') }}>
+                      <Pencil className="h-3.5 w-3.5" />Bearbeiten
+                    </Button>
+                  )}
+                  {detail && canDelete && (
+                    <Button variant="danger" size="sm" loading={saving} onClick={handleDelete}><Trash2 className="h-3.5 w-3.5" />Akte löschen</Button>
+                  )}
+                </>
+              }
             />
-
-            {detail.vehiclesOwned.length > 0 && (
-              <div>
-                <p className="mb-2 text-[12px] font-medium text-[#98989d]">
-                  Fahrzeuge ({detail.vehiclesOwned.length})
-                </p>
-                <ul className="space-y-1.5">
-                  {detail.vehiclesOwned.map((vehicle) => (
-                    <li
-                      key={vehicle.id}
-                      className="flex flex-wrap items-center gap-2 rounded-[9px] border border-[#2c2c2e] bg-[#161617] px-2.5 py-2 text-[12.5px] text-white"
-                    >
-                      <Car className="h-3.5 w-3.5 shrink-0 text-[#8e8e93]" />
-                      {[vehicle.plate, vehicle.model].filter(Boolean).join(' · ') || vehicle.vehicleNumber}
-                      <span className="font-mono text-[11px] text-[#8e8e93]">{vehicle.vehicleNumber}</span>
-                      {vehicle.stolen && <Badge variant="danger">Gestohlen</Badge>}
-                      {vehicle.wanted && <Badge variant="warning">Fahndung</Badge>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            {detail && (
+              <>
+                <PersonDossiers personId={detail.id} />
+                <PersonLinks
+                  personId={detail.id}
+                  linksFrom={detail.linksFrom}
+                  linksTo={detail.linksTo}
+                  persons={localPersons ?? []}
+                  canManage={canManage}
+                  onChanged={refetchDetail}
+                />
+              </>
             )}
-
-            <div>
-              <p className="mb-2 text-[12px] font-medium text-[#98989d]">
-                Ermittlungen ({detail.investigations.length})
-              </p>
-              {detail.investigations.length === 0 ? (
-                <p className="text-[12.5px] text-[#8e8e93]">Diese Person ist keiner Akte zugeordnet.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {detail.investigations.map((link) => (
-                    <li key={link.id}>
-                      <Link
-                        href={`/investigations/${link.investigation.id}`}
-                        className="block rounded-[9px] border border-[#2c2c2e] bg-[#161617] p-2.5 transition-colors hover:border-[#48484a]"
-                      >
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[11.5px] text-[#d4af37]">
-                            {link.investigation.caseNumber}
-                          </span>
-                          <StatusBadge status={link.investigation.status} />
-                          <PriorityBadge priority={link.investigation.priority} />
-                        </div>
-                        <p className="mt-1 text-[13px] text-white">{link.investigation.title}</p>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
           </div>
         )}
       </Modal>
+
+      {canManage && importCase !== null && (
+        <ImportCodeDialog open initialCode={String(importCase)} onClose={() => setImportCase(null)} />
+      )}
 
       {/* Person anlegen / bearbeiten */}
       <Modal
@@ -506,7 +453,7 @@ export function PersonRegister() {
               onChange={(event) => setForm((prev) => ({ ...prev, alias: event.target.value }))}
             />
             <Input
-              label="Kennung / Ausweisnummer"
+              label="Kennung im MDT"
               value={form.identifier}
               onChange={(event) => setForm((prev) => ({ ...prev, identifier: event.target.value }))}
             />

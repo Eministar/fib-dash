@@ -199,3 +199,30 @@
 /* ───────── Personalbestand: durchgehendes Regal mit Registertrennern ───────── */
 
 /* ───────── Personalverzeichnis ───────── */
+
+/* ───────── Einsatz-, Personen- und MDT-Akten als Schriftstück (components/investigations/paper.tsx) ───────── */
+.paper-host { container-type: inline-size; max-width: 900px; margin-inline: auto; }
+.paper-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: 10px; }
+.os-paper .paper-ident-plain { grid-template-columns: minmax(0, 1fr); }
+.os-paper .paper-ident-plain .pd-ident-text { padding-right: 150px; }
+.paper-host .os-paper { box-shadow: 0 0 0 1px rgba(31, 31, 31, 0.14), 0 4px 14px rgba(16, 36, 60, 0.18); }
+/* Aufzählungen im Text sind keine Protokollzeilen. */
+.os-paper .md-prose li { padding-left: 0; border-left: 0; }
+.os-paper .paper-link { font-weight: 700; color: #111; text-decoration: underline; text-underline-offset: 2px; }
+.os-paper .a4-link-row small { display: block; font-family: var(--a4-sans); font-size: 11.5px; color: #666; }
+.paper-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.paper-photos .a4-photo img { height: 200px; }
+.os-paper details > summary { cursor: pointer; margin-bottom: 8px; font-family: var(--a4-sans); font-size: 13px; font-weight: 600; color: #8a6d1c; }
+@container (max-width: 560px) {
+  .os-paper .paper-ident-plain .pd-ident-text { padding-right: 0; }
+  .paper-host .pd-ident-text h2 { font-size: 24px; }
+  .paper-host .pd-stamp { position: static; justify-self: start; }
+}
+@media screen { .paper-print { display: none; } }
+@media print {
+  body:has(> .paper-print) > :not(.paper-print) { display: none !important; }
+  .paper-print .os-paper { padding: 0; background: none; box-shadow: none; }
+  .paper-print .os-paper details:not([open]) { display: none; }
+  .paper-print :is(li, tr, figure) { break-inside: avoid; }
+  .paper-print .pd-h { break-after: avoid; }
+}
