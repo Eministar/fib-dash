@@ -85,7 +85,7 @@ export function RankChangesApp() {
 
 function RankRegister() {
   const chrome = useWindowChrome()
-  const { wm, user } = useOs()
+  const { openPath, user } = useOs()
   const { data, loading, error, refetch, setData } = useFetch<RankList[]>('/api/rank-change-lists', 60_000)
   const [listId, setListId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -179,7 +179,7 @@ function RankRegister() {
                 return (
                   <Dossier key={entry.id} tab={`${up ? 'Beförderung' : 'Degradierung'} · FIB-${displayBadge(entry.agent.badgeNumber)}`}>
                     <div className="flex flex-wrap items-center gap-4 p-4">
-                      <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => wm.openPath(`/agents/${entry.agent.id}`)}>
+                      <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => openPath(`/agents/${entry.agent.id}`)}>
                         <Avatar name={`${entry.agent.firstName} ${entry.agent.lastName}`} url={entry.agent.avatarUrl} size={40} ring={entry.proposedRank.color} />
                         <span className="min-w-0">
                           <span className="block truncate text-[15px] font-bold">{entry.agent.firstName} {entry.agent.lastName}</span>

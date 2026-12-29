@@ -16,7 +16,7 @@ import { VehicleRegister } from '@/components/investigations/vehicle-register'
 import { hasPermission } from '@/lib/permissions'
 
 import { useOs } from '../core/os-context'
-import AppLink, { AppNavigation } from '../kit/app-navigation'
+import AppLink from '../kit/app-navigation'
 import { AppShell, ToolbarButton, ToolbarSpacer, ToolbarTitle } from '../kit/ui'
 import { useWindowChrome } from '../kit/window-chrome'
 
@@ -47,7 +47,6 @@ export function InvestigationsApp({ bodycamOnly = false }: { bodycamOnly?: boole
   const sections = SECTIONS.filter((item) => item.View !== ShareManager || hasPermission(user, 'investigations:manage'))
 
   return (
-    <AppNavigation>
       <AppShell toolbar={<>
         {!bodycamOnly && (caseId || custodyId) && (
           <ToolbarButton icon={<ArrowLeft size={17} />} label="Zur Aktenliste" onClick={() => chrome.navigate(caseIndex.current, 'Ermittlungsakten')} />
@@ -71,6 +70,5 @@ export function InvestigationsApp({ bodycamOnly = false }: { bodycamOnly?: boole
             : <p className="os-case-page">Diese Ermittlungsansicht wurde nicht gefunden.</p>}
         </div>
       </AppShell>
-    </AppNavigation>
   )
 }

@@ -166,7 +166,7 @@ export function ProbationsApp() {
 /* ───────── Detail ───────── */
 
 function ProbationDrawer({ item, canManage, onClose, onChange, onReload }: { item: Probation; canManage: boolean; onClose: () => void; onChange: (item: Probation) => void; onReload: () => void }) {
-  const { wm } = useOs()
+  const { openPath } = useOs()
   const [rating, setRating] = useState<'POSITIVE' | 'NEGATIVE'>('POSITIVE')
   const [comment, setComment] = useState('')
   const [decision, setDecision] = useState<'PASSED' | 'EXTENDED' | 'FAILED' | null>(null)
@@ -212,7 +212,7 @@ function ProbationDrawer({ item, canManage, onClose, onChange, onReload }: { ite
       accent={item.agent.rank.color}
       width={440}
       onClose={onClose}
-      footer={<button type="button" className="hr-btn" data-variant="primary" onClick={() => wm.openPath(`/agents/${item.agent.id}`)}>Personalakte öffnen</button>}
+      footer={<button type="button" className="hr-btn" data-variant="primary" onClick={() => openPath(`/agents/${item.agent.id}`)}>Personalakte öffnen</button>}
     >
       <HrSection title="Stand"><div className="grid gap-2"><Pill tone={STATUS[item.status].tone}>{STATUS[item.status].label}</Pill><Timeline item={item} /></div></HrSection>
 

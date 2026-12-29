@@ -32,21 +32,14 @@ interface PortalApplication {
 type Section = 'bewerbung' | 'presse'
 
 export function VisitorPortal({ section, pressId }: { section: Section; pressId?: string }) {
-  const { user, loading: authLoading, logout } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const press = useFetch<PublicPressRelease[]>(section === 'presse' ? '/api/press-releases' : null, 120_000)
   const application = useFetch<{ application: PortalApplication | null }>(section === 'bewerbung' && !authLoading && user ? '/api/applications/me' : null)
   const article = press.data?.find(item => item.id === pressId)
   const html = useMemo(() => article ? renderMarkdown(article.content) : '', [article])
   const currentApplication = application.data?.application
 
-  const actions = user
-    ? <>
-      {user.permissions.some(permission => permission !== 'password:change') && <Link href="/os">Zum FIB-Dienstrechner</Link>}
-      <button type="button" onClick={() => void logout()}>Abmelden</button>
-    </>
-    : undefined
-
-  return <PublicShell active={section} actions={actions}>
+  return <PublicShell active={section}>
     {section === 'bewerbung' && <section>
       <PublicPageTitle title="Ihre Bewerbung" description="Reichen Sie Ihre Bewerbung ein oder prüfen Sie den Bearbeitungsstand." />
       {authLoading ? <p role="status">Anmeldung wird geprüft …</p> : !user ? <>

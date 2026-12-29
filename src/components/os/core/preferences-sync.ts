@@ -64,6 +64,8 @@ export class PreferencesSync {
   }
 
   async pull() {
+    // Im StrictMode läuft der Effekt nach dispose() erneut mit derselben Instanz.
+    this.disposed = false
     try {
       const response = await fetch('/api/os/preferences', { cache: 'no-store' })
       const json = await response.json() as { success: boolean; data?: { stored: boolean; preferences: unknown } }

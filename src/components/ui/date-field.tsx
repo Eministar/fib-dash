@@ -91,6 +91,7 @@ export function DateField({
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content
+            data-fib-popover=""
             sideOffset={6}
             align="start"
             className={cn(
@@ -102,7 +103,7 @@ export function DateField({
               className="fib-rdp p-2 text-[#f5f5f7] [&_.rdp-weekday]:text-[#8e8e93] [&_.rdp-outside]:text-[#8e8e93] [&_.rdp-today]:text-[#d4d4d4] [&_button.rdp-day_button]:text-[#f5f5f7] [&_button.rdp-day_button:hover]:bg-[#2c2c2e]"
               style={
                 {
-                  ['--rdp-accent-color' as string]: '#d4d4d4',
+                  ['--rdp-accent-color' as string]: 'var(--r-link)',
                   ['--rdp-accent-background-color' as string]: 'rgba(212,212,212, 0.2)',
                 } as React.CSSProperties
               }
@@ -136,7 +137,7 @@ export function DateField({
                   day_button:
                     'h-8 w-8 rounded-lg mx-auto text-[#f5f5f7] hover:bg-[#2c2c2e] focus:outline-none focus:ring-2 focus:ring-[#d4d4d4]/30',
                   selected:
-                    'bg-[#0a84ff] text-white hover:bg-[#1a8cff] font-semibold !opacity-100',
+                    'bg-[var(--r-band-2)] font-semibold !opacity-100 [&>button]:!bg-transparent [&>button]:!text-white',
                 }}
               />
             </div>

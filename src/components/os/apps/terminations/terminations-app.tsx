@@ -137,7 +137,7 @@ export function TerminationsApp() {
 /* ───────── Detail ───────── */
 
 function TerminationDrawer({ entry, canManage, onClose, onChanged }: { entry: Termination; canManage: boolean; onClose: () => void; onChanged: () => void }) {
-  const { wm } = useOs()
+  const { openPath } = useOs()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const current = state(entry)
@@ -167,7 +167,7 @@ function TerminationDrawer({ entry, canManage, onClose, onChanged }: { entry: Te
       width={420}
       footer={<>
         {canManage && current === 'out' && <ConfirmAction tone="primary" icon={<UserRoundCheck size={14} />} label="Wiedereinstellen" confirmLabel="Jetzt wiedereinstellen" busy={busy} onConfirm={() => void rehire()} />}
-        {entry.agent && <button type="button" className="hr-btn" data-variant="primary" onClick={() => wm.openPath(`/agents/${entry.agent!.id}`)}>Personalakte öffnen</button>}
+        {entry.agent && <button type="button" className="hr-btn" data-variant="primary" onClick={() => openPath(`/agents/${entry.agent!.id}`)}>Personalakte öffnen</button>}
       </>}
     >
       <HrSection title="Status"><Pill tone={STATE_PILL[current].tone}>{STATE_PILL[current].label}</Pill></HrSection>

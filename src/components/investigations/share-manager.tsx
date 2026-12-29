@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Modal } from '@/components/ui/modal'
-import { InvestigationsNavigation } from './investigations-navigation'
 import { ListSkeleton } from '@/components/ui/loading'
 import { emptyRaidRequest, type RaidRequest } from '@/lib/investigations/raid-request'
 import { readRaidRequest } from '@/lib/investigations/raid-request-schema'
@@ -38,7 +37,6 @@ export function ShareManager() {
   const showLink = (path: string) => { setUrl(new URL(path, window.location.origin).href); setMessage('') }
   return <div className="mx-auto max-w-6xl pb-6">
     <PageHeader title="Freigabelinks" description="Leselinks für gezielt ausgewählte Akten und Bodycams – auch ohne Dashboard-Konto." action={<><Button variant="outline" onClick={() => setEditing('raid')}><Gavel size={15} />Razzia-Antrag erstellen</Button><Button onClick={() => setEditing('new')}><Plus size={15} />Link erstellen</Button></>} />
-    <InvestigationsNavigation active="shares" />
     <p className="mb-4 text-sm text-[#98989d]">Jeder mit dem Link kann die gewählten Inhalte lesen. Verknüpfte Akten bleiben gesperrt, bis Sie sie einzeln auswählen. Die Freigabe zeigt den aktuellen Aktenstand.</p>
     <Input label="Freigabe suchen" placeholder="Bezeichnung" value={search} onChange={e => setSearch(e.target.value)} />
     {(error || message) && <p role="status" className="my-4 text-sm text-[#c7c7cc]">{error || message}</p>}

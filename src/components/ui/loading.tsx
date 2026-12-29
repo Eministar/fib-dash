@@ -20,34 +20,13 @@ export function SkeletonBlock({ className, style }: { className?: string; style?
 }
 
 /**
- * App-Start (Sitzung prüfen, Weiterleitungen): ein Skelett der ganzen
- * Oberfläche statt eines Ladekreisels – die App „steht“ sofort da.
+ * App-Start (Sitzung prüfen, Weiterleitungen) in der Hintergrundfarbe der Website.
  */
 export function AppLoader() {
   return (
-      <div className="flex min-h-screen bg-[#000000]" role="status" aria-busy="true" aria-label="Dashboard wird geladen">
-        <div className="hidden w-[244px] shrink-0 border-r border-[#38383a]/70 bg-[#161617] px-3 pt-4 lg:block">
-          <div className="mb-5 flex items-center gap-3 px-1">
-            <SkeletonBlock className="h-10 w-10 rounded-full" />
-            <div className="space-y-1.5">
-              <SkeletonBlock className="h-3.5 w-16" />
-              <SkeletonBlock className="h-3 w-24" />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            {Array.from({ length: 11 }, (_, i) => (
-                <div key={i} className="flex items-center gap-2.5 px-2 py-[5px]">
-                  <SkeletonBlock className="h-[26px] w-[26px] rounded-[7px]" />
-                  <SkeletonBlock className="h-3.5" style={{ width: `${55 + ((i * 17) % 35)}%` }} />
-                </div>
-            ))}
-          </div>
-        </div>
-        <div className="min-w-0 flex-1 px-3 pt-16 sm:px-6 lg:px-8 lg:pt-6">
-          <PageLoader withHeader />
-        </div>
-        <span className="sr-only">Lädt…</span>
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-[var(--r-page)] font-[Verdana] text-[13px] text-[var(--r-ink)]" role="status" aria-busy="true">
+      Wird geladen …
+    </div>
   )
 }
 

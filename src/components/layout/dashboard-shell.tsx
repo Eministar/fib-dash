@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, ViewTransition } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ShieldAlert } from 'lucide-react'
@@ -9,10 +9,12 @@ import { AppLoader } from '@/components/ui/loading'
 import { SessionRecoveryScreen } from '@/components/auth/session-recovery-screen'
 import { Button } from '@/components/ui/button'
 import { useFetch } from '@/hooks/use-fetch'
+import { isPublicPath } from '@/lib/public-paths'
 import { visitorRedirectTarget, type BodycamAnswer } from '@/lib/core/visitor-routing'
 import { ConnectionBanner } from '@/components/layout/connection-banner'
-import { EmbedBridge, useOsEmbedded } from '@/components/os/embed-bridge'
-import { getOsHost } from '@/lib/os/embed'
+import { DashboardContent } from '@/components/dashboard-frame/dashboard-content'
+import { DashboardFrame } from '@/components/dashboard-frame/dashboard-frame'
+import { OsProvider } from '@/components/os/core/os-context'
 
 interface ActiveTestSession {
   sessionId: string
@@ -23,13 +25,12 @@ interface ActiveTestSession {
   expiresAt: string | null
 }
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+/** `hasSession`: beim ersten Laden liegt ein Anmelde-Cookie vor, die Startseite blitzt dann nicht erst öffentlich auf. */
+export function DashboardShell({ hasSession, children }: { hasSession: boolean; children: React.ReactNode }) {
   const { user, loading, authError, refreshUser, clearClientCache } = useAuth()
   const pathname = usePathname()
+  const isPublic = isPublicPath(pathname)
   const router = useRouter()
-  // Seiten laufen als Anwendungen in FIB OS. Außerhalb eines OS-Fensters
-  // (Lesezeichen, geteilte Links, Benachrichtigungen) geht es ins OS weiter.
-  const embedded = useOsEmbedded()
   // Läuft ein Test, wird eng nachgefragt (Ablaufzeit, Sperre); sonst reicht der
   // normale Takt – vorher fragte jede offene Seite alle 5 s nach.
   const [testRunning, setTestRunning] = useState(false)
@@ -43,7 +44,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // und wuerde ins Besucherportal geschoben, obwohl der Katalog fuer ihn offen ist.
   const {
     data: bodycamAccess,
-    loading: bodycamAccessLoading,
     error: bodycamAccessError,
   } = useFetch<{ allowed: boolean }>(
     !loading && user ? '/api/investigations/clips/access' : null,
@@ -67,7 +67,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const isSharedFormTestLink = /^\/form-tests\/(?!manage(?:\/|$))[^/]+\/?$/.test(pathname)
 
   useEffect(() => {
-    if (loading || activeSessionLoading) return
+    if (loading || activeSessionLoading || isPublic) return
     const target = visitorRedirectTarget({
       visitorOnly,
       bodycam,
@@ -79,6 +79,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     activeSessionLoading,
     bodycam,
     isBodycamCatalog,
+    isPublic,
     isSharedFormTestLink,
     loading,
     router,
@@ -86,24 +87,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   ])
 
   // Abgemeldet ist kein Fehler: direkt zur Anmeldung, danach zurück auf diese Seite.
-  const signedOut = !loading && !user && !authError && !isSharedFormTestLink
+  const signedOut = !loading && !user && !authError && !isSharedFormTestLink && !isPublic
   useEffect(() => {
-    if (!signedOut || embedded === null) return
-    // Im OS-Fenster übernimmt der Host: Sperrbildschirm statt Login im Fenster.
-    if (embedded) getOsHost()?.sessionExpired(window)
-    else router.replace(`/login?redirect=${encodeURIComponent(pathname)}`)
-  }, [embedded, signedOut, pathname, router])
+    if (signedOut) router.replace(`/?redirect=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`)
+  }, [signedOut, router])
 
-  // Außerhalb des OS: an FIB OS übergeben, mit dieser Seite als geöffnetem Fenster.
-  const handoff = embedded === false && !!user && !isSharedFormTestLink && !activeSession && !activeSessionLoading
-    && (!visitorOnly || bodycam === 'allowed')
-  useEffect(() => {
-    if (!handoff) return
-    const target = `${window.location.pathname}${window.location.search}${window.location.hash}`
-    router.replace(target === '/dashboard' ? '/os' : `/os?open=${encodeURIComponent(target)}`)
-  }, [handoff, router])
-
-  if (loading || signedOut || embedded === null) return <AppLoader />
+  if (isPublic && (loading ? !hasSession : !user || visitorOnly)) return children
+  if (loading || signedOut) return <AppLoader />
   if (!user) {
     // Wer einen geteilten Testlink öffnet, ohne eingeloggt zu sein, hat keine
     // „kaputte Sitzung“ — er war nie angemeldet. Statt des Recovery-Screens
@@ -121,7 +111,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               wieder hier.
             </p>
             <div className="mt-5 flex justify-center">
-              <Link href={`/login?redirect=${encodeURIComponent(pathname)}`}>
+              <Link href={`/?redirect=${encodeURIComponent(pathname)}`}>
                 <Button>Zur Anmeldung</Button>
               </Link>
             </div>
@@ -138,7 +128,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       />
     )
   }
-  if (activeSessionLoading || bodycamAccessLoading || (visitorOnly && bodycam === 'pending')) return <AppLoader />
+  // `bodycam` ist erst mit einer Antwort entschieden, die Ladezustände melden davor kurz „fertig“.
+  if (activeSessionLoading || bodycam === 'pending') return <AppLoader />
 
   // Katalog-Leser bekommen die normale Shell; die Seitenleiste blendet fuer sie
   // ohnehin nur den Bodycam-Katalog ein.
@@ -163,7 +154,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
           <h1 className="text-[20px] font-semibold text-white">Ein Test läuft bereits.</h1>
           <p className="mx-auto mt-2 max-w-md text-[13px] leading-5 text-[#98989d]">
-            Während des Tests können Sie keine anderen Seiten im FIB OS öffnen.
+            Während des Tests können Sie keine anderen Seiten öffnen.
           </p>
           <div className="mt-5 flex justify-center">
             <Link href={activeTestPath}>
@@ -177,24 +168,19 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     )
   }
 
-  // Ein geteilter Testlink außerhalb des OS: ohne Systemoberfläche, wie eine Prüfungsansicht.
-  if (!embedded) {
-    if (!isSharedFormTestLink) return <AppLoader />
+  // Ein geteilter Testlink: ohne Menü, wie eine Prüfungsansicht.
+  if (isSharedFormTestLink) {
     return (
       <main className="min-h-screen bg-[#000000] px-3 pb-10 pt-6 sm:px-6 lg:px-8">{children}</main>
     )
   }
 
-  // Im FIB-OS-Fenster: nur der Inhalt. Menüleiste, Suche, Mitteilungen und
-  // Navigation stellt das Betriebssystem.
   return (
-    <main className="min-h-screen w-full bg-[#000000] px-3 pb-10 pt-4 sm:px-6 lg:px-8 print:bg-white print:p-0">
-      <EmbedBridge />
-      <ConnectionBanner />
-      {/* Nur beim Seitenwechsel überblenden – Datenaktualisierungen laufen nicht über Transitions. */}
-      <ViewTransition key={pathname} enter="page-enter" exit="page-exit" default="none">
-        <div>{children}</div>
-      </ViewTransition>
-    </main>
+    <OsProvider key={user.id} user={user}>
+      <DashboardFrame>
+        <ConnectionBanner />
+        <DashboardContent>{children}</DashboardContent>
+      </DashboardFrame>
+    </OsProvider>
   )
 }

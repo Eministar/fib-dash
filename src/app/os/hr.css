@@ -21,7 +21,7 @@
   color: var(--os-text);
   background: var(--os-content);
 }
-.fibos[data-theme='dark'] .hr {
+[data-theme='dark'] .fibos .hr {
   --hr-green: #5fd08f;
   --hr-amber: #f0b44c;
   --hr-red: #ff7d92;
@@ -29,21 +29,14 @@
   --hr-violet: #b79bff;
   --hr-teal: #5fd3c8;
   --hr-gray: #9aa3b6;
+  --os-accent: var(--r-link);
+  --os-danger: #ff7a8a;
+  --os-success: #6ce596;
+  --os-warning: #ffd27a;
 }
 @container (max-width: 640px) { .hr-head, .hr-toolbar, .hr-main:not([data-flush='true']) { --hr-pad: 16px; } }
 
 /* Titelzeile */
-.hr-titlebar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding-left: 14px;
-  background: var(--os-sunken);
-}
-.hr[data-focused='false'] .hr-titlebar { opacity: 0.8; }
-.hr-titlebar-name { flex: 1; overflow: hidden; font-size: 12.5px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; color: var(--os-text-2); }
 
 /* Seitenkopf */
 .hr-head { flex: none; padding: 18px var(--hr-pad, 28px) 0; border-bottom: 1px solid var(--os-hairline-strong); }
@@ -301,7 +294,6 @@ textarea.hr-input { padding: 9px 11px; line-height: 1.5; resize: vertical; }
 /* Balken */
 .hr-bar { position: relative; height: 8px; overflow: hidden; border-radius: 4px; background: var(--os-control); }
 .hr-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--hr-bar, var(--os-accent)); }
-.hr-titlebar .os-caption { margin-right: 0; }
 
 /* ───────── AppShell im HR-Aufbau (native Apps mit Navigation/Tabelle/Detail) ───────── */
 
@@ -347,19 +339,16 @@ textarea.hr-input { padding: 9px 11px; line-height: 1.5; resize: vertical; }
 .hr-shell-main table[aria-label] tbody tr:hover { background: var(--os-hover) !important; }
 .hr-shell-main table[aria-label] tbody tr[aria-selected='true'] { color: inherit !important; background: color-mix(in srgb, var(--os-accent) 12%, transparent) !important; box-shadow: inset 3px 0 0 var(--os-accent); }
 
-/* ───────── Helle Arbeitsfläche der Apps ─────────
-   Desktop und Taskleiste bleiben dunkel. Die Fenster sind Büroarbeitsplätze:
-   kühles Papierweiß, graphitfarbene Schrift, klare Linien. Gilt unabhängig
-   vom Systemthema, solange „App-Inhalte hell“ an ist (Standard). */
-.fibos[data-app-content='light'] .hr {
-  color-scheme: light;
+/* Farben der Werkzeuge; die Flächen setzt retro.css. */
+.fibos .hr {
+  color-scheme: var(--r-scheme);
   --os-text: #18202c;
   --os-text-2: #4f5a6c;
   --os-text-3: #7f899a;
   --os-content: #fbfcfd;
-  --os-elevated: #ffffff;
+  --os-elevated: var(--r-paper);
   --os-sunken: #f1f3f6;
-  --os-surface-solid: #ffffff;
+  --os-surface-solid: var(--r-paper);
   --os-window: #fbfcfd;
   --os-sidebar: #f1f3f6;
   --os-titlebar: #e9ecf1;
@@ -381,13 +370,11 @@ textarea.hr-input { padding: 9px 11px; line-height: 1.5; resize: vertical; }
   --hr-amber: #a8670b;
   --hr-red: #c42b45;
   --hr-blue: #1f5fd6;
-  --hr-violet: #6b45c2;
+  --hr-violet: var(--r-violet);
   --hr-teal: #13807a;
   --hr-gray: #6d7687;
   color: var(--os-text);
   background: var(--os-content);
 }
-.fibos[data-app-content='light'] .hr .hr-titlebar { background: var(--os-titlebar); border-bottom: 1px solid var(--os-hairline); }
-.fibos[data-app-content='light'] .hr .os-caption button { color: var(--os-text-2); }
-.fibos[data-app-content='light'] .hr-face { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--hr-ring, transparent); }
+.fibos[data-app-content='light'] .hr-face { box-shadow: 0 0 0 2px var(--r-paper), 0 0 0 3.5px var(--hr-ring, transparent); }
 .fibos[data-app-content='light'] .hr .os-stamp { mix-blend-mode: multiply; }

@@ -15,7 +15,7 @@ import { matchesSearch } from '@/lib/core/search-match'
 import { useOs } from '../../core/os-context'
 import { shortName } from '../../kit/hr'
 import { ErrorState, Loading, api, formatDate, relativeTime } from '../../kit/ui'
-import { TrafficLights, useWindowChrome } from '../../kit/window-chrome'
+import { useWindowChrome } from '../../kit/window-chrome'
 import { FLAG_COLOR, SANCTION_STATUS, STATUS_LABEL, displayBadge, fullName, type AgentDetail, type ListAgent, type Rank, type TimelineEntry } from './types'
 
 type FullAgent = AgentDetail & { hiredBy?: { displayName: string | null } | null }
@@ -42,7 +42,7 @@ const VIEW_KEY = 'fib-os:personnel-last'
  */
 export function PersonnelDesk({ agentId, archive, sanction }: { agentId: string | null; archive: boolean; sanction: boolean }) {
   const chrome = useWindowChrome()
-  const { user, wm } = useOs()
+  const { user, openPath } = useOs()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [flagged, setFlagged] = useState(false)
@@ -75,18 +75,19 @@ export function PersonnelDesk({ agentId, archive, sanction }: { agentId: string 
   }, [agents])
 
   const select = (agent: ListAgent) => {
-    if (sanction) { wm.openPath(`/sanktionen/neu?agent=${agent.id}`); return }
+    if (sanction) { openPath(`/sanktionen/neu?agent=${agent.id}`); return }
     chrome.navigate(`/agents/${agent.id}${archive ? '?from=archive' : ''}`, fullName(agent))
     try { window.sessionStorage.setItem(VIEW_KEY, agent.id) } catch { /* egal */ }
   }
 
-  // Ohne Auswahl die zuletzt geöffnete oder die erste Akte zeigen.
+  const fileRef = useRef<HTMLElement>(null)
+  // Ohne Auswahl die zuletzt geöffnete oder die erste Akte zeigen. Auf dem Telefon ist dann nur die Liste sichtbar.
   useEffect(() => {
-    if (agentId || sanction || !ordered.length) return
+    if (agentId || sanction || !ordered.length || !fileRef.current?.offsetParent) return
     let last: string | null = null
     try { last = window.sessionStorage.getItem(VIEW_KEY) } catch { /* egal */ }
     const target = ordered.find((agent) => agent.id === last) ?? ordered[0]
-    chrome.navigate(`/agents/${target.id}${archive ? '?from=archive' : ''}`, fullName(target))
+    chrome.navigate(`/agents/${target.id}${archive ? '?from=archive' : ''}`, fullName(target), { replace: true })
   }, [agentId, archive, chrome, ordered, sanction])
 
   useEffect(() => {
@@ -94,7 +95,6 @@ export function PersonnelDesk({ agentId, archive, sanction }: { agentId: string 
     listRef.current?.querySelector(`[data-agent="${CSS.escape(agentId)}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [agentId])
 
-  const fileRef = useRef<HTMLElement>(null)
   // Neue Akte beginnt oben.
   useEffect(() => { fileRef.current?.scrollTo({ top: 0 }) }, [agentId])
   const onListKey = (event: KeyboardEvent) => {
@@ -107,10 +107,6 @@ export function PersonnelDesk({ agentId, archive, sanction }: { agentId: string 
 
   return (
     <div className="share-room os-shelf-room pd" data-has-file={Boolean(agentId)}>
-      <div className="os-shelf-bar" {...chrome.dragHandlers}>
-        <span className="os-shelf-bar-title">{archive ? 'Personal · Archiv' : 'Personal'}</span>
-        <TrafficLights chrome={chrome} />
-      </div>
       <div className="pd-body">
         <aside className="pd-list" aria-label="Personalverzeichnis">
           <header className="pd-list-head">
@@ -174,7 +170,7 @@ export function PersonnelDesk({ agentId, archive, sanction }: { agentId: string 
 
 function AgentSheet({ agentId, onBack }: { agentId: string; onBack: () => void }) {
   const chrome = useWindowChrome()
-  const { user, wm } = useOs()
+  const { user, openPath, openApp } = useOs()
   const canWrite = hasPermission(user, 'agents:write')
   const canManageUnits = canManageUnitAssignments(user)
   const canLeave = hasPermission(user, 'agents:leave')
@@ -265,8 +261,8 @@ function AgentSheet({ agentId, onBack }: { agentId: string; onBack: () => void }
             {agent.promotionBlocked ? <><LockOpen size={15} /> Sperre aufheben</> : <><Lock size={15} /> Uprank sperren</>}
           </button>
         )}
-        {!terminated && hasPermission(user, 'sanctions:manage') && <button type="button" className="binder-tool" onClick={() => wm.openPath(`/sanktionen/neu?agent=${agent.id}`)}>Sanktion</button>}
-        {!terminated && hasPermission(user, 'terminations:manage') && <button type="button" className="binder-tool os-binder-danger" onClick={() => wm.openApp('terminations')}><UserMinus size={15} /> Kündigen</button>}
+        {!terminated && hasPermission(user, 'sanctions:manage') && <button type="button" className="binder-tool" onClick={() => openPath(`/sanktionen/neu?agent=${agent.id}`)}>Sanktion</button>}
+        {!terminated && hasPermission(user, 'terminations:manage') && <button type="button" className="binder-tool os-binder-danger" onClick={() => openApp('terminations')}><UserMinus size={15} /> Kündigen</button>}
         <a className="binder-tool" href={`/api/exports?type=agent&format=html&agentId=${agent.id}`} target="_blank" rel="noreferrer"><Download size={15} /> Drucken</a>
       </div>
 

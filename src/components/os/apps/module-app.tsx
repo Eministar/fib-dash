@@ -2,16 +2,16 @@
 
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, FolderOpen } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import type { ComponentType, ReactNode } from 'react'
 
 import type { OsAppDefinition } from '@/lib/os/registry'
 
 import { AppIcon } from '../app-icon'
-import { useOs, useOsState } from '../core/os-context'
-import AppLink, { AppNavigation } from '../kit/app-navigation'
+import { useOs } from '../core/os-context'
+import AppLink from '../kit/app-navigation'
 import { HrWindow } from '../kit/hr'
 import { EmptyState, Loading } from '../kit/ui'
-import { useWindowChrome } from '../kit/window-chrome'
 
 const load = <P extends object>(factory: () => Promise<ComponentType<P> | { default: ComponentType<P> }>) => dynamic(factory, {
   ssr: false,
@@ -19,8 +19,7 @@ const load = <P extends object>(factory: () => Promise<ComponentType<P> | { defa
 })
 
 const VIEWS: Record<string, ComponentType> = {
-  '/calendar': load(() => import('@/app/(dashboard)/calendar/page')),
-  '/notes': load(() => import('@/app/(dashboard)/notes/page')),
+  '/statistics': load(() => import('@/components/dashboard/statistics')),
   '/terminations': load(() => import('@/app/(dashboard)/terminations/page')),
   '/probations': load(() => import('@/components/probations/probations-workspace').then((module) => module.ProbationsWorkspace)),
   '/vertraege': load(() => import('@/app/(dashboard)/vertraege/page')),
@@ -84,13 +83,11 @@ export function ToolWindow({ app, title, back, children, canvas = false, detail 
   detail?: boolean
   nav?: ReactNode
 }) {
-  const chrome = useWindowChrome()
   return (
-    <AppNavigation>
       <HrWindow
         title={title}
         meta={detail ? undefined : app?.description}
-        actions={back ? <button type="button" className="hr-btn" onClick={() => chrome.navigate(back, app?.name)}><ArrowLeft size={15} /> Zur Übersicht</button> : undefined}
+        actions={back ? <AppLink href={back} className="hr-btn"><ArrowLeft size={15} /> Zur Übersicht</AppLink> : undefined}
         toolbar={nav}
         flush
       >
@@ -98,16 +95,12 @@ export function ToolWindow({ app, title, back, children, canvas = false, detail 
           {children}
         </div>
       </HrWindow>
-    </AppNavigation>
   )
 }
 
 export function ModuleApp() {
-  const chrome = useWindowChrome()
-  const id = useOsState((state) => state.windows[chrome.windowId]?.appId)
-  const { appById } = useOs()
-  const app = appById(id ?? '')
-  const path = (chrome.path ?? app?.path ?? '').split(/[?#]/)[0].replace(/\/$/, '')
+  const path = usePathname()
+  const app = useOs().appForPath(path)
   const details = DETAILS.find((item) => item.pattern.test(path))
   const params = details?.pattern.exec(path)
   const View = VIEWS[path]

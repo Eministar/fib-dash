@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
   const redirectUri = `${baseUrl(req)}/api/auth/discord/callback`
 
   if (!clientId) {
-    const fallbackPath = redirectPath || (mode === 'application' ? '/bewerbung' : '/login')
+    const fallbackPath = redirectPath || (mode === 'application' ? '/bewerbung' : '/')
     const url = new URL(fallbackPath, baseUrl(req))
     url.searchParams.set('error', 'Discord Application-ID ist nicht konfiguriert')
     return NextResponse.redirect(url)

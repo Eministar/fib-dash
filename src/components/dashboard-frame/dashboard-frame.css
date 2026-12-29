@@ -1,0 +1,144 @@
+/* Rahmen aller internen Seiten: Aufbau und Farben der öffentlichen Startseite (public-portal.css), nur breiter. */
+
+.fibos.dash {
+  position: relative;
+  inset: auto;
+  min-height: 100dvh;
+  padding: 14px;
+  overflow: visible;
+  color: var(--r-ink);
+  background: var(--r-page);
+  color-scheme: var(--r-scheme);
+  font: 13px/1.6 Verdana, Geneva, sans-serif;
+  user-select: auto;
+}
+.dash-frame { max-width: 1480px; margin: 0 auto; border: 1px solid var(--r-line-strong); background: var(--r-paper); }
+.dash-skip { position: absolute; left: 14px; top: -60px; z-index: 50; padding: 8px 12px; color: #fff; background: var(--r-band-2); }
+.dash-skip:focus { top: 14px; }
+
+/* ───────── Kopf ───────── */
+
+.dash :is(.dash-location, .dash-footer) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; padding: 7px 15px; font-size: 12px; }
+.dash :is(.dash-location, .dash-footer, .dash-start, .dash-band) a, .dash-controls > button:is(:last-child, .theme-toggle) { color: var(--r-link); text-decoration: none; cursor: pointer; }
+.dash :is(.dash-location, .dash-footer, .dash-start) a:hover, .dash-controls > button:is(:last-child, .theme-toggle):hover { color: var(--r-link-hover); }
+.dash .dash-start a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.dash-location > nav, .dash-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.dash-controls { gap: 6px 16px; }
+.dash :is(.dash-location a, .dash-controls > button:is(:last-child, .theme-toggle)) { display: inline-flex; align-items: center; gap: 6px; }
+.dash .dash-controls button:is([aria-keyshortcuts], [aria-haspopup]) { height: 30px; border: 1px solid var(--r-line-2); border-radius: 0; color: var(--r-ink-2); background: var(--r-paper); font-size: 12px; }
+.dash .dash-controls button[aria-keyshortcuts] { width: 210px; }
+.dash .dash-controls button[aria-haspopup] { width: 32px; }
+.dash .dash-controls kbd { margin-left: auto; border-color: var(--r-line-2); color: var(--r-ink-3); }
+.dash .dash-controls button:is([aria-keyshortcuts], [aria-haspopup]):hover { background: var(--r-hover); }
+
+.dash-masthead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 84px;
+  padding: 9px 20px;
+  border-bottom: 4px double #dbb451;
+  background: linear-gradient(270deg, #10243c14, #10243c73 270px, #10243c 525px), url('/home/banner.png') right 38% / 533px auto no-repeat, #10243c;
+  color: #fff;
+  font: bold clamp(20px, 2.4vw, 28px)/1.1 Georgia, 'Times New Roman', serif;
+  text-shadow: 1px 2px #142334;
+}
+.dash-masthead small { display: block; margin-top: 6px; color: #e4d7b4; font: 11px Verdana, sans-serif; }
+.dash-location { border-bottom: 1px solid var(--r-line-2); background: var(--r-head); }
+.dash .dash-location nav a[aria-current='page'] { color: var(--r-ink); }
+.dash-menu-button { display: none; padding: 5px 14px; border: 1px solid var(--r-band-line); color: #fff; background: linear-gradient(var(--r-band-1), var(--r-band-2)); font-weight: bold; }
+
+/* ───────── Menü ───────── */
+
+.dash-columns { display: grid; grid-template-columns: 206px minmax(0, 1fr); min-height: calc(100dvh - 210px); }
+.dash-sidebar { padding: 16px 10px; border-right: 1px solid var(--r-line-2); background: var(--r-sunken); }
+.dash-sidebar > nav { position: sticky; top: 14px; max-height: calc(100dvh - 28px); overflow-y: auto; }
+.dash-band {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 4px 9px;
+  border: 1px solid var(--r-band-line);
+  background: linear-gradient(var(--r-band-1), var(--r-band-2));
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+}
+.dash .dash-start .dash-band a { color: #e4d7b4; }
+.dash-sidebar li { border: solid var(--r-line-3); border-width: 0 1px 1px; background: var(--r-soft); }
+.dash-sidebar li a { display: flex; align-items: center; gap: 9px; padding: 7px 9px; color: var(--r-link); }
+.dash-sidebar li a > svg { flex: none; color: var(--r-ink-3); }
+.dash-sidebar li a:is(:hover, [data-open='true'], [aria-current='page']) > svg { color: var(--r-marker); }
+.dash-sidebar li a:hover { color: var(--r-link-hover); background: var(--r-hover); }
+.dash-sidebar li a[data-open='true'] { color: var(--r-heading); font-weight: bold; background: var(--r-raised); }
+.dash-sidebar li a[aria-current='page'] { color: var(--r-strong); font-weight: bold; background: var(--r-hover); }
+.dash-sidebar li ul { border-top: 1px solid var(--r-line-3); }
+.dash-sidebar li li { border-width: 0; background: var(--r-paper); }
+.dash-sidebar li li + li { border-top: 1px solid var(--r-line-softer); }
+.dash-sidebar li li a { padding: 5px 9px 5px 33px; font-size: 12px; }
+.dash-sidebar ul + .dash-band { margin-top: 14px; }
+.dash-count { margin-left: auto; padding: 0 6px; color: #fff; background: #96321b; font-size: 10px; line-height: 16px; }
+
+/* ───────── Inhalt ───────── */
+
+.dash-main { min-width: 0; outline: none; }
+.dash-footer { justify-content: space-between; border-top: 1px solid var(--r-line-2); background: var(--r-head); }
+.dash-footer nav { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+
+/* Werkzeuge sind normale Seiten: die Seite scrollt, nicht ein Kasten darin. */
+.dash-main .hr { height: auto; min-height: 100%; }
+.dash-main .hr :is(.hr-body, .hr-shell-body, .hr-shell-page, .hr-shell-content) { min-height: 0; }
+.dash-main .hr :is(.hr-main, .hr-shell-main) { overflow: visible; }
+/* Liste und Akte nebeneinander: beide scrollen für sich, die Seite bleibt stehen. */
+.dash-main :is(.share-room.os-shelf-room.pd, .os-binder-host) { height: max(560px, calc(100dvh - 196px)); }
+.dash-main .os-documents { background: var(--r-paper); }
+.dash-main .cal { height: max(560px, calc(100dvh - 260px)); }
+.dash-main .share-room.os-shelf-room:not(.pd) { height: auto; min-height: 100%; }
+
+/* ───────── Start ───────── */
+
+.dash-start { padding: 20px 24px 30px; }
+.dash-start-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 20px; }
+.dash-start .public-retro-title { margin-bottom: 0; }
+.dash .dash-start a.public-retro-button { text-decoration: none; }
+
+/* Öffentliche Inhalte im Rahmen: der äußere Seitenrand der öffentlichen Seite entfällt. */
+.dash .public-retro { min-height: 0; padding: 0; background: none; }
+.dash-start .public-retro-list li[data-urgent='true'] { border-left: 4px solid #96321b; }
+.dash-start .public-retro-meta { display: block; }
+.dash-facts { margin: 0; border: 1px solid var(--r-line); border-top: 0; }
+.dash-facts > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; padding: 7px 11px; }
+.dash-facts > div + div { border-top: 1px solid var(--r-line-soft); }
+.dash-facts > div:nth-child(even) { background: var(--r-soft); }
+.dash-facts dt { color: var(--r-ink-2); font-size: 11px; font-weight: bold; }
+.dash-facts dd { margin: 0; }
+
+@media (max-width: 1100px) {
+  .dash-start-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .fibos.dash { padding: 0; }
+  .dash-frame { border-width: 0; }
+  .dash-masthead { min-height: 70px; padding: 8px 12px; background-image: linear-gradient(270deg, #10243c8c, #10243c 230px), url('/home/banner.png'); }
+  .dash-masthead img { width: 48px; height: 48px; }
+  .dash-menu-button { display: block; }
+  .dash-controls { flex: 1 0 100%; }
+  .dash .dash-controls button[aria-keyshortcuts] { flex: 1 0 100%; }
+  .dash-columns { grid-template-columns: minmax(0, 1fr); }
+  .dash-sidebar { display: none; padding: 10px; border-right: 0; border-bottom: 1px solid var(--r-line-2); }
+  .dash-sidebar[data-open='true'] { display: block; }
+  .dash-sidebar > nav { position: static; max-height: none; }
+  .dash-sidebar li a { min-height: 40px; }
+  .dash-start { padding: 14px 12px 24px; }
+}
+
+@media print {
+  .fibos.dash { padding: 0; background: #fff; }
+  .dash-frame { max-width: none; border: 0; }
+  .dash :is(.dash-header, .dash-sidebar, .dash-footer, .dash-skip) { display: none; }
+  .dash-columns { display: block; }
+  .dash-main :is(.hr, .share-room.os-shelf-room, .share-room.os-shelf-room.pd, .os-binder-host, .sb, .sb-body, .sb-scroll, .pd-body, .pd-file) { display: block; height: auto; overflow: visible; background: #fff; }
+  .dash-main :is(.hr-head, .hr-shell-head, .hr-toolbar, .os-module-tabs, .pd-list, .pd-actions, .os-case-filters) { display: none; }
+}

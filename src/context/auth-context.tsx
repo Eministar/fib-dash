@@ -17,6 +17,7 @@ interface AuthContextType {
   user: User | null
   loading: boolean
   authError: string | null
+  setupRequired: boolean
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
   clearClientCache: () => Promise<void>
@@ -119,10 +120,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadUser])
 
   useEffect(() => {
-    if (setupRequired === true && pathname !== '/setup') {
+    // Die Startseite bleibt auch ohne eingerichtete Datenbank erreichbar.
+    if (setupRequired === true && pathname !== '/setup' && pathname !== '/') {
       router.replace('/setup')
     } else if (setupRequired === false && pathname === '/setup') {
-      router.replace('/login')
+      router.replace('/')
     }
   }, [pathname, router, setupRequired])
 
@@ -156,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await fetch('/api/auth/login', { method: 'DELETE' })
     setUser(null)
     setAuthError(null)
-    router.push('/login')
+    router.push('/')
   }
 
   const clearClientCache = async () => {
@@ -174,12 +176,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setUser(null)
     setAuthError(null)
-    router.push('/login')
+    router.push('/')
     router.refresh()
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, authError, logout, refreshUser, clearClientCache }}>
+    <AuthContext.Provider value={{ user, loading, authError, setupRequired: setupRequired === true, logout, refreshUser, clearClientCache }}>
       {children}
     </AuthContext.Provider>
   )

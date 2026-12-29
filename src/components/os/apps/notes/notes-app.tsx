@@ -4,13 +4,13 @@ import { Lock, Pin, PinOff, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 
 import { useFetch } from '@/hooks/use-fetch'
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes'
 import { hasPermission } from '@/lib/permissions'
 import { matchesSearch } from '@/lib/core/search-match'
 
 import { useOs } from '../../core/os-context'
 import { ConfirmAction, HrEmpty, HrSearch, HrWindow, Pill, shortName } from '../../kit/hr'
 import { ErrorState, Loading, api, relativeTime } from '../../kit/ui'
-import { useWindowChrome } from '../../kit/window-chrome'
 import { displayBadge } from '../personnel/types'
 
 interface Note {
@@ -53,7 +53,6 @@ function dayGroup(value: string) {
 
 export function NotesApp() {
   const { user } = useOs()
-  const chrome = useWindowChrome()
   const canManageAll = hasPermission(user, 'notes:manage')
   const canWrite = canManageAll
   const { data, error, refetch, setData } = useFetch<Note[]>('/api/notes', 60_000)
@@ -103,7 +102,7 @@ export function NotesApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, selected?.id])
 
-  useEffect(() => { chrome.setDirty(save === 'dirty' || save === 'saving') }, [chrome, save])
+  useUnsavedChanges(save === 'dirty' || save === 'saving')
 
   const persist = useCallback(async (id: string, next: { title: string; content: string }) => {
     if (!next.content.trim()) { setSave('dirty'); setMessage('Eine Notiz braucht Text, damit sie gespeichert wird.'); return }

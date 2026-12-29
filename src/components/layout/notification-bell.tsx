@@ -101,12 +101,13 @@ export function NotificationBell() {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
+          data-fib-popover
           align="end"
           sideOffset={8}
           collisionPadding={12}
           className={cn(
             'z-[200] w-[min(380px,calc(100vw-24px))] rounded-[12px] outline-none',
-            'glass-panel-elevated border border-[#48484a]/90 shadow-[0_8px_32px_rgba(0,0,0,0.35)]',
+            'border border-[#48484a]/90',
           )}
         >
           <div className="flex items-center justify-between border-b border-[#2c2c2e] px-3.5 py-2.5">

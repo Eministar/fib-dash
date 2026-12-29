@@ -50,7 +50,7 @@ export default function ErrorPage({
         <Button type="button" onClick={reset} className="h-[38px] w-full">
           Erneut versuchen
         </Button>
-        <StatusLink href="/dashboard" variant="secondary">Zum Dashboard</StatusLink>
+        <StatusLink href="/" variant="secondary">Zur Startseite</StatusLink>
       </div>
     </StatusPageFrame>
   )

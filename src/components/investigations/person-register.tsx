@@ -22,7 +22,6 @@ import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import { formatDate } from '@/lib/utils'
 import { PriorityBadge, StatusBadge } from '@/components/investigations/investigation-badges'
-import { InvestigationsNavigation } from '@/components/investigations/investigations-navigation'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterBar, SearchInput } from '@/components/ui/filter-bar'
 import { PersonLinks } from '@/components/investigations/person-links'
@@ -241,7 +240,6 @@ export function PersonRegister() {
 
   return (
     <div className="mx-auto max-w-6xl pb-2">
-      <InvestigationsNavigation active="persons" />
 
       <PageHeader
         eyebrow="Ermittlungen"

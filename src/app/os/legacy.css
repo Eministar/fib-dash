@@ -15,7 +15,6 @@
 }
 .hr .hr-legacy .os-tool-content { max-width: 1320px; margin: 0; padding: 22px 28px 36px; }
 @container (max-width: 640px) { .hr .hr-legacy .os-tool-content { padding: 16px; } }
-.hr .hr-legacy[data-canvas='true'] .os-tool-content { padding: 0; max-width: none; }
 
 /* Seitenkopf der Altseite: Titel steht schon im Fensterkopf. */
 .hr .hr-legacy .workspace-page-heading { margin-bottom: 18px; padding: 0; border: 0; background: none; }

@@ -301,7 +301,7 @@ export default function SetupPage() {
           </div>
           <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#d4d4d4]">Ersteinrichtung</p>
           <h1 className="max-w-[620px] text-[32px] font-semibold leading-[1.12] tracking-[-0.035em] text-white sm:text-[40px]">
-              Willkommen in Ihrem neuen FIB OS.
+              Willkommen in Ihrem neuen FIB-Dashboard.
           </h1>
           <p className="mt-5 max-w-[600px] text-[14px] leading-7 text-[#98989d]">
             Wir verbinden jetzt Datenbank und Discord, laden Ihren Bot und richten den ersten geschützten Zugang ein. Die Zugangsdaten bleiben dabei ausschließlich auf diesem Server.
@@ -686,7 +686,7 @@ export default function SetupPage() {
                 <h1 className="max-w-lg text-[31px] font-semibold leading-tight tracking-[-0.035em] text-white">Das Department Dashboard ist einsatzbereit.</h1>
                 <p className="mt-4 max-w-md text-[13px] leading-6 text-[#979797]">Datenbank, Discord Bot und der erste Admin-Zugang sind eingerichtet. Nach der Anmeldung können Sie Ränge, Ausbildungen und weitere Rollen konfigurieren.</p>
                 <div className="mt-8">
-                  <PrimaryButton onClick={() => window.location.assign('/login')}>Zum Discord-Login <ArrowRight size={15} /></PrimaryButton>
+                  <PrimaryButton onClick={() => window.location.assign('/')}>Zum Discord-Login <ArrowRight size={15} /></PrimaryButton>
                 </div>
                 <p className="mt-5 max-w-sm text-[11px] leading-5 text-[#8e8e93]">Bei einem selbst betriebenen Bot-Gateway verbindet sich der Bot spätestens nach dem nächsten Prozess-Neustart dauerhaft.</p>
               </motion.div>

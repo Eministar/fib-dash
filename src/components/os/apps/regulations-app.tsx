@@ -14,7 +14,7 @@ import type { OrdnungenPayload } from '@/lib/publications/ordnungen'
 
 import { useOs } from '../core/os-context'
 import { ErrorState, Loading } from '../kit/ui'
-import { TrafficLights, useWindowChrome } from '../kit/window-chrome'
+import { useWindowChrome } from '../kit/window-chrome'
 
 type Regulation = { slug: string; title: string; description: string; updatedAt: string; category: { label: string }; html: string }
 
@@ -59,10 +59,6 @@ export function RegulationsApp() {
         </>
       ) : (
         <div className="share-room os-shelf-room">
-          <div className="os-shelf-bar" {...chrome.dragHandlers}>
-            <span className="os-shelf-bar-title">Dienstvorschriften</span>
-            <TrafficLights chrome={chrome} />
-          </div>
           <div className="os-shelf-scroll">
             <header className="share-head">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -163,12 +159,11 @@ function RegulationBinder({ slug, color, onClose, onEdit }: { slug: string; colo
     return [cover, ...splitIntoSections(data.html, data.title)]
   }, [data])
 
-  if (error && !data) return <div className="os-binder-host"><Bar title="Dienstvorschrift" /><ErrorState message={error} onRetry={() => void refetch()} /></div>
-  if (!data) return <div className="os-binder-host"><Bar title="Dienstvorschrift" /><Loading label="Vorschrift wird aus dem Regal geholt …" /></div>
+  if (error && !data) return <div className="os-binder-host"><ErrorState message={error} onRetry={() => void refetch()} /></div>
+  if (!data) return <div className="os-binder-host"><Loading label="Vorschrift wird aus dem Regal geholt …" /></div>
 
   return (
     <div className="os-binder-host">
-      <Bar title={data.category.label} />
       <div className="os-binder-desk">
         <ScrollBinder
           title={data.title}
@@ -182,16 +177,6 @@ function RegulationBinder({ slug, color, onClose, onEdit }: { slug: string; colo
           actions={onEdit && <button type="button" className="binder-tool" onClick={onEdit}><Pencil size={15} /><span className="hidden sm:inline">Bearbeiten</span></button>}
         />
       </div>
-    </div>
-  )
-}
-
-function Bar({ title }: { title: string }) {
-  const chrome = useWindowChrome()
-  return (
-    <div className="os-shelf-bar" {...chrome.dragHandlers}>
-      <span className="os-shelf-bar-title">{title}</span>
-      <TrafficLights chrome={chrome} />
     </div>
   )
 }

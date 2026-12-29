@@ -3,7 +3,7 @@
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 
 import { useMemo, useState } from 'react'
-import Link, { useAppNavigation } from '@/components/os/kit/app-navigation'
+import Link from '@/components/os/kit/app-navigation'
 import { useAppRouter as useRouter } from '@/components/os/kit/app-navigation'
 import { usePageAction } from '@/hooks/use-page-action'
 import { FileVideo, FolderOpen, ListChecks, Plus, ScanBarcode, Users } from 'lucide-react'
@@ -38,7 +38,6 @@ import { FilterBar, SearchInput } from '@/components/ui/filter-bar'
 import { Wizard, type WizardStep } from '@/components/ui/wizard'
 import { SpotPickerField, type PickedSpot } from '@/components/map/spot-picker'
 import { PhotoPicker, type CatalogPhoto } from '@/components/investigations/photo-catalog'
-import { InvestigationsNavigation } from '@/components/investigations/investigations-navigation'
 import { CaseDesk } from '@/components/investigations/case-desk'
 import { useInvestigationToast } from '@/components/investigations/use-investigation-toast'
 import type { AgentLite, InvestigationListItem, LinkedCorruptionCheck } from '@/components/investigations/types'
@@ -117,7 +116,6 @@ function emptyForm(): CreateForm {
 
 export function InvestigationsWorkspace() {
   const router = useRouter()
-  const inWindow = Boolean(useAppNavigation())
   const { user } = useAuth()
   const { toastSuccess, toastError } = useInvestigationToast()
   const { execute, loading: saving } = useApi()
@@ -481,13 +479,10 @@ export function InvestigationsWorkspace() {
   ]
 
   return (
-    <div className={inWindow ? 'os-investigation-index' : 'mx-auto max-w-6xl pb-2'}>
-      {!inWindow && <InvestigationsNavigation active="cases" />}
+    <div className="os-investigation-index">
 
       <PageHeader
-        eyebrow={inWindow ? undefined : 'Ermittlungen'}
         title="Einsatzakten"
-        description={inWindow ? undefined : 'Ermittlungsakten mit Einsatzchronologie, beteiligten Personen und Bodycam-Aufnahmen.'}
         action={
           canManage ? (
             <div className="flex flex-wrap gap-2">
@@ -514,7 +509,7 @@ export function InvestigationsWorkspace() {
         </div>
       </Modal>}
 
-      <FilterBar className={inWindow ? 'os-case-filters' : undefined}>
+      <FilterBar className="os-case-filters">
         <SearchInput
           value={search}
           onChange={setSearch}
@@ -570,77 +565,8 @@ export function InvestigationsWorkspace() {
             ) : null
           }
         />
-      ) : inWindow ? (
-        <CaseDesk cases={investigations} selectedId={selectedId} onSelect={setSelectedId} />
       ) : (
-        <div className="space-y-2.5">
-          {investigations.map((investigation) => {
-            const progress = checklistProgress(investigation.checklist)
-            return (
-            <Link
-              key={investigation.id}
-              href={`/investigations/${investigation.id}`}
-              className={cn(
-                'block rounded-[12px] border border-[#3a3a3c] bg-[#161617] p-4 transition-colors',
-                'hover:border-[#48484a] hover:bg-[#1c1c1e]',
-              )}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[12px] text-[#d4af37]">{investigation.caseNumber}</span>
-                    <StatusBadge status={investigation.status} />
-                    <PriorityBadge priority={investigation.priority} />
-                  </div>
-                  <h2 className="mt-1.5 truncate text-[15px] font-semibold text-white">{investigation.title}</h2>
-                  {investigation.summary && (
-                    <p className="mt-1 line-clamp-2 max-w-2xl text-[12.5px] leading-relaxed text-[#98989d]">
-                      {investigation.summary}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-4 text-[12px] text-[#8e8e93]">
-                  {progress && (
-                    <span
-                      className={cn('inline-flex items-center gap-1.5 tabular-nums', progress.done === progress.total && 'text-[#30d158]')}
-                      title={`Arbeitsplan: ${progress.done} von ${progress.total} Schritten erledigt`}
-                    >
-                      <ListChecks className="h-3.5 w-3.5" aria-hidden />
-                      {progress.done}/{progress.total}
-                      <span className="h-1 w-10 overflow-hidden rounded-full bg-[#2c2c2e]" aria-hidden>
-                        <span className="block h-full rounded-full bg-current" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
-                      </span>
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1.5" title="Einträge">
-                    <FolderOpen className="h-3.5 w-3.5" />
-                    {investigation._count.entries}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5" title="Clips">
-                    <FileVideo className="h-3.5 w-3.5" />
-                    {investigation._count.clips}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5" title="Personen">
-                    <Users className="h-3.5 w-3.5" />
-                    {investigation._count.persons}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-[#8e8e93]">
-                <span>
-                  Fallführung:{' '}
-                  {investigation.leadAgent
-                    ? `${investigation.leadAgent.firstName} ${investigation.leadAgent.lastName} (${displayBadgeNumber(investigation.leadAgent.badgeNumber)})`
-                    : 'nicht zugewiesen'}
-                </span>
-                <span>Aktualisiert {formatDateTime(investigation.updatedAt)}</span>
-              </div>
-            </Link>
-            )
-          })}
-        </div>
+        <CaseDesk cases={investigations} selectedId={selectedId} onSelect={setSelectedId} />
       )}
 
       <Modal

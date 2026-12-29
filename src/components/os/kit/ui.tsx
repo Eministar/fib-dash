@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * UI-Kit für native FIB-OS-Apps – macOS-Muster (Seitenleiste mit Vibrancy,
+ * UI-Kit der Werkzeuge im Dashboard – macOS-Muster (Seitenleiste mit Vibrancy,
  * vereinheitlichte Symbolleiste, Tabelle, Inspektor, Sheet) plus Aktenwelt
  * (Aktenzeichen, Stempel, Aktendeckel).
  */
@@ -17,9 +17,6 @@ import {
   type ReactNode,
 } from 'react'
 
-import { TrafficLights, useWindowChrome } from './window-chrome'
-import { AppIcon } from '../app-icon'
-import { useOs, useOsState } from '../core/os-context'
 
 /* ───────── Fenster-Layout ───────── */
 
@@ -32,20 +29,11 @@ export function AppShell({ sidebar, sidebarHeader, toolbar, children, inspector,
   inspector?: ReactNode
   sidebarWidth?: number
 }) {
-  const chrome = useWindowChrome()
-  const { appById } = useOs()
-  const appId = useOsState((state) => state.windows[chrome.windowId]?.appId)
-  const app = appById(appId ?? '')
   const rootRef = useRef<HTMLDivElement>(null)
   const narrow = useNarrow(rootRef)
   const showSidebar = Boolean(sidebar) && !narrow
   return (
-    <div ref={rootRef} className="hr hr-shell" data-focused={chrome.focused}>
-      <div className="hr-titlebar" {...chrome.dragHandlers}>
-        {app && <AppIcon app={app} size={18} />}
-        <span className="hr-titlebar-name">{app?.name}</span>
-        <TrafficLights chrome={chrome} />
-      </div>
+    <div ref={rootRef} className="hr hr-shell">
       <div className="hr-shell-body">
         {showSidebar && (
           <aside className="hr-shell-nav" style={{ width: sidebarWidth }}>

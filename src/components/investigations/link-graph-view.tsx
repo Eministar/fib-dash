@@ -10,7 +10,6 @@ import { UnauthorizedContent } from '@/components/layout/unauthorized-content'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Select } from '@/components/ui/select'
-import { InvestigationsNavigation } from '@/components/investigations/investigations-navigation'
 import { useAuth } from '@/context/auth-context'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useFetch } from '@/hooks/use-fetch'
@@ -97,7 +96,6 @@ export function LinkGraphView() {
         title="Netzwerk"
         description="Wer hängt mit wem zusammen? Akten, Personen und Fahrzeuge mit ihren Verknüpfungen."
       />
-      <InvestigationsNavigation active="graph" />
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <FocusSearch onPick={(key) => setParams({ focus: key })} />

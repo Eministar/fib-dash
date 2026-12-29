@@ -35,9 +35,9 @@ export function ConnectionBanner() {
   return (
     <div
       role="status"
-      className="print:hidden mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] border border-amber-500/30 bg-amber-500/[0.08] px-4 py-2.5 text-[12.5px] text-amber-100"
+      className="print:hidden mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 border border-[var(--r-warn-line)] bg-[var(--r-hover)] px-4 py-2.5 text-[12.5px] text-[var(--r-ink)]"
     >
-      <WifiOff size={15} className="shrink-0 text-amber-300" />
+      <WifiOff size={15} className="shrink-0 text-[var(--r-warn)]" />
       <span className="min-w-0 flex-1">
         <strong className="font-semibold">{online ? 'Server nicht erreichbar.' : 'Keine Internetverbindung.'}</strong>{' '}
         {since ? `Sie sehen den Stand von ${since} Uhr.` : 'Angezeigte Daten sind eventuell veraltet.'} Es wird automatisch erneut versucht.
@@ -45,7 +45,7 @@ export function ConnectionBanner() {
       <button
         type="button"
         onClick={() => notifyLiveUpdate()}
-        className="inline-flex items-center gap-1.5 rounded-[7px] border border-amber-400/30 px-2.5 py-1 font-medium text-amber-100 transition-colors hover:bg-amber-400/10"
+        className="inline-flex items-center gap-1.5 border border-[var(--r-warn-line)] px-2.5 py-1 font-medium text-[var(--r-ink)] transition-colors hover:bg-[var(--r-raised)]"
       >
         <RefreshCw size={13} />
         Jetzt versuchen

@@ -3,7 +3,7 @@
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 
 import { useMemo, useState } from 'react'
-import Link, { useAppNavigation } from '@/components/os/kit/app-navigation'
+import Link from '@/components/os/kit/app-navigation'
 import { useAppRouter as useRouter, useAppSearchParams as useSearchParams } from '@/components/os/kit/app-navigation'
 import {
   CalendarClock,
@@ -99,7 +99,6 @@ function emptyEntryForm(): EntryForm {
 
 export function InvestigationDetail({ investigationId }: { investigationId: string }) {
   const confirm = useConfirm()
-  const inWindow = Boolean(useAppNavigation())
   const { user } = useAuth()
   const router = useRouter()
   const query = useSearchParams()
@@ -338,13 +337,8 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
   ]
 
   return (
-    <div className={inWindow ? 'os-case-file' : 'mx-auto max-w-5xl pb-2'}>
-      {!inWindow && <Breadcrumbs
-        className="mb-4"
-        items={[{ label: 'Ermittlungen', href: '/investigations' }, { label: investigation.caseNumber }]}
-      />}
-
-      <header className={inWindow ? 'os-case-file-cover' : 'mb-5 rounded-[14px] border border-[#3a3a3c] bg-[#161617] p-5'}>
+    <div className="os-case-file">
+      <header className="os-case-file-cover">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <span className="font-mono text-[12px] text-[#d4af37]">{investigation.caseNumber}</span>
@@ -398,15 +392,13 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
         </dl>
       </header>
 
-      {inWindow ? (
-        <nav className="os-module-tabs" aria-label="Bereiche der Akte">
-          {tabs.map((tab) => <button key={tab.id} type="button" aria-current={tab.id === activeTab ? 'page' : undefined} onClick={() => selectTab(tab.id)}>
-            {tab.label}{typeof tab.count === 'number' && <span className="os-case-tab-count">{tab.count}</span>}
-          </button>)}
-        </nav>
-      ) : <TabBar tabs={tabs} active={activeTab} onSelect={selectTab} label="Bereiche der Akte" />}
+      <nav className="os-module-tabs" aria-label="Bereiche der Akte">
+        {tabs.map((tab) => <button key={tab.id} type="button" aria-current={tab.id === activeTab ? 'page' : undefined} onClick={() => selectTab(tab.id)}>
+          {tab.label}{typeof tab.count === 'number' && <span className="os-case-tab-count">{tab.count}</span>}
+        </button>)}
+      </nav>
 
-      <div className={inWindow ? 'os-case-file-body' : undefined}>
+      <div className="os-case-file-body">
       {activeTab === 'chronologie' && <InvestigationTemplateProgress investigation={investigation} persons={persons ?? []} canManage={canManage} onChanged={refetch} />}
 
       {activeTab === 'chronologie' && (

@@ -248,6 +248,7 @@ function FlagButton({
       <Popover.Trigger asChild>{trigger}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
+          data-fib-popover=""
           align="end"
           sideOffset={6}
           className="z-[200] glass-panel-elevated rounded-[10px] p-1.5 border border-[#48484a]/90 shadow-[0_8px_32px_rgba(0,0,0,0.35)]"

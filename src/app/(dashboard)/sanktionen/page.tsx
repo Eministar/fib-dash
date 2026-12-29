@@ -8,6 +8,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
       { id: 'overview', label: 'Sanktionen', href: '/sanktionen' },
       { id: 'details', label: 'Katalog', href: '/sanktionen?view=katalog' },
     ]} />
-    <WorkspaceView area="sanctions" detailed={detailed} />
+    <WorkspaceView detailed={detailed} />
   </div>
 }

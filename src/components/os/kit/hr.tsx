@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * HR-Kit für FIB OS – angelehnt an Personalsysteme wie Personio, Workday
+ * HR-Kit des Dashboards – angelehnt an Personalsysteme wie Personio, Workday
  * oder SuccessFactors: Seitenkopf mit Reitern, Personenzeilen mit Status,
  * Detail-Schublade rechts, Kennzahlenleiste, Zeitleisten.
  *
@@ -12,16 +12,13 @@
 import { Search, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
-import { AppIcon } from '../app-icon'
-import { useOs, useOsState } from '../core/os-context'
-import { TrafficLights, useWindowChrome } from './window-chrome'
 import { displayBadge } from '../apps/personnel/types'
 
 /* ───────── Fenster ───────── */
 
 export interface HrTab { id: string; label: string; count?: number | null }
 
-/** Fenster einer HR-App: Titelzeile (zieht das Fenster), Seitenkopf, Reiter, Inhalt, optionale Schublade. */
+/** Seite einer HR-App: Seitenkopf, Reiter, Inhalt, optionale Schublade. */
 export function HrWindow({ title, meta, actions, tabs, tab, onTab, toolbar, drawer, children, flush = false }: {
   title: string
   meta?: ReactNode
@@ -36,17 +33,8 @@ export function HrWindow({ title, meta, actions, tabs, tab, onTab, toolbar, draw
   /** Inhalt ohne Innenabstand (Raster, Karten, Editoren). */
   flush?: boolean
 }) {
-  const chrome = useWindowChrome()
-  const { appById } = useOs()
-  const appId = useOsState((state) => state.windows[chrome.windowId]?.appId)
-  const app = appById(appId ?? '')
   return (
-    <div className="hr" data-focused={chrome.focused}>
-      <div className="hr-titlebar" {...chrome.dragHandlers}>
-        {app && <AppIcon app={app} size={18} />}
-        <span className="hr-titlebar-name">{app?.name ?? title}</span>
-        <TrafficLights chrome={chrome} />
-      </div>
+    <div className="hr">
       <header className="hr-head" data-tabs={Boolean(tabs?.length)}>
         <div className="hr-head-row">
           <div className="hr-head-text">

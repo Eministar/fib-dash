@@ -5,9 +5,13 @@ import { MessageCircle, ShieldCheck } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { useAuth } from '@/context/auth-context'
 import { AgentRecordsPanel } from '@/components/agents/agent-records-panel'
+import { useOs, usePrefs } from '@/components/os/core/os-context'
+import { AUTO_LOCK_OPTIONS } from '@/lib/os/preferences'
 
 export default function AccountPage() {
   const { user } = useAuth()
+  const { updatePrefs } = useOs()
+  const autoLogout = usePrefs((prefs) => prefs.security.autoLockMinutes)
 
   return (
     <div>
@@ -59,6 +63,17 @@ export default function AccountPage() {
             )}
           </div>
         </div>
+
+        <label className="glass-panel-elevated flex flex-wrap items-center justify-between gap-3 rounded-[14px] p-6 text-[13.5px] text-[#eee]">
+          Bei Inaktivität automatisch abmelden
+          <select
+            className="os-input"
+            value={autoLogout}
+            onChange={(event) => updatePrefs((prefs) => ({ ...prefs, security: { ...prefs.security, autoLockMinutes: Number(event.target.value) } }))}
+          >
+            {AUTO_LOCK_OPTIONS.map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? 'Nie' : `Nach ${minutes} Minuten`}</option>)}
+          </select>
+        </label>
 
         <AgentRecordsPanel title="Meine Einträge" />
       </div>

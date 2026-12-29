@@ -247,14 +247,14 @@ export async function GET() {
     ...(agentsMissingTraining > 0 ? [{
       id: 'missing-trainings',
       severity: 'warning',
-      title: `${agentsMissingTraining} Agent ohne vollständige Ausbildung`,
+      title: `${agentsMissingTraining} ${agentsMissingTraining === 1 ? 'Agent' : 'Agents'} ohne vollständige Ausbildung`,
       description: 'Mindestens eine Ausbildung ist noch offen.',
       href: '/agents',
     }] : []),
     ...(probationsEndingSoon.length > 0 ? [{
       id: 'probations-ending',
       severity: 'warning',
-      title: `${probationsEndingSoon.length} Probezeit${probationsEndingSoon.length === 1 ? '' : 'en'} endet diese Woche`,
+      title: `${probationsEndingSoon.length} Probezeit${probationsEndingSoon.length === 1 ? '' : 'en'} ${probationsEndingSoon.length === 1 ? 'endet' : 'enden'} diese Woche`,
       description: probationsEndingSoon.map((item) => `${item.agent.firstName} ${item.agent.lastName}`).join(', '),
       href: '/hr?tab=probations',
     }] : []),

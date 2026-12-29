@@ -108,6 +108,7 @@ export function ContractTemplateEditor({
           <Dialog.Portal forceMount>
             <Dialog.Overlay asChild>
               <motion.div
+                data-fib-overlay=""
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -117,6 +118,7 @@ export function ContractTemplateEditor({
             </Dialog.Overlay>
             <Dialog.Content asChild>
               <motion.div
+                data-fib-modal=""
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.98 }}

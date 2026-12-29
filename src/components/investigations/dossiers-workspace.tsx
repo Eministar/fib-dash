@@ -17,7 +17,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { Modal } from '@/components/ui/modal'
 import { PageHeader } from '@/components/layout/page-header'
 import { UnauthorizedContent } from '@/components/layout/unauthorized-content'
-import { InvestigationsNavigation } from './investigations-navigation'
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/action-menu'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterBar, SearchInput } from '@/components/ui/filter-bar'
@@ -104,7 +103,6 @@ function DossierRegister({ manage, onCreate }: { manage: boolean; onCreate: () =
       description="Jede Familie mit Fraktionsleiter, Anwesen, Mitgliedern und allen Einsatzakten."
       action={manage && <Button onClick={onCreate}><Plus size={14} />Familienakte anlegen</Button>}
     />
-    <InvestigationsNavigation active="dossiers" />
     <FilterBar>
       <SearchInput value={search} onChange={value => { setSearch(value); setPage(1) }} label="Familienregister durchsuchen" placeholder="Familie, Leiter, Mitglied oder Adresse suchen …" />
       <Select aria-label="Sortierung" value={sort} onValueChange={value => { setSort(value as DossierSort); setPage(1) }} options={Object.entries(DOSSIER_SORTS).map(([value, label]) => ({ value, label: `Sortiert nach: ${label}` }))} />
@@ -204,7 +202,6 @@ function DossierDetail({ id, dossier, error, manage, onEdit, onChanged }: {
       breadcrumbs={[{ label: DOSSIER_REGISTER_LABEL, href: '/investigations/dossiers' }, { label: dossier?.title ?? '…' }]}
       action={manage && dossier && <ActionMenu items={menuItems} />}
     />
-    <InvestigationsNavigation active="dossiers" />
     {(message || error) && <p role="alert" className="mb-4 text-sm text-[#fca5a5]">{message || error}</p>}
 
     {dossier && <>

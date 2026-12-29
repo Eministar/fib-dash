@@ -11,10 +11,9 @@ import { useState, type ReactNode } from 'react'
 
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useFetch } from '@/hooks/use-fetch'
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes'
 
-import { useOs } from '../../core/os-context'
 import { ErrorState, Loading, api } from '../../kit/ui'
-import { useWindowChrome } from '../../kit/window-chrome'
 
 const EMPTY: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] }
 const EXTENSIONS = [
@@ -62,19 +61,17 @@ function measure(editor: Editor) {
 }
 
 function EditorDesk({ draft, onSaved }: { draft: Draft | null; onSaved: EditorProps['onSaved'] }) {
-  const { wm } = useOs()
-  const { windowId } = useWindowChrome()
   const confirm = useConfirm()
   const [id] = useState(() => draft?.id ?? crypto.randomUUID())
   const [title, setTitle] = useState(draft?.title ?? 'Unbenanntes Dokument')
   const [revision, setRevision] = useState(draft?.revision ?? 0)
   const [dirty, setDirty] = useState(false)
+  useUnsavedChanges(dirty)
   const [textInfo, setTextInfo] = useState({ words: 0, characters: 0 })
   const [busy, setBusy] = useState<'save' | 'export' | 'archive' | null>(null)
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const markDirty = () => {
     setDirty(true)
-    wm.reportDirty(windowId, true)
     setNotice(null)
   }
   const editor = useEditor({
@@ -113,7 +110,6 @@ function EditorDesk({ draft, onSaved }: { draft: Draft | null; onSaved: EditorPr
         })
         setRevision(saved.revision)
         setDirty(false)
-        wm.reportDirty(windowId, false)
         setNotice({ tone: 'ok', text: 'Entwurf gespeichert' })
         onSaved(saved.id, saved.title)
       } else if (task === 'export') {

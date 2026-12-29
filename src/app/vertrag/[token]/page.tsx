@@ -288,7 +288,7 @@ export default function ContractSigningPage() {
             <p className="mt-1 text-[12.5px] leading-5 text-[#9fd9b6]">
               Unterschrieben am {formatContractDate(signedContract.signedAt)} von{' '}
               {signedContract.signedName}. Die Personalabteilung sieht Ihre Unterschrift jetzt im
-              FIB OS. Für Sie sind keine weiteren Schritte erforderlich.
+              FIB-Dashboard. Für Sie sind keine weiteren Schritte erforderlich.
             </p>
           </div>
         </div>

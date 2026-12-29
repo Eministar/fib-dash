@@ -17,7 +17,6 @@ import { useApi } from '@/hooks/use-api'
 import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import { ClipCard, ClipPlayer } from '@/components/investigations/clip-player'
-import { InvestigationsNavigation } from '@/components/investigations/investigations-navigation'
 import { useInvestigationToast } from '@/components/investigations/use-investigation-toast'
 import type { BodycamClip } from '@/components/investigations/types'
 import { useConfirm } from '@/components/ui/confirm-dialog'
@@ -87,7 +86,6 @@ export function BodycamCatalog() {
 
   return (
     <div className="mx-auto max-w-6xl pb-2">
-      {access?.full && <InvestigationsNavigation active="clips" />}
 
       <PageHeader
         eyebrow="Ermittlungen"

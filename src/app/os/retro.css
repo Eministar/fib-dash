@@ -1,0 +1,236 @@
+/* Look der öffentlichen Startseite für alle Werkzeuge: Marineblau, Gold, Georgia und Verdana.
+   Farben kommen aus theme.css. Muss nach den übrigen OS-Dateien geladen werden. */
+
+.fibos[data-app-content='light'] {
+  --os-font: Verdana, Geneva, sans-serif;
+  --os-display: Georgia, 'Times New Roman', serif;
+  --os-radius-window: 0px;
+  --os-radius-panel: 0px;
+  --os-radius-control: 0px;
+  --os-blur: none;
+  --retro-band: linear-gradient(var(--r-band-1), var(--r-band-2));
+  --retro-button: linear-gradient(var(--r-button-1), var(--r-raised));
+  --retro-gold: #dbb451;
+  font-size: 12.5px;
+}
+.fibos[data-app-content='light'],
+.fibos[data-app-content='light'] .hr,
+.fibos[data-app-content='light'] .hr :is(.os-form-workspace, .os-case-app, .os-reading-room, .os-personnel) {
+  --os-bg: var(--r-page);
+  --os-text: var(--r-ink);
+  --os-text-2: var(--r-ink-2);
+  --os-text-3: var(--r-ink-3);
+  --os-surface: var(--r-soft);
+  --os-surface-solid: var(--r-soft);
+  --os-elevated: var(--r-paper);
+  --os-sunken: var(--r-sunken);
+  --os-window: var(--r-head);
+  --os-sidebar: var(--r-sunken);
+  --os-content: var(--r-paper);
+  --os-row-alt: var(--r-soft);
+  --os-hairline: var(--r-line-soft);
+  --os-hairline-strong: var(--r-line-2);
+  --os-hover: var(--r-hover);
+  --os-press: var(--r-press);
+  --os-titlebar: var(--r-band-2);
+  --os-titlebar-inactive: var(--r-line-strong);
+  --os-control: var(--r-soft);
+  --os-control-hover: var(--r-hover);
+  --os-shadow-window: 0 0 0 1px #10243c, 0 14px 34px rgba(10, 24, 42, 0.45);
+  --os-shadow-window-inactive: 0 0 0 1px var(--r-line-strong), 0 8px 20px rgba(10, 24, 42, 0.3);
+  --os-shadow-panel: 0 0 0 1px var(--r-line-strong), 0 12px 28px rgba(10, 24, 42, 0.4);
+  --os-scrim: color-mix(in srgb, var(--r-page) 96%, transparent);
+  --os-info: var(--r-link);
+  --os-tile: var(--r-paper);
+}
+.fibos[data-app-content='light'] .hr :is(.os-form-workspace, .os-case-app, .os-reading-room, .os-personnel) { background: var(--r-paper); }
+.fibos[data-app-content='light'][data-accent='blue'] { --os-accent: var(--r-link); --os-accent-strong: var(--r-accent); --os-accent-ink: #ffffff; }
+.fibos[data-app-content='light'] :focus-visible { outline: 2px solid var(--r-gold); outline-offset: 2px; border-radius: 0; }
+.fibos[data-app-content='light'] [tabindex='-1']:focus-visible { outline: none; }
+
+/* ───────── Fensterleiste ───────── */
+.fibos[data-app-content='light'] :is(.hr-titlebar-name, .os-shelf-bar-title, .os-titlebar-title strong) {
+  height: auto;
+  margin: 0;
+  padding: 0;
+  font: bold 12px/1.3 Verdana, Geneva, sans-serif;
+  letter-spacing: 0;
+  color: #fff;
+  background: none;
+  clip-path: none;
+}
+
+/* ───────── Taskleiste und Startmenü ───────── */
+.fibos[data-app-content='light'] :is(.os-task, .os-tray-item) { border-radius: 0; }
+
+.fibos[data-app-content='light'] :is(.os-start-menu, .os-home, .os-search, .os-sidepanel, .os-toast, .os-widget, .os-tile) { border-radius: 0; }
+.fibos[data-app-content='light'] :is(.os-start-shortcuts button, .os-start-recents button, .os-start-account) { border-radius: 0; }
+.fibos[data-app-content='light'] :is(.os-panel, .os-overlay) [class*='rounded-[']:not(.rounded-full) { border-radius: 0; }
+.fibos[data-app-content='light'] .os-panel button { font-size: 11px; overflow-wrap: anywhere; hyphens: auto; }
+.fibos[data-app-content='light'] .os-panel button .font-semibold { font-size: 11px; }
+
+/* ───────── Knöpfe, Felder, Reiter ───────── */
+
+.fibos[data-app-content='light'] :is(.os-button, .hr-btn, .binder-tool, .os-reg-manager button, .hr-chips button, .os-shelf-chips button, .pd-chips button) {
+  border: 1px solid var(--r-button-line) !important;
+  border-radius: 0 !important;
+  color: var(--r-button-ink) !important;
+  background: var(--retro-button) !important;
+  box-shadow: inset 1px 1px var(--r-bevel);
+  font-weight: bold;
+}
+.fibos[data-app-content='light'] :is(.os-button, .hr-btn, .binder-tool, .os-reg-manager button, .hr-chips button, .os-shelf-chips button, .pd-chips button):hover:not(:disabled) { background: var(--r-hover) !important; }
+.fibos[data-app-content='light'] :is(.hr-chips, .os-shelf-chips, .pd-chips) button { font-size: 11px; font-weight: normal; }
+.fibos[data-app-content='light'] :is(.hr-chips, .os-shelf-chips, .pd-chips) button[aria-pressed='true'] { border-color: var(--r-gold) !important; background: var(--r-mark) !important; font-weight: bold; }
+.fibos[data-app-content='light'] :is(.os-button[data-variant='primary'], .hr-btn[data-variant='primary'], .binder-tool.os-binder-primary, .hr button[data-variant='primary']) {
+  border: 1px solid #10243c !important;
+  border-radius: 0;
+  color: #fff !important;
+  background: var(--retro-band) !important;
+  box-shadow: inset 1px 1px rgba(255, 255, 255, 0.25);
+}
+.fibos[data-app-content='light'] :is(.os-button[data-variant='primary'], .hr-btn[data-variant='primary'], .binder-tool.os-binder-primary, .hr button[data-variant='primary']):hover:not(:disabled) { background: var(--r-primary-hover) !important; }
+.fibos[data-app-content='light'] :is(.os-button[data-variant='danger'], .hr-btn[data-variant='danger'], .hr-btn[data-variant='ghost-danger'], .binder-tool.os-binder-danger) { border-color: var(--r-red-line) !important; color: var(--r-red-ink) !important; }
+.fibos[data-app-content='light'] .os-button[data-variant='plain'] { border-color: transparent !important; background: none !important; box-shadow: none; text-decoration: underline; }
+
+.fibos[data-app-content='light'] .hr :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), textarea, select, button[role='combobox']),
+.fibos[data-app-content='light'] :is(.os-input, .hr-input) { border-radius: 0; }
+.fibos[data-app-content='light'] :is(.hr-search, .share-search, .pd-search) { border: 1px solid var(--r-line-strong); border-radius: 0; color: var(--r-ink-3); background: var(--r-paper); box-shadow: none; }
+.fibos[data-app-content='light'] :is(.hr-search, .share-search, .pd-search):focus-within { border-color: var(--r-gold); }
+.fibos[data-app-content='light'] :is(.share-search, .pd-search) input { color: var(--r-ink); }
+.fibos[data-app-content='light'] .hr button[role='combobox'] { border: 1px solid var(--r-line-strong); background: var(--retro-button); }
+.fibos[data-app-content='light'] .os-segmented { border-radius: 0; box-shadow: inset 0 0 0 1px var(--r-line-2); }
+.fibos[data-app-content='light'] .os-segmented button { border-radius: 0; }
+
+.fibos[data-app-content='light'] .hr :is(.hr-tabs button, .os-module-tabs > a, .os-module-tabs > button) { font-size: 12px; }
+.fibos[data-app-content='light'] .hr :is(.hr-tabs button[aria-current='page'], .os-module-tabs > [aria-current='page']) { color: var(--r-heading); font-weight: bold; box-shadow: inset 0 -3px 0 var(--retro-gold); }
+.fibos[data-app-content='light'] .hr .hr-tabs button[aria-current='page']::after { display: none; }
+
+/* ───────── Fensterinhalt ───────── */
+
+.fibos[data-app-content='light'] .hr :is(.hr-head, .hr-shell-head) { background: var(--r-head); }
+.fibos[data-app-content='light'] :is(.hr-head h1, .hr-shell-head h1, .share-title, .pd-list-head h1) { color: var(--r-heading); font-family: Georgia, 'Times New Roman', serif; font-weight: bold; letter-spacing: 0; }
+.fibos[data-app-content='light'] .hr :is(.hr-summary, .home-panel, .hr-pill, .hr-face, .rounded-\[12px\], .rounded-\[14px\], .rounded-\[16px\], .rounded-\[10px\], .rounded-\[8px\]) { border-radius: 0; }
+.fibos[data-app-content='light'] .hr :is(.hr-table-head, table thead) { color: var(--r-heading); background: var(--r-sunken); }
+.fibos[data-app-content='light'] .hr .hr-table-row:nth-child(even) { background: var(--r-soft); }
+.fibos[data-app-content='light'] .hr .hr-table-row[data-clickable='true']:hover { background: var(--r-hover); }
+
+.fibos[data-app-content='light'] .hr .os-module-tabs { padding-inline: 24px; }
+.fibos[data-app-content='light'] .hr .workspace-page-heading h1, .fibos[data-app-content='light'] .hr .hr-legacy h1 { color: var(--r-heading); font-family: Georgia, 'Times New Roman', serif; font-weight: bold; letter-spacing: 0; }
+
+/* Dateiablage, Aktenübersicht, Notizbuch und Unit-Verzeichnis: bisher fest dunkel */
+.fibos[data-app-content='light'] :is(.os-file-explorer, .os-case-desk, .os-notebook, .os-calendar-agenda, .os-unit-index > header, .os-case-file-cover) { border-color: var(--r-line); border-radius: 0; color: var(--r-ink); background: var(--r-paper); }
+.fibos[data-app-content='light'] :is(.os-file-explorer-preview, .os-case-preview, .os-case-index, .os-notebook aside, .os-calendar-agenda nav) { border-color: var(--r-line); color: var(--r-ink); background: var(--r-soft); }
+.fibos[data-app-content='light'] :is(.os-file-explorer-list header, .os-case-index-head) { border-bottom: 1px solid var(--r-band-line); color: #fff; background: var(--retro-band); }
+.fibos[data-app-content='light'] :is(.os-file-explorer-list li button, .os-case-row, .os-unit-index li > a) { border-bottom-color: var(--r-line-soft); }
+.fibos[data-app-content='light'] :is(.os-file-explorer-list li button, .os-case-row, .os-unit-index li > a):hover { background: var(--r-hover); }
+.fibos[data-app-content='light'] :is(.os-file-explorer-list li button, .os-case-row)[aria-pressed='true'] { background: var(--r-mark); }
+.fibos[data-app-content='light'] :is(.os-file-explorer-list small, .os-file-explorer-preview dt, .os-file-explorer-preview > p, .os-file-explorer-preview dl, .os-case-preview > p, .os-case-preview dt, .os-case-preview-links span, .os-case-tab-count, .os-unit-index p, .os-unit-index small) { color: var(--r-ink-2); }
+.fibos[data-app-content='light'] :is(.os-file-explorer-preview > svg, .os-unit-index svg) { color: var(--r-link); }
+.fibos[data-app-content='light'] :is(.os-case-number, .os-case-row-icon) { color: var(--r-gold-ink); }
+.fibos[data-app-content='light'] :is(.os-case-preview dl, .os-case-preview-links a) { border-color: var(--r-line); border-radius: 0; }
+.fibos[data-app-content='light'] :is(.os-case-open, .os-writing-actions .os-writing-save, .os-writing-actions .os-writing-save:hover:not(:disabled)) { border: 1px solid #10243c; border-radius: 0; color: #fff; background: var(--retro-band); }
+.fibos[data-app-content='light'] :is(.os-new-draft, .os-draft-link, .os-writing-actions button, .os-writing-tools button, .os-writing-tools select) { border-radius: 0; }
+
+/* Lagezentrum, Personal, Vorschriften, Sanktionen: bisher fest dunkel */
+.fibos[data-app-content='light'] :is(.share-room.os-shelf-room, .os-binder-host, .sb) { color: var(--r-ink); background: var(--r-desk); }
+.fibos[data-app-content='light'] .share-head { border-bottom-color: var(--r-line-4); }
+.fibos[data-app-content='light'] :is(.share-eyebrow, .share-sub, .shelf-label, .shelf-label span, .os-brief-quiet, .os-shelf-empty, .os-reg-empty, .os-reg-cat-tools button, .binder-count, .binder-loading, .pd-empty, .pd-list-head p) { color: var(--r-ink-2); }
+.fibos[data-app-content='light'] .os-reg-cat-tools button:hover { color: var(--r-button-ink); background: var(--r-hover); }
+.fibos[data-app-content='light'] .binder-title { color: var(--r-heading); }
+.fibos[data-app-content='light'] .binder-toolbar { border-bottom-color: var(--r-line-2); background: var(--r-head); }
+.fibos[data-app-content='light'] .sb-index { border-right-color: var(--r-line-2); }
+.fibos[data-app-content='light'] :is(.binder-flip, .sb-size) { border-color: var(--r-button-line); border-radius: 0; color: var(--r-button-ink); background: var(--retro-button); }
+.fibos[data-app-content='light'] :is(.binder-flip, .sb-size button):hover:not(:disabled) { color: var(--r-button-ink); background: var(--r-hover); }
+.fibos[data-app-content='light'] .os-paper { box-shadow: 0 0 0 1px var(--r-line-5), 0 4px 14px rgba(16, 36, 60, 0.18); }
+
+.fibos[data-app-content='light'] .pd-list { border-right-color: var(--r-line-2); background: var(--r-sunken); }
+.fibos[data-app-content='light'] .pd-rows h2 { margin-top: 6px; padding: 5px 9px; color: #fff; background: var(--retro-band); font-size: 11px; font-weight: bold; letter-spacing: 0; text-transform: none; }
+.fibos[data-app-content='light'] .pd-rows h2 span { color: #d3dfea; }
+.fibos[data-app-content='light'] .pd-rows button { border: solid var(--r-line-3); border-width: 0 1px 1px; border-radius: 0; background: var(--r-soft); }
+.fibos[data-app-content='light'] .pd-rows button:hover { background: var(--r-paper); }
+.fibos[data-app-content='light'] .pd-rows button[aria-current='true'] { background: var(--r-mark); box-shadow: inset 3px 0 0 var(--r-gold); }
+.fibos[data-app-content='light'] .pd-photo { border-radius: 0; color: var(--r-ink-2); background-color: var(--r-raised); box-shadow: 0 0 0 1px var(--r-line-5); }
+.fibos[data-app-content='light'] .pd-row-text strong { color: var(--r-link); }
+.fibos[data-app-content='light'] .pd-row-text small { color: var(--r-ink-2); }
+.fibos[data-app-content='light'] .pd-row-text small b { color: var(--r-gold-ink); }
+.fibos[data-app-content='light'] .pd-actions { background: linear-gradient(var(--r-desk) 75%, transparent); }
+.fibos[data-app-content='light'] :is(.pd-memo, .pd-message) { border-radius: 0; color: var(--r-ink); background: var(--r-hover); box-shadow: inset 0 0 0 1px var(--r-gold-line); }
+.fibos[data-app-content='light'] .pd-memo label { color: var(--r-ink-2); }
+.fibos[data-app-content='light'] .pd-memo input { border-color: var(--r-line-strong); border-radius: 0; color: var(--r-ink); background: var(--r-paper); }
+.fibos[data-app-content='light'] .pd-message[data-tone='error'] { color: var(--r-red-ink); box-shadow: inset 0 0 0 1px var(--r-red-line); }
+
+/* ───────── Dialoge, Meldungen, Auswahllisten (hängen an <body>) ───────── */
+
+body:has(.fibos[data-app-content='light']) {
+  --ov-bg: var(--r-paper);
+  --ov-green: var(--r-ok);
+  --ov-amber: var(--r-warn);
+  --ov-sunken: var(--r-sunken);
+  --ov-text: var(--r-ink);
+  --ov-text-2: var(--r-ink-2);
+  --ov-text-3: var(--r-ink-3);
+  --ov-line: var(--r-line-strong);
+  --ov-hover: var(--r-hover);
+  --ov-accent: var(--r-accent);
+  --ov-red: var(--r-red-line);
+}
+body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast]) { border-radius: 0; font-family: Verdana, Geneva, sans-serif; }
+body:has(.fibos[data-app-content='light']) [data-fib-modal] { border-top: 4px double #dbb451; box-shadow: 0 0 0 1px var(--r-modal-line), 0 18px 44px rgba(10, 24, 42, 0.45); }
+body:has(.fibos[data-app-content='light']) [data-fib-modal] :is(h2, [role='heading']) { color: var(--r-heading); font-family: Georgia, 'Times New Roman', serif; }
+body:has(.fibos[data-app-content='light']) [data-fib-modal] :is(a, button, input, textarea, select) { border-radius: 0; }
+body:has(.fibos[data-app-content='light']) [data-fib-popover] [data-highlighted] { background: var(--r-mark); }
+
+/* ───────── Altseiten: fest eingebaute dunkle Tailwind-Farben ─────────
+   Ergänzt legacy.css um Deckkraft-Varianten und Einzeltöne. Der Abgleich
+   am Klassenanfang lässt hover:- und focus:-Varianten aus. */
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is(.glass-panel, .glass-panel-elevated) { border-color: var(--r-line); border-radius: 0; background: var(--r-paper); box-shadow: none; }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='bg-[#1c1c1e'], [class*=' bg-[#1c1c1e'], [class^='bg-[#292929'], [class*=' bg-[#292929'], [class^='bg-[#191919'], [class*=' bg-[#191919'], [class^='bg-[#171717'], [class*=' bg-[#171717'], [class^='bg-[#3a3a3c'], [class*=' bg-[#3a3a3c']) { background-color: var(--r-paper); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='bg-[#161617'], [class*=' bg-[#161617'], [class^='bg-[#0f0f'], [class*=' bg-[#0f0f'], [class^='bg-[#111112'], [class*=' bg-[#111112'], [class^='bg-[#0c0c0c'], [class*=' bg-[#0c0c0c'], [class^='bg-[#0b0b0b'], [class*=' bg-[#0b0b0b'], [class^='bg-[#0d0d0e'], [class*=' bg-[#0d0d0e'], [class^='bg-[#2c2c2e'], [class*=' bg-[#2c2c2e']) { background-color: var(--r-soft); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='bg-[#38383a'], [class*=' bg-[#38383a'], [class^='bg-[#48484a'], [class*=' bg-[#48484a'], [class^='bg-[#525252'], [class*=' bg-[#525252'], [class^='bg-[#636366'], [class*=' bg-[#636366']) { background-color: var(--r-raised-2); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='bg-[#1d1608'], [class*=' bg-[#1d1608'], [class^='bg-[#302712'], [class*=' bg-[#302712'], [class^='bg-[#3a2c10'], [class*=' bg-[#3a2c10'], [class^='bg-[#33240f'], [class*=' bg-[#33240f'], [class^='bg-[#2b2a12'], [class*=' bg-[#2b2a12']) { background-color: var(--r-mark); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='bg-[#052e1'], [class*=' bg-[#052e1'], [class^='bg-[#123026'], [class*=' bg-[#123026'], [class^='bg-[#0f3a2a'], [class*=' bg-[#0f3a2a'], [class^='bg-[#0d2419'], [class*=' bg-[#0d2419'], [class^='bg-[#16301f'], [class*=' bg-[#16301f'], [class^='bg-[#1d2a10'], [class*=' bg-[#1d2a10'], [class^='bg-[#122b28'], [class*=' bg-[#122b28']) { background-color: var(--r-ok-bg); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='bg-[#1c1111'], [class*=' bg-[#1c1111'], [class^='bg-[#1d1414'], [class*=' bg-[#1d1414'], [class^='bg-[#2a1'], [class*=' bg-[#2a1'], [class^='bg-[#3b1d1d'], [class*=' bg-[#3b1d1d'], [class^='bg-[#3a1818'], [class*=' bg-[#3a1818'], [class^='bg-[#331416'], [class*=' bg-[#331416'], [class^='bg-[#321218'], [class*=' bg-[#321218']) { background-color: var(--r-err-bg); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='bg-[#161225'], [class*=' bg-[#161225'], [class^='bg-[#1a1030'], [class*=' bg-[#1a1030'], [class^='bg-[#241533'], [class*=' bg-[#241533'], [class^='bg-[#251438'], [class*=' bg-[#251438']) { background-color: var(--r-violet-bg); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='border-[#38383a'], [class*=' border-[#38383a'], [class^='border-[#48484a'], [class*=' border-[#48484a'], [class^='border-[#2c2c2e'], [class*=' border-[#2c2c2e'], [class^='border-[#3a3a3c'], [class*=' border-[#3a3a3c'], [class^='border-[#1c1c1e'], [class*=' border-[#1c1c1e'], [class^='border-[#d4d4d4]/'], [class*=' border-[#d4d4d4]/'], [class^='border-white'], [class*=' border-white']) { border-color: var(--r-line); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='bg-[#1c1c1e'], [class*=' bg-[#1c1c1e'], [class^='bg-[#292929'], [class*=' bg-[#292929'], [class^='bg-[#191919'], [class*=' bg-[#191919'], [class^='bg-[#171717'], [class*=' bg-[#171717'], [class^='bg-[#161617'], [class*=' bg-[#161617'], [class^='bg-[#0f0f'], [class*=' bg-[#0f0f'], [class^='bg-[#111112'], [class*=' bg-[#111112'], [class^='bg-[#0c0c0c'], [class*=' bg-[#0c0c0c'], [class^='bg-[#0b0b0b'], [class*=' bg-[#0b0b0b'], [class^='bg-[#0d0d0e'], [class*=' bg-[#0d0d0e'], [class^='bg-[#2c2c2e'], [class*=' bg-[#2c2c2e'], [class^='bg-[#3a3a3c'], [class*=' bg-[#3a3a3c'], [class^='bg-[#38383a'], [class*=' bg-[#38383a'], [class^='bg-[#48484a'], [class*=' bg-[#48484a'], [class^='bg-[#525252'], [class*=' bg-[#525252'], [class^='bg-[#636366'], [class*=' bg-[#636366']):is([class^='text-white'], [class*=' text-white']) { color: var(--r-ink); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='text-[#d4d4d4'], [class*=' text-[#d4d4d4'], [class^='text-[#f5f5f7'], [class*=' text-[#f5f5f7'], [class^='text-[#eee'], [class*=' text-[#eee'], [class^='text-[#e5e5e'], [class*=' text-[#e5e5e'], [class^='text-[#d2d2d2'], [class*=' text-[#d2d2d2'], [class^='text-[#e4e4e4'], [class*=' text-[#e4e4e4'], [class^='text-[#e2e2e2'], [class*=' text-[#e2e2e2'], [class^='text-[#d6d6d6'], [class*=' text-[#d6d6d6'], [class^='text-[#fafafa'], [class*=' text-[#fafafa'], [class^='text-[#f2f2f2'], [class*=' text-[#f2f2f2'], [class^='text-[#ededed'], [class*=' text-[#ededed'], [class^='text-[#dfdfdf'], [class*=' text-[#dfdfdf']) { color: var(--r-ink); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='text-[#98989d'], [class*=' text-[#98989d'], [class^='text-[#c7c7c'], [class*=' text-[#c7c7c'], [class^='text-[#bcbcbc'], [class*=' text-[#bcbcbc'], [class^='text-[#c6c6c6'], [class*=' text-[#c6c6c6'], [class^='text-[#adadad'], [class*=' text-[#adadad'], [class^='text-[#858585'], [class*=' text-[#858585'], [class^='text-[#b8b8b8'], [class*=' text-[#b8b8b8'], [class^='text-[#8f8f8f'], [class*=' text-[#8f8f8f'], [class^='text-[#a5a5a5'], [class*=' text-[#a5a5a5'], [class^='text-[#d3d3d3'], [class*=' text-[#d3d3d3'], [class^='text-[#838383'], [class*=' text-[#838383'], [class^='text-[#bcc8db'], [class*=' text-[#bcc8db'], [class^='text-[#a9a9a9'], [class*=' text-[#a9a9a9'], [class^='text-[#9d9d9d'], [class*=' text-[#9d9d9d'], [class^='text-[#979797'], [class*=' text-[#979797'], [class^='text-[#8d8d8d'], [class*=' text-[#8d8d8d'], [class^='text-[#d5d5d5'], [class*=' text-[#d5d5d5'], [class^='text-[#b4b4b4'], [class*=' text-[#b4b4b4'], [class^='text-[#a2a2a2'], [class*=' text-[#a2a2a2'], [class^='text-[#d7d7d7'], [class*=' text-[#d7d7d7'], [class^='text-[#8e8e93'], [class*=' text-[#8e8e93'], [class^='text-[#48484a'], [class*=' text-[#48484a']) { color: var(--r-ink-2); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='text-[#fbbf24'], [class*=' text-[#fbbf24'], [class^='text-[#d4af37'], [class*=' text-[#d4af37'], [class^='text-[#f59e0b'], [class*=' text-[#f59e0b'], [class^='text-[#ff9f0a'], [class*=' text-[#ff9f0a'], [class^='text-[#ffd60a'], [class*=' text-[#ffd60a'], [class^='text-[#fcd34d'], [class*=' text-[#fcd34d'], [class^='text-[#f5e6b8'], [class*=' text-[#f5e6b8'], [class^='text-[#ffb340'], [class*=' text-[#ffb340'], [class^='text-[#f5d38a'], [class*=' text-[#f5d38a'], [class^='text-[#d4a017'], [class*=' text-[#d4a017'], [class^='text-[#e8d8a8'], [class*=' text-[#e8d8a8'], [class^='text-[#fde68a'], [class*=' text-[#fde68a'], [class^='text-[#e8b969'], [class*=' text-[#e8b969'], [class^='text-[#e3c967'], [class*=' text-[#e3c967'], [class^='text-[#f0d776'], [class*=' text-[#f0d776'], [class^='text-[#f1d68f'], [class*=' text-[#f1d68f'], [class^='text-[#f0dfa8'], [class*=' text-[#f0dfa8'], [class^='text-[#fde047'], [class*=' text-[#fde047'], [class^='text-[#fdba74'], [class*=' text-[#fdba74'], [class^='text-[#ffd18a'], [class*=' text-[#ffd18a'], [class^='text-[#d8bd67'], [class*=' text-[#d8bd67'], [class^='text-[#d9d276'], [class*=' text-[#d9d276'], [class^='text-[#d6b08c'], [class*=' text-[#d6b08c'], [class^='text-[#c08a5a'], [class*=' text-[#c08a5a'], [class^='text-[#b08968'], [class*=' text-[#b08968']) { color: var(--r-warn); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='text-[#86efac'], [class*=' text-[#86efac'], [class^='text-[#30d158'], [class*=' text-[#30d158'], [class^='text-[#6ee7b7'], [class*=' text-[#6ee7b7'], [class^='text-[#34d399'], [class*=' text-[#34d399'], [class^='text-[#4ade80'], [class*=' text-[#4ade80'], [class^='text-[#9fd9b6'], [class*=' text-[#9fd9b6'], [class^='text-[#a3d977'], [class*=' text-[#a3d977'], [class^='text-[#6fd0c3'], [class*=' text-[#6fd0c3']) { color: var(--r-ok); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='text-[#fca5a5'], [class*=' text-[#fca5a5'], [class^='text-[#ff6961'], [class*=' text-[#ff6961'], [class^='text-[#f87171'], [class*=' text-[#f87171'], [class^='text-[#fda4af'], [class*=' text-[#fda4af'], [class^='text-[#ff6b6b'], [class*=' text-[#ff6b6b'], [class^='text-[#f3b7b7'], [class*=' text-[#f3b7b7'], [class^='text-[#fecaca'], [class*=' text-[#fecaca'], [class^='text-[#e88a8a'], [class*=' text-[#e88a8a'], [class^='text-[#ffb4ab'], [class*=' text-[#ffb4ab']) { color: var(--r-err); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='text-[#7dd3fc'], [class*=' text-[#7dd3fc'], [class^='text-[#64d2ff'], [class*=' text-[#64d2ff'], [class^='text-[#93c5fd'], [class*=' text-[#93c5fd'], [class^='text-[#38bdf8'], [class*=' text-[#38bdf8'], [class^='text-[#60a5fa'], [class*=' text-[#60a5fa'], [class^='text-[#7fb2e8'], [class*=' text-[#7fb2e8'], [class^='text-[#7fb3e8'], [class*=' text-[#7fb3e8'], [class^='text-[#a8ddf6'], [class*=' text-[#a8ddf6'], [class^='text-[#8aa8d8'], [class*=' text-[#8aa8d8'], [class^='text-[#5bbde7'], [class*=' text-[#5bbde7'], [class^='text-[#67e8f9'], [class*=' text-[#67e8f9']) { color: var(--r-blue); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='text-[#c4b5fd'], [class*=' text-[#c4b5fd'], [class^='text-[#a78bfa'], [class*=' text-[#a78bfa'], [class^='text-[#ddd6fe'], [class*=' text-[#ddd6fe'], [class^='text-[#c39ae8'], [class*=' text-[#c39ae8']) { color: var(--r-violet); }
+.fibos[data-app-content='light'] .hr .bg-\[\#d4d4d4\], .fibos[data-app-content='light'] .hr .bg-\[\#d4d4d4\] * { color: #fff; }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) [class*='bg-[#000000]/']:not(.inset-0, .inset-x-0) { background-color: var(--r-sunken); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='border-[#3d2d12'], [class*=' border-[#3d2d12'], [class^='border-[#4a3a12'], [class*=' border-[#4a3a12'], [class^='border-[#b45309'], [class*=' border-[#b45309']) { border-color: var(--r-warn-line); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='border-[#3b1616'], [class*=' border-[#3b1616'], [class^='border-[#7f1d1d'], [class*=' border-[#7f1d1d'], [class^='border-[#4a1a2a'], [class*=' border-[#4a1a2a'], [class^='border-[#3a2a2a'], [class*=' border-[#3a2a2a'], [class^='border-[#5a3a3a'], [class*=' border-[#5a3a3a']) { border-color: var(--r-err-line); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='border-[#166534'], [class*=' border-[#166534'], [class^='border-[#1d4230'], [class*=' border-[#1d4230'], [class^='border-[#1a4d3a'], [class*=' border-[#1a4d3a']) { border-color: var(--r-ok-line); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) :is([class^='border-[#3c3c3c'], [class*=' border-[#3c3c3c'], [class^='border-[#3d3d3d'], [class*=' border-[#3d3d3d'], [class^='border-[#414141'], [class*=' border-[#414141'], [class^='border-[#454545'], [class*=' border-[#454545'], [class^='border-[#494949'], [class*=' border-[#494949'], [class^='border-[#4a4a4a'], [class*=' border-[#4a4a4a'], [class^='border-[#4d4d4d'], [class*=' border-[#4d4d4d'], [class^='border-[#525252'], [class*=' border-[#525252'], [class^='border-[#5a5a5'], [class*=' border-[#5a5a5'], [class^='border-[#636366'], [class*=' border-[#636366'], [class^='border-[#808080'], [class*=' border-[#808080'], [class^='border-[#161617'], [class*=' border-[#161617']) { border-color: var(--r-line); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) .text-white\/90 { color: var(--r-ink); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) [class*='rounded-[']:not([class*='rounded-[999']) { border-radius: 0; }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) .health-pill.ok { border-color: var(--r-ok-line); color: var(--r-ok); background: var(--r-ok-bg); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) .health-pill.warn { border-color: var(--r-warn-line); color: var(--r-warn); background: var(--r-mark); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover])) .health-pill.err { border-color: var(--r-err-line); color: var(--r-err); background: var(--r-err-bg); }
+/* Bildbetrachter und Videodauer liegen weiter auf Schwarz. */
+.fibos[data-app-content='light'] .hr :is([class*='bg-[#000000]/95'], [class*='bg-[#000000]/95'] *, [class*='bg-black/7'], .inset-x-0[class*='bg-[#000000]/']) { color: #fff !important; }
+
+/* Dieselben Farben beim Darüberfahren, Anwählen und Drücken. Bausteine mit data-variant haben eigene Regeln. */
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='hover:bg-[#1c1c1e'], [class*='hover:bg-[#2c2c2e'], [class*='hover:bg-[#3a3a3c'], [class*='hover:bg-[#48484a'], [class*='hover:bg-[#2d2d2d'], [class*='hover:bg-[#272727'], [class*='hover:bg-[#414141']):not([data-variant], .bg-\[\#d4d4d4\]):hover { background-color: var(--r-hover); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='focus:bg-[#1c1c1e'], [class*='focus:bg-[#2c2c2e'], [class*='focus:bg-[#3a3a3c'], [class*='focus:bg-[#48484a'], [class*='focus:bg-[#2d2d2d'], [class*='focus:bg-[#272727'], [class*='focus:bg-[#414141']):not([data-variant], .bg-\[\#d4d4d4\]):focus { background-color: var(--r-hover); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='active:bg-[#1c1c1e'], [class*='active:bg-[#2c2c2e'], [class*='active:bg-[#3a3a3c'], [class*='active:bg-[#48484a'], [class*='active:bg-[#2d2d2d'], [class*='active:bg-[#272727'], [class*='active:bg-[#414141']):not([data-variant], .bg-\[\#d4d4d4\]):active { background-color: var(--r-raised); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='hover:bg-[#1c1111'], [class*='hover:bg-[#321218'], [class*='hover:bg-[#2a1620'], [class*='hover:bg-[#2a1212']):not([data-variant], .bg-\[\#d4d4d4\]):hover { background-color: var(--r-err-bg); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='hover:bg-[#1d1608']):not([data-variant], .bg-\[\#d4d4d4\]):hover { background-color: var(--r-mark); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='hover:bg-[#161225']):not([data-variant], .bg-\[\#d4d4d4\]):hover { background-color: var(--r-violet-bg); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='hover:text-white'], [class*='hover:text-[#f5f5f7'], [class*='hover:text-[#eee'], [class*='hover:text-[#d2d2d2'], [class*='hover:text-[#d6d6d6'], [class*='hover:text-[#c7c7cc'], [class*='hover:text-[#adadad'], [class*='hover:text-[#98989d']):not([data-variant], .bg-\[\#d4d4d4\]):hover { color: var(--r-ink); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='hover:text-[#d4d4d4']):not([data-variant], .bg-\[\#d4d4d4\]):hover { color: var(--r-link-hover); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='hover:text-[#fca5a5'], [class*='hover:text-[#f87171'], [class*='hover:text-[#ff6b6b'], [class*='hover:text-[#ff6961'], [class*='hover:text-[#fda4af'], [class*='hover:text-[#e88'], [class*='hover:text-red-']):not([data-variant], .bg-\[\#d4d4d4\]):hover { color: var(--r-err); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='hover:text-[#fbbf24']):not([data-variant], .bg-\[\#d4d4d4\]):hover { color: var(--r-warn); }
+:is(.fibos[data-app-content='light'] .hr, body:has(.fibos[data-app-content='light']) :is([data-fib-modal], [data-fib-popover], [data-fib-toast])) :is([class*='hover:text-emerald-']):not([data-variant], .bg-\[\#d4d4d4\]):hover { color: var(--r-ok); }
+
+/* Einstellungen: die Schriftfarbe steht dort inline. */
+.fibos[data-app-content='light'] .hr .hr-shell-nav li > button[aria-current='page'] { color: var(--r-heading) !important; }
+.fibos[data-app-content='light'] .hr .hr-shell-nav li > button > .text-white { color: #fff !important; }
+
+.fibos[data-app-content='light'] .skeleton { background: var(--r-sunken); }
+:root[data-theme='dark'] .fibos .skeleton { background: var(--r-raised); }

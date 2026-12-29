@@ -277,7 +277,7 @@ export async function upsertDiscordContractSigner(profile: DiscordMemberProfile)
 export async function upsertDiscordUser(profile: DiscordMemberProfile) {
   const config = await getDiscordConfig()
   if (!hasLoginRole(profile.roles, config.authLoginRoleIds, config.authGroupRoleMap, config.authRolePermissionMap, config.bodycamViewerRoleId)) {
-    throw new DiscordAuthError('Ihrem Discord-Konto fehlt die erforderliche Rolle für FIB OS')
+    throw new DiscordAuthError('Ihrem Discord-Konto fehlt die erforderliche Rolle für das FIB-Dashboard')
   }
 
   const rolePermissions = matchingRolePermissions(profile.roles, config.authRolePermissionMap)

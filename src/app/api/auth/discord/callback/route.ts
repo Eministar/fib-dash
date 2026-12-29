@@ -25,9 +25,7 @@ function safeRedirectPath(value: string | undefined) {
 
 function defaultPathForMode(mode: LoginMode) {
   if (mode === 'application') return '/bewerbung'
-  if (mode === 'contract') return '/dashboard'
-  // Nach dem Login startet FIB OS.
-  return '/os'
+  return '/'
 }
 
 function firstForwardedValue(value: string | null) {
@@ -45,7 +43,7 @@ function baseUrl(req: NextRequest) {
 }
 
 function loginError(req: NextRequest, message: string, mode: LoginMode, redirectPath: string) {
-  const target = mode === 'dashboard' ? '/login' : redirectPath || (mode === 'application' ? '/bewerbung' : '/login')
+  const target = mode === 'dashboard' ? '/' : redirectPath || (mode === 'application' ? '/bewerbung' : '/')
   const url = new URL(target, baseUrl(req))
   url.searchParams.set('error', message)
   if (mode === 'dashboard' && redirectPath) url.searchParams.set('redirect', redirectPath)
@@ -85,14 +83,6 @@ export async function GET(req: NextRequest) {
     const portal = mode !== 'dashboard' && !(await hasDashboardLoginRole(discordUser))
     const jwt = signToken({ userId: user.id, username: user.username, ...(portal ? { portal: true } : {}) }, { remember })
     const destination = new URL(redirectPath || defaultPathForMode(mode), baseUrl(req))
-    if (mode === 'dashboard' && (destination.pathname === '/os' || destination.pathname === '/dashboard')) {
-      if (destination.pathname === '/dashboard' && destination.search) {
-        destination.search = `?open=${encodeURIComponent(destination.pathname + destination.search + destination.hash)}`
-        destination.hash = ''
-      }
-      destination.pathname = '/os'
-      destination.searchParams.set('welcome', 'discord')
-    }
     const response = NextResponse.redirect(destination)
 
     response.cookies.set('auth-token', jwt, {

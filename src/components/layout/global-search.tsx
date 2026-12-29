@@ -6,7 +6,7 @@ import { ArrowRight, Car, Clock, CornerDownLeft, FolderPlus, Gavel, History, Log
 import type { LucideIcon } from 'lucide-react'
 
 import { Modal } from '@/components/ui/modal'
-import { accountNav, adminNav, mainNav, type NavItem } from '@/components/layout/sidebar'
+import { useOs } from '@/components/os/core/os-context'
 import { useFetch } from '@/hooks/use-fetch'
 import { RECENT_KIND_LABELS, useRecentItems } from '@/hooks/use-recent-items'
 import { useAuth } from '@/context/auth-context'
@@ -57,6 +57,7 @@ type PaletteItem = {
  */
 export function GlobalSearch() {
   const { user, logout } = useAuth()
+  const { apps } = useOs()
   const router = useRouter()
   const recent = useRecentItems()
   const [open, setOpen] = useState(false)
@@ -107,8 +108,11 @@ export function GlobalSearch() {
       else router.push(target.path)
     }
     const trimmed = term.trim()
-    const allowed = (item: NavItem) => !item.permission || hasPermission(user, item.permission)
-    const pages = [...mainNav, ...adminNav, ...accountNav].filter(allowed)
+    const pages = apps.flatMap((app) => [
+      { name: app.name, href: app.path!, keywords: app.keywords ?? [] },
+      ...(app.routes ?? []).filter((route) => route.path !== app.path && (!route.permission || hasPermission(user, route.permission)))
+        .map((route) => ({ name: `${app.name}: ${route.label}`, href: route.path, keywords: route.keywords ?? [] })),
+    ])
 
     const actions: PaletteItem[] = [
       ...(hasPermission(user, 'agents:write')
@@ -180,7 +184,6 @@ export function GlobalSearch() {
           key: `page:${page.href}`,
           section: 'Seiten',
           title: page.name,
-          icon: page.icon,
           run: go(page.href),
         })),
       ]
@@ -189,9 +192,9 @@ export function GlobalSearch() {
     const firstAgent = hits.find((hit) => hit.group === 'agents')
     return [
       ...pages
-        .filter((page) => matchesSearch(trimmed, [page.name, page.href.replace(/[/-]/g, ' ')]))
+        .filter((page) => matchesSearch(trimmed, [page.name, ...page.keywords]))
         .slice(0, 5)
-        .map((page) => ({ key: `page:${page.href}`, section: 'Seiten', title: page.name, icon: page.icon, run: go(page.href) })),
+        .map((page) => ({ key: `page:${page.href}`, section: 'Seiten', title: page.name, run: go(page.href) })),
       ...actions.filter((action) => matchesSearch(trimmed, [action.title, ...(action.keywords ?? [])])),
       ...(isSearchable(debounced)
         ? GROUP_ORDER.flatMap((group) => [
@@ -218,7 +221,7 @@ export function GlobalSearch() {
           ])
         : []),
     ]
-  }, [agentAction, data, debounced, logout, recent, router, term, user])
+  }, [agentAction, apps, data, debounced, logout, recent, router, term, user])
 
   const activeIndex = Math.min(active, Math.max(items.length - 1, 0))
 

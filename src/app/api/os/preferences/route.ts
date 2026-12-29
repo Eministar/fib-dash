@@ -8,7 +8,7 @@ import { PREFERENCES_MAX_BYTES, sanitizePreferences } from '@/lib/os/preferences
 export const dynamic = 'force-dynamic'
 
 /**
- * Persönliche FIB-OS-Einstellungen, geräteübergreifend.
+ * Persönliche Einstellungen, geräteübergreifend.
  *
  * Fehlt die Tabelle noch (Schema nicht ausgerollt), antwortet der Endpunkt
  * mit `stored: false` statt mit einem 500er – der Client arbeitet dann nur

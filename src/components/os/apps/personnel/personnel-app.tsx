@@ -3,7 +3,6 @@
 import { ArrowLeft } from 'lucide-react'
 import dynamic from 'next/dynamic'
 
-import { AppNavigation } from '../../kit/app-navigation'
 import { AppShell, Loading, ToolbarButton, ToolbarSpacer, ToolbarTitle } from '../../kit/ui'
 import { useWindowChrome } from '../../kit/window-chrome'
 import { AgentOnboarding } from './agent-onboarding'
@@ -33,13 +32,11 @@ export function PersonnelApp() {
       else backToList()
     }
     return (
-      <AppNavigation>
         <AppShell toolbar={<><ToolbarButton icon={<ArrowLeft size={17} />} label="Zurück" onClick={back} /><ToolbarTitle title={title} /><ToolbarSpacer /></>}>
           <div className="os-case-page os-form-workspace hr-legacy" data-detail="true" data-print-workspace={timeline ? 'personnel' : undefined}>
             {intake ? <AgentIntake /> : timeline ? <AgentTimeline key={agentId} id={agentId!} /> : <AgentAdministration key={agentId} id={agentId!} />}
           </div>
         </AppShell>
-      </AppNavigation>
     )
   }
   const terminated = path === '/terminated-agents'

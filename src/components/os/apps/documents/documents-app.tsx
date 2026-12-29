@@ -8,10 +8,10 @@ import { UploadKeysManager } from '@/components/uploads/upload-keys-manager'
 import { UploadsWorkspace } from '@/components/uploads/uploads-workspace'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useFetch } from '@/hooks/use-fetch'
+import { hasUnsavedChanges } from '@/hooks/use-unsaved-changes'
 import { hasPermission } from '@/lib/permissions'
 
 import { useOs } from '../../core/os-context'
-import { AppNavigation } from '../../kit/app-navigation'
 import { AppShell, ToolbarSpacer, ToolbarTitle, Loading, formatDate } from '../../kit/ui'
 import { useWindowChrome } from '../../kit/window-chrome'
 
@@ -22,7 +22,7 @@ type Summary = { id: string; title: string; updatedAt: string }
 
 export function DocumentsApp() {
   const chrome = useWindowChrome()
-  const { user, wm } = useOs()
+  const { user } = useOs()
   const confirm = useConfirm()
   const [reset, setReset] = useState(0)
   const path = (chrome.path ?? BASE).split(/[?#]/)[0].replace(/\/$/, '')
@@ -34,21 +34,18 @@ export function DocumentsApp() {
 
   const go = async (target: string, title?: string, forceNew = false) => {
     if (path === target && !forceNew) return
-    const active = wm.state.windows[chrome.windowId]
-    if (active?.dirty && !await confirm({
+    if (hasUnsavedChanges() && !await confirm({
       title: 'Ungespeicherte Änderungen verwerfen?',
       description: 'Der letzte gespeicherte Stand bleibt in Ihren Entwürfen.',
       confirmLabel: 'Änderungen verwerfen',
       tone: 'danger',
     })) return
-    chrome.setDirty(false)
     if (forceNew) setReset((value) => value + 1)
     chrome.navigate(target, title ?? 'Dokumente')
   }
 
   return (
-    <AppNavigation>
-      <AppShell toolbar={<><ToolbarTitle title="Dokumente" /><ToolbarSpacer /></>}>
+      <AppShell toolbar={<><ToolbarTitle title="Schreiben und Dateien" /><ToolbarSpacer /></>}>
         <div className="os-documents">
           <nav className="os-module-tabs" aria-label="Dokumentbereiche">
             <button type="button" aria-current={writing ? 'page' : undefined} onClick={() => void go(BASE)}><PenLine size={16} aria-hidden />Schreibplatz</button>
@@ -80,6 +77,5 @@ export function DocumentsApp() {
           </div>}
         </div>
       </AppShell>
-    </AppNavigation>
   )
 }

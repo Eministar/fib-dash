@@ -70,7 +70,7 @@ export const PAGE_ACTIONS: PageActionDef[] = [
     keywords: ['abwesenheit', 'urlaub', 'abmelden'],
     icon: 'absence',
     permission: 'dashboard:view',
-    path: '/dashboard',
+    path: '/',
     action: 'absence',
   },
 ]

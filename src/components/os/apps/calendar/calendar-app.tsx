@@ -576,7 +576,7 @@ function EventSheet({ event, canManage, busy, message, onClose, onEdit, onDelete
   onEdit: () => void
   onDelete: () => void
 }) {
-  const { wm } = useOs()
+  const { openPath } = useOs()
   const [confirming, setConfirming] = useState(false)
   useEffect(() => setConfirming(false), [event.id])
   const meta = typeMeta(event.type)
@@ -596,7 +596,7 @@ function EventSheet({ event, canManage, busy, message, onClose, onEdit, onDelete
         </dd></div>
         {event.location && <div><dt><MapPin size={14} aria-label="Ort" /></dt><dd>{event.location}</dd></div>}
         {event.agent && <div><dt><UserRound size={14} aria-label="Agent" /></dt><dd>
-          <button type="button" className="cal-link" onClick={() => wm.openPath(`/agents/${event.agent!.id}`)}>{event.agent.firstName} {event.agent.lastName}</button>
+          <button type="button" className="cal-link" onClick={() => openPath(`/agents/${event.agent!.id}`)}>{event.agent.firstName} {event.agent.lastName}</button>
           <span className="cal-badge">FIB-{displayBadge(event.agent.badgeNumber)}</span>
         </dd></div>}
         {event.discordAnnouncement && <div><dt><Megaphone size={14} aria-label="Discord" /></dt><dd>In Discord angekündigt</dd></div>}

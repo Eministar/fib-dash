@@ -387,7 +387,7 @@ function Report({ onOpen }: { onOpen: (id: string) => void }) {
 /* ───────── Detail ───────── */
 
 function AgentDrawer({ agent, canManage, onClose, onChanged }: { agent: DutyAgent; canManage: boolean; onClose: () => void; onChanged: () => void }) {
-  const { wm } = useOs()
+  const { openPath } = useOs()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const maxDay = Math.max(3_600_000, ...agent.daily.map((day) => day.durationMs))
@@ -411,7 +411,7 @@ function AgentDrawer({ agent, canManage, onClose, onChanged }: { agent: DutyAgen
       onClose={onClose}
       footer={<>
         {canManage && agent.activeSession && <ConfirmAction label="Ausstempeln" confirmLabel="Jetzt ausstempeln" busy={busy} onConfirm={() => void forceOut()} />}
-        <button type="button" className="hr-btn" data-variant="primary" onClick={() => wm.openPath(`/agents/${agent.id}`)}>Personalakte öffnen</button>
+        <button type="button" className="hr-btn" data-variant="primary" onClick={() => openPath(`/agents/${agent.id}`)}>Personalakte öffnen</button>
       </>}
     >
       <HrSection title="Status">

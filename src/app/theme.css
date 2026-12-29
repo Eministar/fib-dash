@@ -1,0 +1,124 @@
+/* Farben der Website, hell und dunkel. Der Schalter setzt data-theme an <html> (theme-toggle.tsx). */
+:root {
+  --r-scheme: light;
+  --r-band-1: #365573;
+  --r-band-2: #223e5b;
+  --r-button-1: #fdfefe;
+  --r-raised: #d5dfe8;
+  --r-page: #d3dae0;
+  --r-ink: #233344;
+  --r-ink-2: #4a5c6e;
+  --r-ink-3: #5f7183;
+  --r-soft: #f3f6f8;
+  --r-paper: #ffffff;
+  --r-sunken: #e5ecf2;
+  --r-head: #edf2f6;
+  --r-line-soft: #cdd7de;
+  --r-line-2: #aebdcb;
+  --r-hover: #fff9e7;
+  --r-press: #f5e9c4;
+  --r-line-strong: #71869a;
+  --r-link: #184676;
+  --r-accent: #223e5b;
+  --r-gold: #b27b24;
+  --r-button-line: #718393;
+  --r-button-ink: #163d62;
+  --r-bevel: #ffffff;
+  --r-mark: #fff3cf;
+  --r-primary-hover: #184676;
+  --r-red-line: #9c2f1f;
+  --r-red-ink: #8d2415;
+  --r-heading: #183650;
+  --r-line: #b1c0cc;
+  --r-band-line: #294965;
+  --r-gold-ink: #7a5410;
+  --r-desk: #dfe6ec;
+  --r-line-4: #a9bac9;
+  --r-line-5: #9faeba;
+  --r-line-3: #b2c2d0;
+  --r-gold-line: #c9a85c;
+  --r-raised-2: #c3d0db;
+  --r-ok-bg: #e3f1e6;
+  --r-err-bg: #f9e4e1;
+  --r-violet-bg: #ece6f6;
+  --r-warn: #8a5a06;
+  --r-ok: #1f7a44;
+  --r-err: #b3261e;
+  --r-blue: #1f5a92;
+  --r-violet: #6b45c2;
+  --r-warn-line: #d9b45a;
+  --r-err-line: #d39a92;
+  --r-ok-line: #8fbf9d;
+  --r-modal-line: #10243c;
+  --r-link-hover: #752f18;
+  --r-utility: #e7ebef;
+  --r-line-top: #91a2b3;
+  --r-marker: #6a4b16;
+  --r-strong: #252f39;
+  --r-line-softer: #dde5eb;
+}
+/* Nur am Bildschirm: gedruckt wird immer hell. */
+@media screen {
+  :root[data-theme='dark'] {
+    --r-scheme: dark;
+    --r-band-1: #27425d;
+    --r-band-2: #1c3349;
+    --r-button-1: #24384e;
+    --r-raised: #22354a;
+    --r-page: #0a111b;
+    --r-ink: #d5dfe9;
+    --r-ink-2: #a5b5c6;
+    --r-ink-3: #8c9eb1;
+    --r-soft: #182535;
+    --r-paper: #131e2c;
+    --r-sunken: #101926;
+    --r-head: #162230;
+    --r-line-soft: #223347;
+    --r-line-2: #2b3f54;
+    --r-hover: #283139;
+    --r-press: #45432f;
+    --r-line-strong: #47617c;
+    --r-link: #93bfe9;
+    --r-accent: #2f557a;
+    --r-gold: #dbb451;
+    --r-button-line: #4a647f;
+    --r-button-ink: #cfe0f0;
+    --r-bevel: rgba(255, 255, 255, 0.06);
+    --r-mark: #3a3c35;
+    --r-primary-hover: #35608a;
+    --r-red-line: #d9776a;
+    --r-red-ink: #ff9c8a;
+    --r-heading: #f0e8d3;
+    --r-line: #2e4359;
+    --r-band-line: #35526e;
+    --r-gold-ink: #e2bd6c;
+    --r-desk: #0d1622;
+    --r-line-4: #35495f;
+    --r-line-5: #3a5066;
+    --r-line-3: #2b3f54;
+    --r-gold-line: #8a7136;
+    --r-raised-2: #31465c;
+    --r-ok-bg: #15302b;
+    --r-err-bg: #3a1f22;
+    --r-violet-bg: #2a2647;
+    --r-warn: #f0c471;
+    --r-ok: #7fd6a0;
+    --r-err: #ff9c8a;
+    --r-blue: #93bfe9;
+    --r-violet: #c3aef5;
+    --r-warn-line: #7b642f;
+    --r-err-line: #7a3f3c;
+    --r-ok-line: #2f6449;
+    --r-modal-line: #48627c;
+    --r-link-hover: #f0c471;
+    --r-utility: #0f1824;
+    --r-line-top: #1d3148;
+    --r-marker: #dbb451;
+    --r-strong: #f4ecd8;
+    --r-line-softer: #1f2f41;
+  }
+}
+
+.theme-toggle span { display: inline-flex; align-items: center; gap: 5px; }
+.theme-toggle [data-for='dark'], :root[data-theme='dark'] .theme-toggle [data-for='light'] { display: none; }
+:root[data-theme='dark'] .theme-toggle [data-for='dark'] { display: inline-flex; }

@@ -14,7 +14,6 @@ import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { PageHeader } from '@/components/layout/page-header'
 import { UnauthorizedContent } from '@/components/layout/unauthorized-content'
-import { InvestigationsNavigation } from './investigations-navigation'
 import { ImageLightbox } from '@/components/ui/image-lightbox'
 import { cn } from '@/lib/utils'
 import { useUrlState } from '@/hooks/use-url-state'
@@ -185,5 +184,5 @@ export function PhotoCatalogPage() {
   const [message, setMessage] = useState('')
   const [revision, setRevision] = useState(0)
   if (!hasPermission(user, 'investigations:view')) return <UnauthorizedContent />
-  return <div><PageHeader title="Bildkatalog" description="Fotos aus dem Discord-Bilderchannel für Personenakten, Familien und Anwesen." action={hasPermission(user, 'settings:manage') && <Button variant="outline" loading={loading} onClick={async () => { try { const result = await execute('/api/investigations/photos/sync', { method: 'POST' }); setMessage(`${result?.imported ?? 0} neue Bilder importiert.`); setRevision(revision + 1) } catch (cause) { setMessage(cause instanceof Error ? cause.message : 'Import fehlgeschlagen') } }}><RefreshCw size={14} />Jetzt abgleichen</Button>} /><InvestigationsNavigation active="photos" />{message && <p role="status" className="mb-4 text-sm text-[#98989d]">{message}</p>}<PhotoGrid key={revision} onUpload={() => setRevision(value => value + 1)} /></div>
+  return <div><PageHeader title="Bildkatalog" description="Fotos aus dem Discord-Bilderchannel für Personenakten, Familien und Anwesen." action={hasPermission(user, 'settings:manage') && <Button variant="outline" loading={loading} onClick={async () => { try { const result = await execute('/api/investigations/photos/sync', { method: 'POST' }); setMessage(`${result?.imported ?? 0} neue Bilder importiert.`); setRevision(revision + 1) } catch (cause) { setMessage(cause instanceof Error ? cause.message : 'Import fehlgeschlagen') } }}><RefreshCw size={14} />Jetzt abgleichen</Button>} />{message && <p role="status" className="mb-4 text-sm text-[#98989d]">{message}</p>}<PhotoGrid key={revision} onUpload={() => setRevision(value => value + 1)} /></div>
 }

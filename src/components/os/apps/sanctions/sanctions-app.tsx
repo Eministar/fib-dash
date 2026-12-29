@@ -22,7 +22,7 @@ import {
 import { useOs } from '../../core/os-context'
 import { shortName } from '../../kit/hr'
 import { ErrorState, Loading, api, formatDate } from '../../kit/ui'
-import { TrafficLights, useWindowChrome } from '../../kit/window-chrome'
+import { useWindowChrome } from '../../kit/window-chrome'
 import { SANCTION_STATUS, displayBadge, type ListAgent } from '../personnel/types'
 
 interface SanctionItem {
@@ -69,14 +69,9 @@ export function SanctionsApp() {
   return <Register selectedId={id} />
 }
 
-function Frame({ title, children, hasFile }: { title: string; children: React.ReactNode; hasFile?: boolean }) {
-  const chrome = useWindowChrome()
+function Frame({ children, hasFile }: { children: React.ReactNode; hasFile?: boolean }) {
   return (
     <div className="share-room os-shelf-room pd" data-has-file={hasFile}>
-      <div className="os-shelf-bar" {...chrome.dragHandlers}>
-        <span className="os-shelf-bar-title">{title}</span>
-        <TrafficLights chrome={chrome} />
-      </div>
       {children}
     </div>
   )
@@ -128,18 +123,19 @@ function Register({ selectedId }: { selectedId: string | null }) {
   }, [items])
 
   const open = (item: SanctionItem) => chrome.navigate(`/sanktionen/${item.id}`, `${agentLabel(item)}, ${measure(item.level)}`)
+  const fileRef = useRef<HTMLElement>(null)
+  // Ohne Auswahl den ersten Vorgang zeigen; auf dem Telefon ist dann nur die Liste sichtbar.
   useEffect(() => {
-    if (selectedId || !visible.length) return
-    chrome.navigate(`/sanktionen/${visible[0].id}`, agentLabel(visible[0]))
+    if (selectedId || !visible.length || !fileRef.current?.offsetParent) return
+    chrome.navigate(`/sanktionen/${visible[0].id}`, agentLabel(visible[0]), { replace: true })
   }, [chrome, selectedId, visible])
 
-  const fileRef = useRef<HTMLElement>(null)
   // Neue Akte beginnt oben.
   useEffect(() => { fileRef.current?.scrollTo({ top: 0 }) }, [selectedId])
   const selected = items.find((item) => item.id === selectedId) ?? null
 
   return (
-    <Frame title="Sanktionen" hasFile={Boolean(selected)}>
+    <Frame hasFile={Boolean(selected)}>
       <div className="pd-body">
         <aside className="pd-list" aria-label="Sanktionsregister">
           <header className="pd-list-head">
@@ -187,7 +183,7 @@ function Register({ selectedId }: { selectedId: string | null }) {
 /* ───────── Disziplinarverfügung ───────── */
 
 function Decree({ item, onChanged, onBack }: { item: SanctionItem; onChanged: () => void; onBack: () => void }) {
-  const { user, wm } = useOs()
+  const { user, openPath } = useOs()
   const canManage = hasPermission(user, 'sanctions:manage')
   const canConfirm = hasPermission(user, 'sanctions:confirm')
   const [busy, setBusy] = useState(false)
@@ -223,7 +219,7 @@ function Decree({ item, onChanged, onBack }: { item: SanctionItem; onChanged: ()
         {canManage && item.status !== 'REVOKED' && (revoking
           ? <><button type="button" className="binder-tool" onClick={() => setRevoking(false)}>Abbrechen</button><button type="button" className="binder-tool os-binder-danger" disabled={busy} onClick={() => void act('REVOKE', 'Sanktion aufgehoben.')}>Jetzt aufheben</button></>
           : <button type="button" className="binder-tool os-binder-danger" onClick={() => setRevoking(true)}><CircleSlash size={15} /> Aufheben</button>)}
-        {item.agent && <button type="button" className="binder-tool" onClick={() => wm.openPath(`/agents/${item.agent!.id}`)}>Personalakte</button>}
+        {item.agent && <button type="button" className="binder-tool" onClick={() => openPath(`/agents/${item.agent!.id}`)}>Personalakte</button>}
       </div>
       {message && <p className="pd-message" data-tone={message.tone} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
 
@@ -349,7 +345,7 @@ function NewSanction({ presetAgent }: { presetAgent: string | null }) {
   }
 
   return (
-    <Frame title="Sanktion erlassen">
+    <Frame>
       <div className="pd-file">
         <div className="pd-desk">
           <div className="pd-actions">
@@ -429,7 +425,7 @@ function CatalogPage() {
   const chrome = useWindowChrome()
   const [search, setSearch] = useState('')
   return (
-    <Frame title="Sanktionskatalog">
+    <Frame>
       <div className="pd-file">
         <div className="pd-desk">
           <div className="pd-actions">

@@ -995,7 +995,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Speicherleiste */}
-        <div className="fixed bottom-0 left-0 right-0 z-30 backdrop-blur-md bg-[#000000]/85 border-t border-[#38383a]/50 px-4 sm:px-6 py-3">
+        <div className="sticky bottom-0 z-30 backdrop-blur-md bg-[#000000]/85 border-t border-[#38383a]/50 px-4 sm:px-6 py-3">
           <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
             <p className="text-[12px] text-[#8e8e93] truncate">
               Discord-Verbindung, Channels, Rollen und Zuordnungen werden erst nach dem Speichern aktiv.

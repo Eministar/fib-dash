@@ -12,13 +12,11 @@ import { Loading } from '../kit/ui'
 const load = (factory: () => Promise<ComponentType>) => dynamic(factory, { ssr: false, loading: () => <Loading /> })
 
 export const NATIVE_APPS: Record<string, ComponentType> = {
-  'system-settings': load(() => import('./settings-app').then((module) => module.SettingsWindow)),
   personnel: load(() => import('./personnel/personnel-app').then((module) => module.PersonnelApp)),
   ordnungen: load(() => import('./regulations-app').then((module) => module.RegulationsApp)),
   uploads: load(() => import('./documents/documents-app').then((module) => module.DocumentsApp)),
   investigations: load(() => import('./investigations-app').then((module) => module.InvestigationsApp)),
   bodycam: load(() => import('./investigations-app').then(({ InvestigationsApp }) => function Bodycams() { return <InvestigationsApp bodycamOnly /> })),
-  overview: load(() => import('./overview/overview-app').then((module) => module.OverviewApp)),
   calendar: load(() => import('./calendar/calendar-app').then((module) => module.CalendarApp)),
   notes: load(() => import('./notes/notes-app').then((module) => module.NotesApp)),
   terminations: load(() => import('./terminations/terminations-app').then((module) => module.TerminationsApp)),

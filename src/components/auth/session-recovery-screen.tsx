@@ -40,7 +40,7 @@ export function SessionRecoveryScreen({ message, onRetry, onClearCache }: Sessio
             <Trash2 size={14} strokeWidth={2} />
             Cache löschen
           </Button>
-          <Button variant="ghost" onClick={() => router.push('/login')} className="h-[38px]">
+          <Button variant="ghost" onClick={() => router.push('/')} className="h-[38px]">
             Zum Login
           </Button>
         </div>

@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import Link, { useAppNavigation } from '@/components/os/kit/app-navigation'
 import { ArrowUpRight, FileText, FileJson, Film, Image as ImageIcon, KeyRound, Upload as UploadIcon, File } from 'lucide-react'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
@@ -128,7 +127,6 @@ function UploadDialog({ onClose, onUploaded }: { onClose: () => void; onUploaded
 }
 
 export function UploadsWorkspace({ canManage }: { canManage: boolean }) {
-  const inWindow = Boolean(useAppNavigation())
   const [search, setSearch] = useUrlState('q', '')
   const debouncedSearch = useDebouncedValue(search)
   const [category, setCategory] = useState('')
@@ -160,18 +158,10 @@ export function UploadsWorkspace({ canManage }: { canManage: boolean }) {
   return (
     <div className="mx-auto max-w-6xl pb-6">
       <PageHeader
-        title={inWindow ? 'Dateiablage' : 'Uploads'}
+        title="Dateiablage"
         description="Dateien aus dem Ticketboard und anderen Systemen — Transkripte, Bilder, Dokumente."
         action={
           <div className="flex gap-2">
-            {canManage && !inWindow && (
-              <Link href="/uploads/keys">
-                <Button variant="secondary">
-                  <KeyRound size={15} />
-                  Upload-Schlüssel
-                </Button>
-              </Link>
-            )}
             <Button onClick={() => setUploading(true)}>
               <UploadIcon size={15} />
               Datei hochladen
@@ -211,7 +201,7 @@ export function UploadsWorkspace({ canManage }: { canManage: boolean }) {
           <UploadIcon className="mx-auto mb-3" size={25} />
           Laden Sie eine Datei hoch oder richten Sie einen Upload-Schlüssel für das Ticketboard ein.
         </div>
-      ) : inWindow ? (
+      ) : (
         <div className="os-file-explorer">
           <div className="os-file-explorer-list" aria-label="Dateien">
             <header><span>Dateiname</span><span>Größe</span></header>
@@ -234,40 +224,6 @@ export function UploadsWorkspace({ canManage }: { canManage: boolean }) {
             </dl>
             <button type="button" className="os-case-open" onClick={() => setSelected(preview)}>Datei öffnen <ArrowUpRight size={16} aria-hidden /></button>
           </aside>}
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((upload) => (
-            <button
-              key={upload.id}
-              type="button"
-              onClick={() => setSelected(upload)}
-              className="rounded-xl border border-[#38383a] bg-[#161617] p-4 text-left hover:border-[#707070]"
-            >
-              <div className="flex items-start gap-2 text-[#98989d]">
-                <KindIcon mimeType={upload.mimeType} />
-                <span className="min-w-0 flex-1 truncate font-semibold text-white">{upload.title}</span>
-              </div>
-              {upload.description && <p className="mt-2 line-clamp-2 text-xs text-[#98989d]">{upload.description}</p>}
-              <p className="mt-2 text-xs text-[#8e8e93]">
-                {formatDateTime(upload.createdAt)} · {formatBytes(upload.sizeBytes)}
-              </p>
-              <p className="mt-1 truncate text-xs text-[#8e8e93]">
-                {upload.category ? `${upload.category} · ` : ''}
-                {upload.uploadKey ? upload.uploadKey.name : upload.uploadedBy?.displayName ?? 'Unbekannt'}
-                {upload.externalRef ? ` · ${upload.externalRef}` : ''}
-              </p>
-              {!!upload.tags.length && (
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {upload.tags.slice(0, 4).map((tag) => (
-                    <span key={tag} className="rounded border border-[#38383a] px-1.5 py-0.5 text-[11px] text-[#98989d]">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </button>
-          ))}
         </div>
       )}
 

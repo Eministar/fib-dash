@@ -19,7 +19,6 @@ import { useAuth } from '@/context/auth-context'
 import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import { PriorityBadge, StatusBadge } from '@/components/investigations/investigation-badges'
-import { InvestigationsNavigation } from '@/components/investigations/investigations-navigation'
 import { useInvestigationMutation } from '@/components/investigations/use-investigation-mutation'
 import { vehicleLabel } from '@/components/investigations/investigation-vehicles'
 import {
@@ -150,7 +149,6 @@ export function VehicleRegister() {
 
   return (
     <div className="mx-auto max-w-6xl pb-2">
-      <InvestigationsNavigation active="vehicles" />
 
       <PageHeader
         eyebrow="Ermittlungen"

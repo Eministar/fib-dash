@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ key: stri
 
 export default async function UnitHubPage({ params }: { params: Promise<{ key: string }> }) {
   const user = await getCurrentUser()
-  if (!user) redirect('/login')
+  if (!user) redirect('/')
   const { key } = await params
   const unit = await getNavigationUnitForUser(user, decodeURIComponent(key))
   if (!unit) notFound()
