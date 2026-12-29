@@ -2,6 +2,7 @@ import { api, query } from '../api'
 import { backend, UNAUTHORIZED } from '../backend'
 import { $, errorText, escapeHtml as esc, initials } from '../dom'
 import { formatAgo, formatDateTime } from '../format'
+import { renderMarkdown } from '../markdown'
 import { icon, type IconName } from '../icons'
 import { can, navigation, onStateChange, state } from '../store'
 import { openForm, confirmAction } from '../ui/form-dialog'
@@ -309,7 +310,7 @@ function overviewHtml(item: Family) {
       <div class="col">
         <div class="card pad">
           ${sectionHeader('Lagebild', manage() ? iconButton('edit', 'edit', 'Bearbeiten') : '')}
-          <p class="prose">${item.description ? esc(item.description) : '<span class="muted">Noch keine Beschreibung hinterlegt.</span>'}</p>
+          <div class="prose markdown">${item.description ? renderMarkdown(item.description) : '<span class="muted">Noch keine Beschreibung hinterlegt.</span>'}</div>
         </div>
         <div>
           ${sectionHeader('Letzte Einsatzakten', cases.length > 5 ? `<fluent-button appearance="subtle" size="small" data-goto="cases">Alle ${cases.length} anzeigen</fluent-button>` : '')}

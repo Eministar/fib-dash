@@ -8,20 +8,9 @@ import { ListSkeleton } from '@/components/ui/loading'
 import { useFetch } from '@/hooks/use-fetch'
 import type { DirectoryVehicle, VehicleDirectory } from '@/lib/mdt/mdt'
 
-/** Angaben für POST /api/vehicles; der Halter bekommt dabei seine Personenakte. */
-export function mdtVehicleBody(vehicle: DirectoryVehicle) {
-  return {
-    plate: vehicle.plate,
-    model: vehicle.model_label ?? vehicle.model,
-    wanted: vehicle.wanted?.active ?? false,
-    notes: vehicle.wanted?.active ? vehicle.wanted.reason : null,
-    ownerIdentifier: vehicle.owner?.identifier,
-  }
-}
-
 /** Trefferliste der MDT-Fahrzeuge. Was mit einem Treffer passiert, bestimmt der Aufrufer. */
-export function MdtVehicleList({ search, flagged, action }: { search: string; flagged?: boolean; action: (vehicle: DirectoryVehicle) => ReactNode }) {
-  const { data, error, loading } = useFetch<VehicleDirectory>(`/api/mdt/vehicles?${new URLSearchParams({ search: search.trim(), flagged: String(Boolean(flagged)) })}`)
+export function MdtVehicleList({ search, action }: { search: string; action: (vehicle: DirectoryVehicle) => ReactNode }) {
+  const { data, error, loading } = useFetch<VehicleDirectory>(`/api/mdt/vehicles?${new URLSearchParams({ search: search.trim() })}`)
   if (loading && !data) return <ListSkeleton rows={3} />
   const problem = error || data?.error || (data && !data.configured ? 'Das MDT ist nicht verbunden.' : null)
   if (problem) return <p role="alert" className="py-3 text-[12.5px] text-[#98989d]">{problem}</p>

@@ -206,7 +206,7 @@ async function syncDossierPost(forum: ForumChannel, tags: Map<string, string>, i
         id: true, title: true, description: true, address: true, discordThreadId: true,
         leader: { select: { firstName: true, lastName: true } },
         _count: { select: { persons: true, vehicles: true } },
-        investigations: { select: { id: true, caseNumber: true, title: true, status: true, discordThreadId: true }, orderBy: { updatedAt: 'desc' } },
+        investigations: { where: FORUM_CASES, select: { id: true, caseNumber: true, title: true, status: true, discordThreadId: true }, orderBy: { updatedAt: 'desc' } },
       },
     })
     if (!dossier) return null
@@ -266,10 +266,13 @@ async function syncOverviewPost(forum: ForumChannel, tags: Map<string, string>) 
   })
 }
 
+/** Automatisch übernommene MDT-Akten kommen erst ins Forum, wenn jemand daran arbeitet – sonst wären es Hunderte Beiträge auf einmal. */
+const FORUM_CASES = { OR: [{ sourceKey: null }, { discordThreadId: { not: null } }] }
+
 /** Laufende Einsatzakten als zweite, immer wieder bearbeitete Nachricht im Übersichts-Beitrag. */
 async function syncOverviewCases(threadId: string) {
   const running = await prisma.investigation.findMany({
-    where: { status: { in: [...RUNNING_STATUSES] } },
+    where: { status: { in: [...RUNNING_STATUSES] }, ...FORUM_CASES },
     orderBy: [{ updatedAt: 'desc' }],
     select: { caseNumber: true, title: true, status: true, discordThreadId: true, dossiers: { select: { title: true }, take: 1 } },
   })
@@ -497,7 +500,7 @@ export async function removeForumPost(threadId: string | null | undefined, affec
 export async function rebuildInvestigationForum() {
   const ctx = await context()
   if (!ctx) throw new Error('Der Ermittlungs-Channel ist kein Forum')
-  const running = await prisma.investigation.findMany({ where: { status: { in: [...RUNNING_STATUSES] } }, select: { id: true }, orderBy: { createdAt: 'asc' } })
+  const running = await prisma.investigation.findMany({ where: { status: { in: [...RUNNING_STATUSES] }, ...FORUM_CASES }, select: { id: true }, orderBy: { createdAt: 'asc' } })
   for (const item of running) await syncInvestigationPost(ctx.forum, ctx.tags, item.id)
   const dossiers = await prisma.dossier.findMany({ select: { id: true }, orderBy: { title: 'asc' } })
   for (const dossier of dossiers) await syncDossierPost(ctx.forum, ctx.tags, dossier.id, true)

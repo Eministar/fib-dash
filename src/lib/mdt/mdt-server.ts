@@ -5,10 +5,11 @@ import { error, notFound } from '@/lib/api-response'
 import { createAuditLog } from '@/lib/audit/audit'
 import { isRecordChangedError, isUniqueConstraintError } from '@/lib/core/prisma-errors'
 import { nextSequenceNumber } from '@/lib/core/sequence-numbers'
-import { PERSON_NUMBER_PREFIX } from '@/lib/investigations/investigations'
+import { PERSON_NUMBER_PREFIX, VEHICLE_NUMBER_PREFIX } from '@/lib/investigations/investigations'
 import { cleanText } from '@/lib/investigations/investigations-server'
 import { prisma } from '@/lib/prisma'
 import {
+  isFibCase,
   isMdtIdentifier,
   matchFamilies,
   matchPersons,
@@ -108,14 +109,24 @@ export async function mdtCase(id: number): Promise<MdtCaseFull> {
   return (await response.json() as { data: MdtCaseFull }).data
 }
 
-/** MDT-Akte als Importdaten; Vor- und Nachnamen kommen aus dem Personenbestand. */
-export async function mdtCasePayload(id: number) {
-  const [source, profiles] = await Promise.all([mdtCase(id), mdtDataset('profiles').catch(() => [])])
-  const names = new Map(profiles.flatMap((profile) => {
+export function profileNames(profiles: MdtProfile[]) {
+  return new Map(profiles.flatMap((profile) => {
     const name = profileName(profile)
     return name ? [[profile.identifier, name] as const] : []
   }))
-  return payloadFromMdtCase(source, names)
+}
+
+/** Wird diese Akte vom automatischen Abgleich geführt? Ohne MDT-Antwort lieber ja: Gelöschtes käme sonst wieder. */
+export async function isSyncedCase(sourceKey: string) {
+  if (!mdtConfigured()) return false
+  const caseId = sourceKey.slice(sourceKey.lastIndexOf(':') + 1)
+  return mdtDataset('cases').then((cases) => cases.some((item) => String(item.id) === caseId && isFibCase(item)), () => true)
+}
+
+/** MDT-Akte als Importdaten; Vor- und Nachnamen kommen aus dem Personenbestand. */
+export async function mdtCasePayload(id: number) {
+  const [source, profiles] = await Promise.all([mdtCase(id), mdtDataset('profiles').catch(() => [])])
+  return payloadFromMdtCase(source, profileNames(profiles))
 }
 
 const matchSelect = { id: true, identifier: true, firstName: true, lastName: true, dateOfBirth: true } as const
@@ -131,7 +142,7 @@ export async function matchLocalPerson(personId: string) {
  * Personenakte zu einer MDT-Person: vorhandene verwenden, sonst anlegen. Erst
  * hier entsteht ein eigener Datensatz – das MDT wird nicht auf Vorrat kopiert.
  */
-export async function ensureMdtPerson(identifier: string, userId: string) {
+export async function ensureMdtPerson(identifier: string, userId: string | null) {
   if (!isMdtIdentifier(identifier)) throw new MdtError('Ungültige Kennung.', 400)
   const existing = await prisma.person.findFirst({ where: { identifier } })
   if (existing) return existing
@@ -171,6 +182,47 @@ export async function ensureMdtPerson(identifier: string, userId: string) {
     } catch (cause) {
       // Zwei gleichzeitige Anlagen: einmal wiederholen, dann findet der Abgleich die Person.
       if (attempt > 0 || !(isUniqueConstraintError(cause) || isRecordChangedError(cause))) throw cause
+    }
+  }
+}
+
+/** Fahrzeugakte zu einem MDT-Fahrzeug: vorhandene öffnen, sonst mit allen MDT-Angaben samt Halter anlegen. */
+export async function ensureMdtVehicle(plate: string, userId: string | null) {
+  const select = { id: true } as const
+  const existing = await prisma.vehicle.findFirst({ where: { plate }, select })
+  if (existing) return existing
+  const vehicle = (await mdtDataset('vehicles')).find((row) => row.plate.trim() === plate)
+  if (!vehicle) throw new MdtError('Dieses Fahrzeug gibt es im MDT nicht.', 404)
+
+  // Für manche Halter hat das MDT kein Profil – dann bleibt nur der Name.
+  const owner = vehicle.owner?.identifier ? await ensureMdtPerson(vehicle.owner.identifier, userId).catch((cause: unknown) => {
+    if (cause instanceof MdtError && [400, 404, 422].includes(cause.status)) return null
+    throw cause
+  }) : null
+  const notes = [
+    vehicle.wanted?.active && vehicle.wanted.reason,
+    !owner && vehicle.owner?.name && `Halter laut MDT: ${vehicle.owner.name}`,
+  ].filter(Boolean).join('\n\n')
+
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const raced = await tx.vehicle.findFirst({ where: { plate }, select })
+        if (raced) return raced
+        const numbers = await tx.vehicle.findMany({ select: { vehicleNumber: true } })
+        const vehicleNumber = nextSequenceNumber(VEHICLE_NUMBER_PREFIX, numbers.map((row) => row.vehicleNumber))
+        const created = await tx.vehicle.create({
+          data: {
+            vehicleNumber, plate, model: (vehicle.model_label ?? vehicle.model)?.slice(0, 120) || null, notes: notes || null,
+            wanted: vehicle.wanted?.active ?? false, ownerPersonId: owner?.id ?? null, createdById: userId,
+          },
+          select,
+        })
+        await createAuditLog({ action: 'VEHICLE_CREATED', userId, details: `Fahrzeugakte ${vehicleNumber}: ${plate} aus dem MDT angelegt` }, tx)
+        return created
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
+    } catch (cause) {
+      if (attempt > 1 || !(isUniqueConstraintError(cause) || isRecordChangedError(cause))) throw cause
     }
   }
 }

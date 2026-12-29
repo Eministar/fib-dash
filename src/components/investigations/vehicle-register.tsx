@@ -16,11 +16,12 @@ import { Modal } from '@/components/ui/modal'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterBar, SearchInput } from '@/components/ui/filter-bar'
 import { useAuth } from '@/context/auth-context'
+import { useApi } from '@/hooks/use-api'
 import { useFetch } from '@/hooks/use-fetch'
 import { hasPermission } from '@/lib/permissions'
 import { PriorityBadge, StatusBadge } from '@/components/investigations/investigation-badges'
 import { useInvestigationMutation } from '@/components/investigations/use-investigation-mutation'
-import { MdtVehicleList, mdtVehicleBody } from '@/components/investigations/mdt-vehicles'
+import { useInvestigationToast } from '@/components/investigations/use-investigation-toast'
 import { vehicleLabel } from '@/components/investigations/investigation-vehicles'
 import {
   VehicleFormFields,
@@ -36,7 +37,7 @@ import type {
   Person,
   Vehicle,
 } from '@/components/investigations/types'
-import type { DirectoryVehicle } from '@/lib/mdt/mdt'
+import type { VehicleDirectory } from '@/lib/mdt/mdt'
 import { useUrlState } from '@/hooks/use-url-state'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { usePageAction } from '@/hooks/use-page-action'
@@ -51,6 +52,37 @@ type VehicleDetail = Vehicle & {
       'id' | 'caseNumber' | 'title' | 'status' | 'priority' | 'updatedAt'
     >
   }[]
+}
+
+type CardVehicle = Pick<Vehicle, 'plate' | 'model' | 'color' | 'vehicleNumber' | 'photoId' | 'stolen' | 'wanted'>
+  & Partial<Pick<Vehicle, 'ownerPerson' | '_count'>> & { /** Name des Halters laut MDT. */ owner?: string | null }
+
+function VehicleCard({ vehicle, onOpen, disabled }: { vehicle: CardVehicle; onOpen: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen} disabled={disabled}
+      className="rounded-[12px] border border-[#3a3a3c] bg-[#161617] p-3.5 text-left transition-colors hover:border-[#48484a] hover:bg-[#1c1c1e]"
+    >
+      <div className="flex items-start gap-4">
+        <div className="relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#2c2c2e]">
+          {vehicle.photoId ? <Image unoptimized src={catalogPhotoUrl(vehicle.photoId)} alt={`Fahrzeug ${vehicle.plate || vehicle.model || vehicle.vehicleNumber}`} fill sizes="112px" className="object-cover" /> : <Car className="h-8 w-8 text-[#98989d]" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-[#98989d]">Kennzeichen</p>
+          <p className="break-words text-lg font-semibold text-white">{vehicle.plate || 'Nicht erfasst'}</p>
+          <p className="text-xs text-[#98989d]">{vehicle.vehicleNumber}</p>
+          <div className="mt-2 flex flex-wrap gap-2">{vehicle.stolen && <Badge variant="danger">Gestohlen</Badge>}{vehicle.wanted && <Badge variant="warning">Fahndung</Badge>}{!vehicle.stolen && !vehicle.wanted && <span className="text-xs text-[#98989d]">Keine Warnhinweise erfasst</span>}</div>
+        </div>
+      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[#38383a] pt-3 text-sm">
+        <div><dt className="text-xs text-[#98989d]">Modell</dt><dd className="text-[#e4e4e4]">{vehicle.model || 'Nicht erfasst'}</dd></div>
+        <div><dt className="text-xs text-[#98989d]">Farbe</dt><dd className="text-[#e4e4e4]">{vehicle.color || 'Nicht erfasst'}</dd></div>
+        <div><dt className="text-xs text-[#98989d]">Halter</dt><dd className="text-[#e4e4e4]">{vehicle.ownerPerson ? `${vehicle.ownerPerson.firstName} ${vehicle.ownerPerson.lastName}` : vehicle.owner ?? 'Unbekannt'}</dd></div>
+        <div><dt className="text-xs text-[#98989d]">Verknüpfte Ermittlungen</dt><dd className="text-[#e4e4e4]">{vehicle._count?.investigations ?? 0}</dd></div>
+      </dl>
+    </button>
+  )
 }
 
 export function VehicleRegister() {
@@ -69,8 +101,6 @@ export function VehicleRegister() {
   /** Gefüllt, solange die geöffnete Fahrzeugakte bearbeitet wird. */
   const [edit, setEdit] = useState<VehicleForm | null>(null)
   const [deleting, setDeleting] = useState(false)
-  /** Lädt die MDT-Liste nach dem Anlegen einer Fahrzeugakte neu. */
-  const [mdtVersion, setMdtVersion] = useState(0)
   const searchParams = useSearchParams()
 
   // Direktsprung auf eine Fahrzeugakte, z. B. aus dem Hinweis „Bereits erfasst“.
@@ -92,10 +122,11 @@ export function VehicleRegister() {
     if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim())
     if (flaggedOnly) params.set('flagged', 'true')
     const suffix = params.toString()
-    return `/api/vehicles${suffix ? `?${suffix}` : ''}`
+    return suffix ? `?${suffix}` : ''
   }, [debouncedSearch, flaggedOnly])
 
-  const { data, loading, refetch } = useFetch<Vehicle[]>(canView ? query : null)
+  const { data, loading, refetch } = useFetch<Vehicle[]>(canView ? `/api/vehicles${query}` : null)
+  const { data: mdt, loading: mdtLoading, error: mdtError, refetch: refetchMdt } = useFetch<VehicleDirectory>(canView ? `/api/mdt/vehicles${query}` : null)
   // Das Halterfeld braucht die Personenliste in beiden Modalen.
   const { data: persons } = useFetch<Person[]>((createOpen || edit) && canManage ? '/api/persons' : null)
   const {
@@ -103,7 +134,10 @@ export function VehicleRegister() {
     loading: detailLoading,
     refetch: refetchDetail,
   } = useFetch<VehicleDetail>(selectedId ? `/api/vehicles/${selectedId}` : null)
-  const { mutate, saving } = useInvestigationMutation(refetch)
+  const { mutate, saving: mutating } = useInvestigationMutation(refetch)
+  const { execute, loading: opening } = useApi()
+  const { toastError } = useInvestigationToast()
+  const saving = mutating || opening
 
   if (!canView) return <UnauthorizedContent />
 
@@ -125,9 +159,15 @@ export function VehicleRegister() {
     }
   }
 
-  const handleAdopt = async (vehicle: DirectoryVehicle) => {
-    const ok = await mutate('/api/vehicles', { body: mdtVehicleBody(vehicle), successTitle: 'Fahrzeugakte angelegt', errorTitle: 'Anlegen fehlgeschlagen' })
-    if (ok) setMdtVersion((version) => version + 1)
+  /** Die Akte eines MDT-Fahrzeugs entsteht beim ersten Öffnen: 30.000 Datensätze auf Vorrat würden jede Liste ausbremsen. */
+  const handleOpenMdt = async (plate: string) => {
+    try {
+      const { id } = await execute('/api/mdt/vehicles', { method: 'POST', body: JSON.stringify({ plate }) }) as { id: string }
+      setSelectedId(id)
+      await Promise.all([refetch(), refetchMdt()])
+    } catch (cause) {
+      toastError('Fahrzeugakte konnte nicht geöffnet werden', cause instanceof Error ? cause.message : 'Unbekannter Fehler')
+    }
   }
 
   const handleUpdate = async () => {
@@ -155,6 +195,8 @@ export function VehicleRegister() {
   }
 
   const vehicles = data ?? []
+  const mdtVehicles = (mdt?.items ?? []).filter((vehicle) => !vehicle.vehicleId)
+  const mdtProblem = mdtError || mdt?.error
 
   return (
     <div className="mx-auto max-w-6xl pb-2">
@@ -187,9 +229,9 @@ export function VehicleRegister() {
         />
       </FilterBar>
 
-      {loading && !data ? (
+      {(loading && !data) || (mdtLoading && !mdt) ? (
         <ListSkeleton rows={6} />
-      ) : vehicles.length === 0 ? (
+      ) : vehicles.length + mdtVehicles.length === 0 ? (
         <EmptyState
           icon={Car}
           title={search || flaggedOnly ? 'Kein Fahrzeug passt zu diesem Filter.' : 'Noch keine Fahrzeuge im Register.'}
@@ -209,43 +251,23 @@ export function VehicleRegister() {
       ) : (
         <div className="grid gap-2.5 sm:grid-cols-2">
           {vehicles.map((vehicle) => (
-            <button
-              key={vehicle.id}
-              type="button"
-              onClick={() => setSelectedId(vehicle.id)}
-              className="rounded-[12px] border border-[#3a3a3c] bg-[#161617] p-3.5 text-left transition-colors hover:border-[#48484a] hover:bg-[#1c1c1e]"
-            >
-              <div className="flex items-start gap-4">
-                <div className="relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#2c2c2e]">
-                  {vehicle.photoId ? <Image unoptimized src={catalogPhotoUrl(vehicle.photoId)} alt={`Fahrzeug ${vehicle.plate || vehicle.model || vehicle.vehicleNumber}`} fill sizes="112px" className="object-cover" /> : <Car className="h-8 w-8 text-[#98989d]" />}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-[#98989d]">Kennzeichen</p>
-                  <p className="break-words text-lg font-semibold text-white">{vehicle.plate || 'Nicht erfasst'}</p>
-                  <p className="text-xs text-[#98989d]">{vehicle.vehicleNumber}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">{vehicle.stolen && <Badge variant="danger">Gestohlen</Badge>}{vehicle.wanted && <Badge variant="warning">Fahndung</Badge>}{!vehicle.stolen && !vehicle.wanted && <span className="text-xs text-[#98989d]">Keine Warnhinweise erfasst</span>}</div>
-                </div>
-              </div>
-              <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[#38383a] pt-3 text-sm">
-                <div><dt className="text-xs text-[#98989d]">Modell</dt><dd className="text-[#e4e4e4]">{vehicle.model || 'Nicht erfasst'}</dd></div>
-                <div><dt className="text-xs text-[#98989d]">Farbe</dt><dd className="text-[#e4e4e4]">{vehicle.color || 'Nicht erfasst'}</dd></div>
-                <div><dt className="text-xs text-[#98989d]">Halter</dt><dd className="text-[#e4e4e4]">{vehicle.ownerPerson ? `${vehicle.ownerPerson.firstName} ${vehicle.ownerPerson.lastName}` : 'Unbekannt'}</dd></div>
-                <div><dt className="text-xs text-[#98989d]">Verknüpfte Ermittlungen</dt><dd className="text-[#e4e4e4]">{vehicle._count?.investigations ?? 0}</dd></div>
-              </dl>
-            </button>
+            <VehicleCard key={vehicle.id} vehicle={vehicle} onOpen={() => setSelectedId(vehicle.id)} />
+          ))}
+          {mdtVehicles.map((vehicle) => (
+            <VehicleCard
+              key={vehicle.plate}
+              disabled={saving}
+              onOpen={() => handleOpenMdt(vehicle.plate)}
+              vehicle={{
+                plate: vehicle.plate, model: vehicle.model_label ?? vehicle.model, color: null, vehicleNumber: 'MDT', photoId: null, stolen: false,
+                wanted: vehicle.wanted?.active ?? false, owner: vehicle.owner?.name,
+              }}
+            />
           ))}
         </div>
       )}
-
-      <h2 className="mt-8 text-[15px] font-semibold text-white">Aus dem MDT</h2>
-      <MdtVehicleList
-        key={mdtVersion}
-        search={debouncedSearch}
-        flagged={flaggedOnly}
-        action={(vehicle) => vehicle.vehicleId
-          ? <Button variant="outline" size="sm" onClick={() => setSelectedId(vehicle.vehicleId)}>Fahrzeugakte öffnen</Button>
-          : canManage && <Button variant="outline" size="sm" disabled={saving} onClick={() => handleAdopt(vehicle)}>Fahrzeugakte anlegen</Button>}
-      />
+      {mdtProblem && <p role="alert" className="mt-3 text-[12.5px] text-[#98989d]">Fahrzeuge aus dem MDT fehlen gerade: {mdtProblem}</p>}
+      {mdt && mdt.total > mdt.items.length && <p className="mt-3 text-[12px] text-[#98989d]">Das MDT kennt {mdt.total.toLocaleString('de-DE')} passende Fahrzeuge. Suche eingrenzen, um weitere zu sehen.</p>}
 
       {/* Fahrzeugakte */}
       <Modal

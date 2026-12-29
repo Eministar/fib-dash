@@ -8,6 +8,7 @@ import { queueDiscordInvestigationEvent } from '@/lib/discord/discord-integratio
 import { queueForumTask, refreshInvestigationForumCard, removeForumPost } from '@/lib/investigations/investigation-forum'
 import { notifyInvestigationTeam } from '@/lib/core/notifications-server'
 import { caseCrossHits } from '@/lib/investigations/cross-hits-server'
+import { isSyncedCase } from '@/lib/mdt/mdt-server'
 import { prisma } from '@/lib/prisma'
 import {
   INVESTIGATION_PRIORITY_LABELS,
@@ -226,6 +227,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     })
     if (!existing) return notFound('Ermittlungsakte')
     if (!canAccessInvestigation(user, existing)) return forbidden()
+    if (existing.sourceKey && await isSyncedCase(existing.sourceKey)) {
+      return error('Diese Einsatzakte steht im MDT und käme beim nächsten Abgleich zurück. Setze sie stattdessen auf „Archiviert“.', 409)
+    }
 
     // Erst der Datensatz, dann die Dateien: bleibt ein Löschvorgang auf der
     // Platte hängen, ist die Akte trotzdem fort und es entstehen höchstens

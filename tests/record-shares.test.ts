@@ -31,14 +31,31 @@ test('Selection is scoped by both type and ID; unselected children and media do 
 
 test('A shared dossier releases all its cases, persons and vehicles', async () => {
   let where: unknown = 'unset'
-  const client = { dossier: { findMany: async (args: { select: { investigations: { where?: unknown } } }) => { where = args.select.investigations.where; return [{ investigations: [{ id: 'c1' }], persons: [{ id: 'p1' }], vehicles: [{ id: 'v1' }] }] } }, bodycamClip: { findMany: async () => [] } } as unknown as Prisma.TransactionClient
+  const client = { dossier: { findMany: async (args: { select: { investigations: { where?: unknown } } }) => { where = args.select.investigations.where; return [{ investigations: [{ id: 'c1' }], persons: [{ id: 'p1' }], vehicles: [{ id: 'v1' }] }] } }, investigation: { findMany: async () => [] }, bodycamClip: { findMany: async () => [] } } as unknown as Prisma.TransactionClient
   const items = [{ kind: 'DOSSIER', recordId: 'd' }, { kind: 'PERSON', recordId: 'p1' }]
   const expanded = await expandSharedItems(items, client)
   assert.deepEqual(expanded.map(i => `${i.kind}:${i.recordId}`), ['DOSSIER:d', 'PERSON:p1', 'CASE:c1', 'VEHICLE:v1'])
   assert.equal(where, undefined)
   assert.equal(requireSharedSelection(expanded, 'CASE', 'c1').recordId, 'c1')
   assert.throws(() => requireSharedSelection(expanded, 'CLIP', 'c1'), /nicht freigegeben/)
-  assert.deepEqual(await expandSharedItems([{ kind: 'PERSON', recordId: 'x' }], {} as Prisma.TransactionClient), [{ kind: 'PERSON', recordId: 'x' }])
+})
+
+test('A shared person releases their MDT cases with the offenses, but no internal notes', async () => {
+  let where: { sourceKey?: unknown } = {}
+  const draft = { persons: [{ identifier: 'char1:a', firstName: 'Karl', lastName: 'Krimi', note: '- Raub' }, { identifier: 'char1:b', firstName: 'Eva', lastName: 'Fremd', note: '- Betrug' }] }
+  const row = { title: 'FIB-Karl', caseNumber: 'MDT-00001', summary: 'Lage', status: 'OPEN', entries: [], dossiers: [], persons: [{ personId: 'p', note: 'interne Notiz' }], vehicles: [], clips: [] }
+  const person = { personNumber: 'PER-1', firstName: 'Karl', lastName: 'Krimi', identifier: 'char1:a', wanted: false, dangerous: false, dossiers: [], investigations: [{ investigationId: 'c1' }], vehiclesOwned: [], linksFrom: [], linksTo: [], photos: [] }
+  const client = {
+    person: { findUnique: async () => person, findUniqueOrThrow: async () => person },
+    investigation: { findMany: async (args: { where: typeof where }) => { where = args.where; return [{ id: 'c1', sourceDraft: draft }] }, findUnique: async () => row, findUniqueOrThrow: async () => row },
+    bodycamClip: { findMany: async () => [] },
+  } as unknown as Prisma.TransactionClient
+  const shared = await expandSharedItems([{ kind: 'PERSON', recordId: 'p' }], client)
+  assert.deepEqual(where.sourceKey, { not: null })
+  assert.deepEqual(shared.map(i => `${i.kind}:${i.recordId}`), ['PERSON:p', 'CASE:c1'])
+  const result = await publicRecord(shared[0], client, shared)
+  assert.deepEqual(result.cases.map(({ offenses, record }) => [offenses, record.reference]), [['- Raub', 'MDT-00001']])
+  assert.doesNotMatch(JSON.stringify(result), /interne Notiz|Betrug|Fremd/)
 })
 
 test('Shared cases release their bodycam clips', async () => {

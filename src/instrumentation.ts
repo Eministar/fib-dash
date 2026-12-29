@@ -39,6 +39,8 @@ export async function register() {
     ensureWeeklyReportWorker()
     const { ensureStorageLogWorker } = await import('./lib/storage-logs/storage-logs-server')
     ensureStorageLogWorker()
+    const { ensureMdtCaseSync } = await import('./lib/mdt/mdt-sync')
+    ensureMdtCaseSync()
     const [{ ensureDatabaseBackupScheduler }, { prisma }] = await Promise.all([import('./lib/core/database-backup'), import('./lib/prisma')])
     ensureDatabaseBackupScheduler(prisma)
     const { migrateContractSignatures } = await import('./lib/contracts/contract-signature-migration')

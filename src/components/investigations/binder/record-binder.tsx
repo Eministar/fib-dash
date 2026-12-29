@@ -19,6 +19,8 @@ export type SharedDetail = SharedItem & {
   related: (SharedItem & { label: string })[]
   hasPhoto: boolean
   hasVideo: boolean
+  /** Nur bei Personen: ihre Einsatzakten, die hinten im Ordner angehängt werden. */
+  cases?: { offenses: string; record: SharedDetail }[]
 }
 
 /** Einzahl der Aktenart für Deckblatt und Ordnerrücken. */
@@ -68,7 +70,14 @@ export function PageHeader({ reference, label, division }: { reference: string; 
 }
 
 /** Abschnitte eines freigegebenen Eintrags. */
-function recordSections(detail: SharedDetail, mediaUrl: (photoId?: string) => string, clipUrl: (id: string) => string, onOpen: (item: SharedItem) => void): A4Section[] {
+const recordUrl = (token: string, item: Pick<SharedItem, 'kind' | 'recordId'>) =>
+  `/api/shared-records/${encodeURIComponent(token)}/${item.kind}/${encodeURIComponent(item.recordId)}`
+
+type MediaUrl = (item: Pick<SharedItem, 'kind' | 'recordId'>, photoId?: string) => string
+
+function recordSections(detail: SharedDetail, media: MediaUrl, onOpen: (item: SharedItem) => void): A4Section[] {
+  const mediaUrl = (photoId?: string) => media(detail, photoId)
+  const cases = detail.cases ?? []
   const kind = KIND_NAMES[detail.kind]
   const reference = detail.reference ?? detail.title.split(' · ')[0]
   const heading = detail.reference && detail.title.startsWith(`${detail.reference} · `) ? detail.title.slice(detail.reference.length + 3) : detail.title
@@ -137,6 +146,18 @@ function recordSections(detail: SharedDetail, mediaUrl: (photoId?: string) => st
   }
   if (facts.length) sections.push({ id: 'facts', title: detail.kind === 'CASE' ? 'Sachstand' : 'Stammdaten', blocks: facts })
 
+  const offenses = cases.filter((item) => item.offenses)
+  if (offenses.length) {
+    sections.push({
+      id: 'offenses',
+      title: 'Straftaten',
+      blocks: offenses.flatMap(({ record, offenses: text }): A4Block[] => [
+        { key: `offenses-${record.recordId}`, keepWithNext: true, node: <h3 className="a4-subhead">{record.title}</h3> },
+        ...splitMarkdown(text).map((part, index) => ({ key: `offenses-${record.recordId}-${index}`, node: <Markdown text={part} /> })),
+      ]),
+    })
+  }
+
   if (detail.charges.length) {
     sections.push({
       id: 'charges',
@@ -200,7 +221,7 @@ function recordSections(detail: SharedDetail, mediaUrl: (photoId?: string) => st
 
   const clips = [
     ...(detail.hasVideo ? [{ key: 'own', title: heading, src: mediaUrl() }] : []),
-    ...detail.related.filter((rel) => rel.kind === 'CLIP').map((clip) => ({ key: clip.recordId, title: clip.title, src: clipUrl(clip.recordId) })),
+    ...detail.related.filter((rel) => rel.kind === 'CLIP').map((clip) => ({ key: clip.recordId, title: clip.title, src: media({ kind: 'CLIP', recordId: clip.recordId }) })),
   ]
   if (clips.length) {
     sections.push({
@@ -218,7 +239,7 @@ function recordSections(detail: SharedDetail, mediaUrl: (photoId?: string) => st
     })
   }
 
-  const related = detail.related.filter((rel) => rel.kind !== 'CLIP')
+  const related = detail.related.filter((rel) => rel.kind !== 'CLIP' && !cases.some((item) => item.record.recordId === rel.recordId))
   if (related.length) {
     sections.push({
       id: 'related',
@@ -238,19 +259,31 @@ function recordSections(detail: SharedDetail, mediaUrl: (photoId?: string) => st
       ],
     })
   }
+
+  // Jede Einsatzakte beginnt auf einer neuen Seite und bringt ihren ganzen Inhalt mit.
+  for (const { record } of cases) {
+    sections.push({
+      id: `case-${record.recordId}`,
+      title: `${KIND_NAMES.CASE} ${record.reference}`,
+      blocks: recordSections(record, media, onOpen)
+        .filter((section) => section.id !== 'cover' && section.id !== 'related')
+        .flatMap((section): A4Block[] => [
+          { key: `${record.recordId}-${section.id}`, keepWithNext: true, node: <h3 className="a4-subhead">{section.id === 'facts' ? record.title : section.title}</h3> },
+          ...section.blocks.map((block) => ({ ...block, key: `${record.recordId}-${block.key}` })),
+        ]),
+    })
+  }
   return sections
 }
 
 /** Freigegebener Eintrag als Aktenordner. */
 export function RecordBinder({ token, item, onClose, onOpen }: { token: string; item: SharedItem; onClose: () => void; onOpen: (item: SharedItem) => void }) {
-  const url = `/api/shared-records/${encodeURIComponent(token)}/${item.kind}/${encodeURIComponent(item.recordId)}`
-  const { data, error } = useFetch<SharedDetail>(url, 10 * 60_000)
+  const { data, error } = useFetch<SharedDetail>(recordUrl(token, item), 10 * 60_000)
   const sections = useMemo(() => data ? recordSections(
     data,
-    (photoId) => (photoId ? `${url}/media?photo=${encodeURIComponent(photoId)}` : `${url}/media`),
-    (id) => `/api/shared-records/${encodeURIComponent(token)}/CLIP/${encodeURIComponent(id)}/media`,
+    (record, photoId) => `${recordUrl(token, record)}/media${photoId ? `?photo=${encodeURIComponent(photoId)}` : ''}`,
     onOpen,
-  ) : [], [data, url, token, onOpen])
+  ) : [], [data, token, onOpen])
 
   if (error) {
     return (

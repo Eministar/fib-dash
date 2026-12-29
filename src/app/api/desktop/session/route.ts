@@ -55,7 +55,7 @@ export async function GET() {
             where: { AND: [investigationVisibilityWhere(user), { status: { in: ['OPEN', 'ACTIVE'] } }] },
             select: { id: true, caseNumber: true, title: true },
             orderBy: { updatedAt: 'desc' },
-            take: 300,
+            take: 1000,
           })
         : [],
       canUpload

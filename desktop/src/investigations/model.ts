@@ -117,6 +117,8 @@ export type Vehicle = {
   stolen: boolean
   wanted: boolean
   ownerPerson?: Person | null
+  /** Nur bei Einträgen aus dem MDT ohne eigene Akte. */
+  ownerName?: string | null
 }
 
 export type Clip = {

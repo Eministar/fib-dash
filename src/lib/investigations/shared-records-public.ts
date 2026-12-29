@@ -1,3 +1,4 @@
+import type { SyncedDraft } from './fib-code-import'
 import { prisma } from '../prisma'
 import { ShareError } from './record-shares'
 import { SHARE_KINDS, type ShareKind } from './record-share-kinds'
@@ -35,6 +36,16 @@ export async function expandSharedItems(items: SharedItem[], client: PublicClien
       d.persons.forEach(r => add('PERSON', r.id))
       d.vehicles.forEach(r => add('VEHICLE', r.id))
     }
+  }
+  // Zu einer Personenakte gehören ihre Einsatzakten; Ermittlungsakten bleiben intern, bis jemand sie selbst auswählt.
+  const personIds = items.filter(item => item.kind === 'PERSON').map(item => item.recordId)
+  if (personIds.length) {
+    const operations = await client.investigation.findMany({
+      where: { sourceKey: { not: null }, persons: { some: { personId: { in: personIds } } } },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+    })
+    operations.forEach(r => add('CASE', r.id))
   }
   // Clips erben die Freigabe ihrer Einsatzakte.
   const cases = result.filter(item => item.kind === 'CASE').map(item => item.recordId)
@@ -112,7 +123,33 @@ async function sharedRelations(item: SharedItem, shared: SharedItem[], client: P
   return related.filter(r => r !== null)
 }
 
+/** Freigegebene Akten einer Person samt den Straftaten, die ihr das MDT darin vorwirft. */
+async function personCases(personId: string, shared: SharedItem[], client: PublicClient) {
+  const ids = shared.filter(item => item.kind === 'CASE').map(item => item.recordId)
+  if (!ids.length) return []
+  const person = await client.person.findUniqueOrThrow({ where: { id: personId }, select: { identifier: true, firstName: true, lastName: true } })
+  const cases = await client.investigation.findMany({
+    where: { id: { in: ids }, persons: { some: { personId } } },
+    select: { id: true, sourceDraft: true },
+    orderBy: { createdAt: 'asc' },
+  })
+  return Promise.all(cases.map(async ({ id, sourceDraft }) => ({
+    // Nur aus dem MDT-Stand: Notizen, die Agenten an der Person ergänzt haben, bleiben intern.
+    offenses: ((sourceDraft as SyncedDraft | null)?.persons ?? [])
+      .filter(row => row.identifier ? row.identifier === person.identifier : row.firstName === person.firstName && row.lastName === person.lastName)
+      .map(row => row.note).filter(Boolean).join('\n'),
+    record: await recordDetail({ kind: 'CASE', recordId: id }, client, shared),
+  })))
+}
+
 export async function publicRecord(item: SharedItem, client: PublicClient = prisma, shared: SharedItem[] = []) {
+  return {
+    ...await recordDetail(item, client, shared),
+    cases: item.kind === 'PERSON' ? await personCases(item.recordId, shared, client) : [],
+  }
+}
+
+async function recordDetail(item: SharedItem, client: PublicClient, shared: SharedItem[]) {
   const title = await sharedHeading(item, client)
   if (!title) throw new ShareError('Eintrag nicht verfügbar', 404)
   const id = item.recordId

@@ -12,7 +12,7 @@ import type { CaseRef } from '@/lib/investigations/cross-hits'
 import { Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { MdtVehicleList, mdtVehicleBody } from '@/components/investigations/mdt-vehicles'
+import { MdtVehicleList } from '@/components/investigations/mdt-vehicles'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useFetch } from '@/hooks/use-fetch'
 import { useInvestigationMutation } from '@/components/investigations/use-investigation-mutation'
@@ -89,11 +89,11 @@ export function InvestigationVehicles({
     }
   }
 
-  const handleCreateAndLink = async (body: object) => {
+  const handleCreateAndLink = async (body: object, url = '/api/vehicles') => {
     // Anlegen und Verknüpfen in einem Rutsch: das Register erst getrennt zu
     // pflegen wäre für den Regelfall ein unnötiger Umweg.
     try {
-      const response = await fetch('/api/vehicles', {
+      const response = await fetch(url, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -106,7 +106,7 @@ export function InvestigationVehicles({
 
       const ok = await mutate(`/api/investigations/${investigationId}/vehicles`, {
         body: { vehicleId: parsed.data.id, note },
-        successTitle: 'Fahrzeug angelegt und verknüpft',
+        successTitle: 'Fahrzeug verknüpft',
         errorTitle: 'Verknüpfen fehlgeschlagen',
       })
       await refetchRegister()
@@ -243,7 +243,7 @@ export function InvestigationVehicles({
                     search={debouncedSearch}
                     action={(vehicle) => linkedIds.has(vehicle.vehicleId ?? '')
                       ? <span className="text-[12px] text-[#98989d]">Schon verknüpft</span>
-                      : <Button size="sm" disabled={saving} onClick={() => vehicle.vehicleId ? handleLink(vehicle.vehicleId) : handleCreateAndLink(mdtVehicleBody(vehicle))}>Verknüpfen</Button>}
+                      : <Button size="sm" disabled={saving} onClick={() => vehicle.vehicleId ? handleLink(vehicle.vehicleId) : handleCreateAndLink({ plate: vehicle.plate }, '/api/mdt/vehicles')}>Verknüpfen</Button>}
                   />
                 </div>
               )}

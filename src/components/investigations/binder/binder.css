@@ -117,7 +117,7 @@ body.binder-open { overflow: hidden; }
 .binder-page-motion { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,0.35), 0 18px 46px rgba(0,0,0,0.55); }
 .binder-page-motion:active { cursor: grabbing; }
 .binder-loading { margin: auto; padding: 40px; color: #a8a29e; font-size: 14px; text-align: center; }
-.binder-tabs { display: none; position: absolute; top: 40px; left: 100%; margin-left: 3px; z-index: 2; flex-direction: column; gap: 6px; }
+.binder-tabs { display: none; position: absolute; top: 40px; left: 100%; margin-left: 3px; z-index: 2; flex-direction: column; gap: 6px; max-height: calc(100% - 60px); overflow: hidden auto; scrollbar-width: none; padding: 0 12px 8px 4px; margin-top: 0; }
 .binder-tabs button, .binder-tabs-mobile button {
   border-left: 4px solid var(--tab); background: color-mix(in srgb, var(--tab) 18%, #f3f1ea); color: #2a2a2a;
   font-size: 12px; font-weight: 600; text-align: left; white-space: nowrap; transition: transform 0.18s, background 0.18s;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { buildImportDraft, importSourceKey, parseImportDraft } from '../src/lib/investigations/fib-code-import'
+import { buildImportDraft, draftChanges, importSourceKey, parseImportDraft, type SyncedDraft } from '../src/lib/investigations/fib-code-import'
 import {
   affiliationFamilies, buildDirectory, matchFamilies, isMdtIdentifier, matchPersons, mdtCaseNumber, payloadFromMdtCase, searchVehicles, splitName,
   type LocalPerson, type MdtCaseFull, type MdtProfile, type MdtVehicle, type MdtWarrant,
@@ -77,6 +77,27 @@ test('MDT-Akte wird zu einem gültigen Import-Entwurf', () => {
   assert.equal(draft.occurredTime, '20:15')
   assert.match(draft.report, /\[Tatort\]\(https:\/\/bild\.example\/1\.png\) \(Strawberry\)/)
   assert.deepEqual(draft.items, [{ title: 'Gras', quantity: 5 }])
+})
+
+test('Abgleich: eigene Änderungen bleiben, Neues aus dem MDT kommt dazu', () => {
+  const before: SyncedDraft = {
+    title: 'FIB-Karl', summary: 'Alt', status: 'OPEN', priority: 'NORMAL', occurredDate: '2026-12-24', occurredTime: '20:15', location: '', report: 'Bericht', dossierId: '',
+    persons: [{ firstName: 'Karl', lastName: 'Krimi', identifier: 'char1:a', role: 'SUSPECT', note: '- Rasen' }],
+    vehicles: [{ plate: '0 1', model: '', owner: '' }], items: [{ title: 'Gras', quantity: 5 }], dossierIds: ['d1'],
+  }
+  const after: SyncedDraft = {
+    ...before, title: 'FIB-Karl Krimi', summary: 'Neu', status: 'CLOSED',
+    persons: [{ ...before.persons[0], note: '- Rasen\n- Raub' }, { firstName: 'Eva', lastName: 'Neu', identifier: 'char1:b', role: 'SUSPECT', note: '' }],
+    vehicles: [...before.vehicles, { plate: '01', model: '', owner: '' }], dossierIds: ['d1', 'd2'],
+  }
+  const untouched = draftChanges(before, after, { title: 'FIB-Karl', status: 'OPEN', summary: 'Alt' })
+  assert.deepEqual([untouched.title, untouched.status, untouched.summary], ['FIB-Karl Krimi', 'CLOSED', 'Neu'])
+  assert.deepEqual(untouched.persons.map((person) => person.identifier), ['char1:b'])
+  assert.deepEqual(untouched.notes, [{ identifier: 'char1:a', role: 'SUSPECT', before: '- Rasen', after: '- Rasen\n- Raub' }])
+  assert.deepEqual([untouched.vehicles.map((vehicle) => vehicle.plate), untouched.items, untouched.dossierIds], [['01'], [], ['d2']])
+
+  const edited = draftChanges(before, after, { title: 'Eigener Titel', status: 'ARCHIVED', summary: 'Eigener Text' })
+  assert.deepEqual([edited.title, edited.status, edited.summary], ['Eigener Titel', null, 'Eigener Text'])
 })
 
 test('Fahrzeugsuche: Kennzeichen, Halter, Fahndung und vorhandene Akte', () => {

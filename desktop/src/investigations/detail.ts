@@ -2,6 +2,7 @@ import { api } from '../api'
 import { backend } from '../backend'
 import { $, errorText, escapeHtml, initials } from '../dom'
 import { formatBytes, formatClock, formatDateTime } from '../format'
+import { plainText, renderMarkdown } from '../markdown'
 import { icon, type IconName } from '../icons'
 import { can, navigation, state } from '../store'
 import { confirmAction, openForm, type Field } from '../ui/form-dialog'
@@ -180,7 +181,7 @@ function renderOverview(d: Detail) {
       <div class="col">
         <div class="card pad">
           ${sectionHeader('Zusammenfassung', manage ? actionButton('edit-case', 'edit', 'Bearbeiten') : '')}
-          <p class="prose">${d.summary ? escapeHtml(d.summary) : '<span class="muted">Noch keine Zusammenfassung.</span>'}</p>
+          <div class="prose markdown">${d.summary ? renderMarkdown(d.summary) : '<span class="muted">Noch keine Zusammenfassung.</span>'}</div>
         </div>
         <div class="card pad">
           ${sectionHeader(`Arbeitsplan${checklist.length ? ` · ${done}/${checklist.length}` : ''}`)}
@@ -244,7 +245,7 @@ function renderTimeline(d: Detail) {
           </div>
           <div class="type-caption muted">${date(e.occurredAt)}${e.location ? ` · ${escapeHtml(e.location)}` : ''}${e.createdBy ? ` · erfasst von ${escapeHtml(e.createdBy.displayName)}` : ''}</div>
           ${e.participants.length ? `<div class="chips">${e.participants.map((p) => `<span class="chip">${p.agentId ? agentAvatar({ id: p.agentId, name: p.name }, 'xs') : icon('person')}${escapeHtml(p.name)}${p.badgeNumber ? ` (${escapeHtml(badge(p.badgeNumber))})` : ''}</span>`).join('')}</div>` : ''}
-          ${e.content ? `<p class="prose">${escapeHtml(e.content)}</p>` : ''}
+          ${e.content ? `<div class="prose markdown">${renderMarkdown(e.content)}</div>` : ''}
           ${e.clips.length ? `<div class="chips">${e.clips.map((c) => `<button class="chip link" data-action="play-clip" data-id="${c.id}">${icon('videoClip')}${escapeHtml(c.title)}</button>`).join('')}</div>` : ''}
         </article>`).join('') : `<div class="card">${empty('Noch keine Einträge in der Chronologie.')}</div>`}
     </div>`
@@ -303,7 +304,7 @@ function renderPeople(d: Detail) {
             <span class="type-body-strong truncate">${escapeHtml(personName(p))}</span>
             <span class="type-caption muted truncate">${escapeHtml(p.personNumber)}${p.identifier ? ` · ${escapeHtml(p.identifier)}` : ''}${p.phone ? ` · ${escapeHtml(p.phone)}` : ''}</span>
             <span class="type-caption">Beruf: ${escapeHtml(p.occupation || 'Nicht erfasst')} · Rang: ${escapeHtml(p.rank || 'Nicht erfasst')}</span>
-            ${link.note ? `<span class="type-caption truncate">${escapeHtml(link.note)}</span>` : ''}
+            ${link.note ? `<span class="type-caption truncate">${escapeHtml(plainText(link.note))}</span>` : ''}
             ${crossHitChips(hits?.persons, p.id)}
           </span>
           <span class="case-badges">${badgeHtml(PERSON_ROLE[link.role] ?? link.role, link.role === 'SUSPECT' ? 'danger' : 'subtle')}${p.wanted ? badgeHtml('Gesucht', 'warning') : ''}${p.dangerous ? badgeHtml('Gefährlich', 'danger') : ''}</span>
@@ -320,7 +321,7 @@ function renderPeople(d: Detail) {
           <span class="agent-name">
             <span class="type-body-strong truncate">${escapeHtml(v.plate ?? 'Ohne Kennzeichen')} <span class="muted">· ${escapeHtml([v.model, v.color].filter(Boolean).join(', ') || 'unbekannt')}</span></span>
             <span class="type-caption muted truncate">${escapeHtml(v.vehicleNumber)}${v.ownerPerson ? ` · Halter: ${escapeHtml(personName(v.ownerPerson))}` : ''}</span>
-            ${link.note ? `<span class="type-caption truncate">${escapeHtml(link.note)}</span>` : ''}
+            ${link.note ? `<span class="type-caption truncate">${escapeHtml(plainText(link.note))}</span>` : ''}
             ${crossHitChips(hits?.vehicles, v.id)}
           </span>
           <span class="case-badges">${v.stolen ? badgeHtml('Gestohlen', 'warning') : ''}${v.wanted ? badgeHtml('Gesucht', 'danger') : ''}</span>
@@ -499,7 +500,7 @@ async function showCustody(evidence: Evidence) {
         <span class="type-caption muted">${date(e.createdAt)}${e.actorName ? ` · ${escapeHtml(e.actorName)}` : ''}</span>
         ${e.toHolder ? `<span class="type-caption">${e.fromHolder ? `${escapeHtml(e.fromHolder)} → ` : ''}${escapeHtml(e.toHolder)}</span>` : ''}
         ${e.location ? `<span class="type-caption muted">Ort: ${escapeHtml(e.location)}</span>` : ''}
-        ${e.note ? `<span class="type-caption">${escapeHtml(e.note)}</span>` : ''}
+        ${e.note ? `<span class="type-caption">${escapeHtml(plainText(e.note))}</span>` : ''}
       </div>`)
     .join('')
   await openForm({
@@ -670,7 +671,7 @@ function renderLinks(d: Detail) {
           <span class="avatar large square">${icon('documentSearch')}</span>
           <button class="agent-name link-button" data-action="open-case" data-id="${l.other.id}">
             <span class="type-body-strong truncate">${escapeHtml(l.other.caseNumber)} · ${escapeHtml(l.other.title)}</span>
-            ${l.note ? `<span class="type-caption muted truncate">${escapeHtml(l.note)}</span>` : ''}
+            ${l.note ? `<span class="type-caption muted truncate">${escapeHtml(plainText(l.note))}</span>` : ''}
           </button>
           <span class="case-badges">${badgeHtml(STATUS[l.other.status], STATUS_TONE[l.other.status])}</span>
           <span class="row-actions">${manage ? actionButton('remove-link', 'dismiss', 'Verknüpfung lösen', l.id) : ''}</span>

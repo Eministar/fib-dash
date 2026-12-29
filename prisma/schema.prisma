@@ -1805,6 +1805,9 @@ model Investigation {
   /// Herkunft bei Import per FIB-Einsatzcode, z. B. "nerov:42" (MDT-Akte 42).
   /// Eindeutig, damit derselbe Einsatz nicht doppelt als Akte angelegt wird.
   sourceKey String? @unique @db.VarChar(80)
+  /// Stand der MDT-Akte beim letzten Abgleich. Daran erkennt der Abgleich, welche
+  /// Felder hier von Hand geändert wurden und deshalb nicht überschrieben werden.
+  sourceDraft Json?
 
   /// Fallführender Agent.
   leadAgentId String?

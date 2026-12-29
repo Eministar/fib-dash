@@ -42,22 +42,64 @@ function card(item: Person | Vehicle) {
   const other = person?.dangerous ? '<span class="pill tone-warning">Gefährlich</span>' : vehicle?.stolen ? '<span class="pill tone-danger">Gestohlen</span>' : ''
   const properties = person
     ? info('Beruf / Tätigkeit', person.occupation) + info('Rang / Position', person.rank) + info('Organisation / Arbeitgeber', person.organization) + info('Telefon', person.phone)
-    : info('Modell', vehicle!.model) + info('Farbe', vehicle!.color) + info('Halter', vehicle!.ownerPerson ? personName(vehicle!.ownerPerson) : 'Unbekannt')
+    : info('Modell', vehicle!.model) + info('Farbe', vehicle!.color) + info('Halter', vehicle!.ownerPerson ? personName(vehicle!.ownerPerson) : vehicle!.ownerName ?? 'Unbekannt')
   return `<article class="card register-card"><div class="register-heading">${portrait(item)}<div><h2 class="type-subtitle">${escapeHtml(person ? personName(person) : vehicle!.plate || 'Kennzeichen nicht erfasst')}</h2><p class="type-caption muted">${escapeHtml(person ? person.personNumber : vehicle!.vehicleNumber)}</p><div class="case-badges">${warning}${other}${!warning && !other ? '<span class="type-caption muted">Keine Warnhinweise erfasst</span>' : ''}</div></div></div><dl class="register-facts">${properties}</dl><div class="register-actions"><fluent-button data-edit="${item.id}">${can('investigations:manage') ? 'Bearbeiten' : 'Details anzeigen'}</fluent-button>${can('investigations:manage') ? `<fluent-button data-photo-edit="${item.id}">${person ? 'Profilbild / Ausschnitt' : 'Fahrzeugfoto'}</fluent-button>` : ''}</div></article>`
+}
+
+type MdtPersonRow = Pick<Person, 'firstName' | 'lastName' | 'alias' | 'dateOfBirth' | 'occupation' | 'organization' | 'wanted' | 'dangerous'> & { personId: string | null; identifier: string | null }
+type MdtVehicleRow = { vehicleId: string | null; plate: string; model: string | null; model_label: string | null; owner: { name: string | null } | null; wanted: { active: boolean; reason: string | null } | null }
+type Directory<T> = { error: string | null; total: number; items: T[] }
+const MDT_ID = 'mdt:'
+
+/** Einträge, die bisher nur im MDT stehen, in der Form der eigenen Akten. Fällt das MDT aus, bleibt das eigene Register. */
+async function loadMdt(kind: 'persons' | 'vehicles', search: string, flagged: boolean): Promise<{ total: number; items: (Person | Vehicle)[] }> {
+  const query = `/api/mdt/${kind}?search=${encodeURIComponent(search)}&${kind === 'persons' ? 'wanted' : 'flagged'}=${flagged}`
+  if (kind === 'persons') {
+    const data = await api.get<Directory<MdtPersonRow>>(query)
+    return {
+      total: data.total,
+      items: data.items.flatMap(row => row.personId || !row.identifier ? [] : [{ ...row, id: MDT_ID + row.identifier, personNumber: 'MDT', phone: null, photoUrl: null, notes: null } as Person]),
+    }
+  }
+  const data = await api.get<Directory<MdtVehicleRow>>(query)
+  return {
+    total: data.total,
+    items: data.items.flatMap(row => row.vehicleId ? [] : [{
+      id: MDT_ID + row.plate, vehicleNumber: 'MDT', plate: row.plate, model: row.model_label ?? row.model, color: null, notes: row.wanted?.reason ?? null,
+      stolen: false, wanted: row.wanted?.active ?? false, ownerName: row.owner?.name,
+    }]),
+  }
+}
+
+/** Beim ersten Bearbeiten bekommt ein MDT-Eintrag seine eigene Akte. */
+async function ownRecord(item: Person | Vehicle) {
+  if (!item.id.startsWith(MDT_ID) || !can('investigations:manage')) return item
+  const kind = 'firstName' in item ? 'persons' : 'vehicles'
+  const key = item.id.slice(MDT_ID.length)
+  const { id } = await (kind === 'persons' ? api.post<{ id: string }>('/api/mdt/person', { identifier: key }) : api.post<{ id: string }>('/api/mdt/vehicles', { plate: key }))
+  invalidate('persons', 'vehicles')
+  void loadRegister()
+  return api.get<Person | Vehicle>(`/api/${kind}/${id}`)
 }
 
 export async function loadRegister() {
   if (!registerActive()) return
   const request = ++revision
   const kind = active
+  if (kind === 'cases') return
   $('register-new').hidden = !can('investigations:manage')
   try {
-    const items = await api.get<(Person | Vehicle)[]>(`/api/${kind}?search=${encodeURIComponent(textOf('register-search'))}`)
-    if (request !== revision || active !== kind) return
+    const search = textOf('register-search')
     const flagged = ($('register-flagged') as HTMLElement & { checked: boolean }).checked
+    const [own, mdt] = await Promise.all([
+      api.get<(Person | Vehicle)[]>(`/api/${kind}?search=${encodeURIComponent(search)}`),
+      loadMdt(kind, search, flagged).catch(() => ({ total: 0, items: [] })),
+    ])
+    if (request !== revision || active !== kind) return
+    const items = [...own, ...mdt.items]
     rows = items.filter(item => !flagged || item.wanted || ('firstName' in item ? item.dangerous : item.stolen))
     $('register-list').innerHTML = rows.length ? rows.map(card).join('') : '<p class="muted">Keine Einträge gefunden. Ändere die Suche oder lege einen neuen Eintrag an.</p>'
-    $('register-count').textContent = `${rows.length} ${kind === 'persons' ? 'Personen' : 'Fahrzeuge'}`
+    $('register-count').textContent = `${rows.length}${mdt.total > rows.length ? ` von ${mdt.total.toLocaleString('de-DE')}` : ''} ${kind === 'persons' ? 'Personen' : 'Fahrzeuge'}`
     $('register-error').hidden = true
     void loadImages($('register-list'))
   } catch (error) {
@@ -218,6 +260,9 @@ export function initRegisters() {
     const button = (event.target as HTMLElement).closest<HTMLElement>('[data-edit], [data-photo-edit]')
     if (!button) return
     const item = rows.find(row => row.id === (button.dataset.edit || button.dataset.photoEdit))
-    if (item) void runDialog(() => button.dataset.photoEdit ? editPhoto(item) : editItem(item))
+    if (item) void runDialog(async () => {
+      const record = await ownRecord(item)
+      return button.dataset.photoEdit ? editPhoto(record) : editItem(record)
+    })
   })
 }

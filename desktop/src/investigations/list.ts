@@ -1,6 +1,7 @@
 import { api, query } from '../api'
 import { $, errorText, escapeHtml, showMessage, textOf } from '../dom'
 import { formatAgo } from '../format'
+import { plainText } from '../markdown'
 import { icon } from '../icons'
 import { can } from '../store'
 import { createCase } from './create-case'
@@ -46,7 +47,7 @@ function render() {
         <span class="case-main">
           <span class="type-caption muted">${escapeHtml(item.caseNumber)}</span>
           <span class="type-body-strong truncate">${escapeHtml(item.title)}</span>
-          ${item.summary ? `<span class="type-caption muted truncate">${escapeHtml(item.summary)}</span>` : ''}
+          ${item.summary ? `<span class="type-caption muted truncate">${escapeHtml(plainText(item.summary))}</span>` : ''}
         </span>
         <span class="case-badges">${badgeHtml(STATUS[item.status], STATUS_TONE[item.status])}${item.priority !== 'NORMAL' ? badgeHtml(PRIORITY[item.priority], PRIORITY_TONE[item.priority]) : ''}</span>
         <span class="case-lead type-caption">

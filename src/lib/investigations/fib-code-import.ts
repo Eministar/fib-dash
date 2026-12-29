@@ -16,7 +16,7 @@ export type ImportRole = (typeof IMPORT_ROLES)[number]
 export const IMPORT_STATUSES = ['OPEN', 'ACTIVE', 'SUSPENDED', 'CLOSED', 'ARCHIVED'] as const
 export const IMPORT_PRIORITIES = ['LOW', 'NORMAL', 'HIGH', 'CRITICAL'] as const
 
-export interface ImportPersonDraft {
+export type ImportPersonDraft = {
   firstName: string
   lastName: string
   role: ImportRole
@@ -25,18 +25,18 @@ export interface ImportPersonDraft {
   /** Notiz zur Person in genau dieser Akte (z. B. vorgeworfene Delikte). */
   note: string
 }
-export interface ImportVehicleDraft {
+export type ImportVehicleDraft = {
   plate: string
   model: string
   /** Halter laut MDT (Text; wird in der Fahrzeugnotiz vermerkt). */
   owner: string
 }
-export interface ImportItemDraft {
+export type ImportItemDraft = {
   title: string
   quantity: number | null
 }
 
-export interface ImportDraft {
+export type ImportDraft = {
   title: string
   summary: string
   status: (typeof IMPORT_STATUSES)[number]
@@ -116,6 +116,49 @@ export function buildImportDraft(payload: FibPayload): ImportDraft {
     })),
     vehicles: payload.vehicles.map((v) => ({ plate: v.plate, model: v.model, owner: v.owner })),
     items: payload.items.map((i) => ({ title: i.name, quantity: i.amount > 0 ? i.amount : null })),
+  }
+}
+
+/**
+ * Zusammenfassung und Einsatzbericht einer Akte. Ohne Einsatzzeitpunkt gibt es
+ * keinen Chronologie-Eintrag (er braucht einen Zeitpunkt, der nicht erfunden
+ * werden soll) – der Bericht steht dann in der Zusammenfassung.
+ */
+export function draftTexts(draft: ImportDraft) {
+  const occurredAt = draftOccurredAt(draft)
+  if (draft.report && occurredAt) return { summary: draft.summary, report: draft.report, occurredAt }
+  return { summary: [draft.summary, draft.report && `## Einsatzbericht\n${draft.report}`].filter(Boolean).join('\n\n'), report: '', occurredAt }
+}
+
+/** Stand einer MDT-Akte samt der Familienakten, auf die ihre Zugehörigkeit passt. */
+export type SyncedDraft = ImportDraft & { dossierIds: string[] }
+
+const added = <T>(before: T[], after: T[], key: (item: T) => string) => {
+  const known = new Set(before.map(key))
+  return after.filter((item) => !known.has(key(item)))
+}
+const personKey = (person: ImportPersonDraft) => `${person.identifier || `${person.firstName} ${person.lastName}`}:${person.role}`
+
+/**
+ * Was der Abgleich an einer Akte ändert: Texte und Status nur, solange sie hier
+ * niemand bearbeitet hat; Verknüpfungen kommen hinzu, entfernt wird nichts.
+ */
+export function draftChanges(before: SyncedDraft, after: SyncedDraft, local: { title: string; status: string; summary: string | null }) {
+  const [old, now] = [draftTexts(before), draftTexts(after)]
+  const oldNotes = new Map(before.persons.map((person) => [personKey(person), person.note]))
+  return {
+    title: local.title === before.title ? after.title : local.title,
+    status: local.status === before.status ? after.status : null,
+    summary: (local.summary ?? '') === old.summary ? now.summary : local.summary,
+    persons: added(before.persons, after.persons, personKey),
+    notes: after.persons.flatMap((person) => {
+      const previous = oldNotes.get(personKey(person))
+      return person.identifier && previous !== undefined && previous !== person.note
+        ? [{ identifier: person.identifier, role: person.role, before: previous, after: person.note }] : []
+    }),
+    vehicles: added(before.vehicles, after.vehicles, (vehicle) => vehicle.plate),
+    items: added(before.items, after.items, (item) => item.title),
+    dossierIds: added(before.dossierIds, after.dossierIds, (id) => id),
   }
 }
 

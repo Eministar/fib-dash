@@ -72,6 +72,9 @@ export type MdtCaseFull = MdtCase & {
   warrants: { id: number; type: string; status: string; priority: string; person: MdtRef | null }[]
 }
 
+/** Diese Akten führt das Dashboard automatisch als Einsatzakten. */
+export const isFibCase = (item: Pick<MdtCase, 'department' | 'is_test'>) => item.department === 'FIB' && !item.is_test
+
 /** `null` in einer Liste heißt: Der Schlüssel darf den Bereich nicht lesen oder das MDT war nicht erreichbar. */
 export type MdtProfileFull = MdtProfile & {
   security_level?: number
@@ -155,9 +158,6 @@ export function normalizeName(value: string | null | undefined) {
 
 const compactPlate = (plate: string) => plate.replace(/\s+/g, '').toLowerCase()
 
-/** Zeile für eine MDT-Akte in unseren Listen. */
-export type MdtCaseRow = Pick<MdtCase, 'id' | 'title' | 'status' | 'finalized' | 'created_at'> & { families: string[] }
-export type CaseDirectory = { configured: boolean; error: string | null; items: MdtCaseRow[] }
 
 // Freitext der Beamten: Zivilisten, leere Angaben und Behörden sind keine Familie.
 const NO_FAMILY = /^(zivi(l(ist(en|in)?|person(en)?)?)?|privat|arbeitslos|unbekannt|unbk|keine?|nichts|nix|none|na|nein|lspd|lssd|sapd|bcso|pd|md|lsmd|fib|fjd)$/
