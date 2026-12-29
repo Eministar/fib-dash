@@ -599,6 +599,15 @@ impl Input {
     }
 }
 
+/// Schreibt in einem eigenen Thread. Stockt ffmpeg, wartet der Ton hier: Windows hält nur
+/// 0,4 bis 2 s vor, bei einer blockierten Aufnahme würde der Rest zu Stille.
+/// Hängt ffmpeg ganz, beendet es der Wächter (`STALL_AFTER`), und das Schreiben schlägt fehl.
+fn background_writer(mut pipe: impl Write + Send + 'static) -> mpsc::Sender<Vec<u8>> {
+    let (tx, rx) = mpsc::channel::<Vec<u8>>();
+    thread::spawn(move || rx.iter().all(|sound| pipe.write_all(&sound).is_ok()));
+    tx
+}
+
 /// Schreibt Ton im Takt der Uhr in ffmpeg. Läuft FiveM, kommt der Ton direkt aus dem
 /// Spielprozess, sonst (oder wenn von dort nichts ankommt) vom Standard-Ausgabegerät;
 /// auf Wunsch mit Mikrofon. Ist nichts zu hören, fließt Stille: So hat jeder Clip eine
@@ -636,6 +645,7 @@ fn audio_thread(
         use std::os::windows::io::AsRawHandle;
         let _ = windows::Win32::Storage::FileSystem::FlushFileBuffers(windows::Win32::Foundation::HANDLE(stdin.as_raw_handle()));
     }
+    let writer = background_writer(stdin);
     let started = Instant::now();
     // Der Ton zählt die Zeit der Aufnahme: Sekunde 0 ist der Beginn der Stille von eben.
     *epoch.lock().unwrap() = Some(SystemTime::now() - Duration::from_secs_f64(lead_in as f64 / format.rate as f64));
@@ -696,7 +706,7 @@ fn audio_thread(
         let before = choice.use_output || game.capture.is_none();
         choice.update(&from_game, &from_output);
         let after = choice.use_output || game.capture.is_none();
-        if stdin.write_all(&mix(pick(before), pick(after), &from_voice)).is_err() {
+        if writer.send(mix(pick(before), pick(after), &from_voice)).is_err() {
             break;
         }
         written += due;
@@ -1244,6 +1254,22 @@ mod tests {
         // Pakete kommen nur alle 90 ms und damit bis zu 90 ms zu spät.
         let block = RATE * 9 / 100;
         assert_eq!(gaps(&play(10, |now| now / block * block)), 0);
+    }
+
+    #[test]
+    fn stalled_ffmpeg_neither_blocks_nor_loses_sound() {
+        use std::io::Read;
+        let (mut reader, pipe) = std::io::pipe().unwrap();
+        let writer = background_writer(pipe);
+        let sound: Vec<u8> = (0..RATE * 4 * 5).map(|i| i as u8).collect();
+        // Noch liest niemand: Fünf Sekunden Ton müssen trotzdem sofort angenommen werden.
+        for part in sound.chunks(1920) {
+            writer.send(part.to_vec()).unwrap();
+        }
+        drop(writer);
+        let mut received = Vec::new();
+        reader.read_to_end(&mut received).unwrap();
+        assert!(received == sound);
     }
 
     #[test]
