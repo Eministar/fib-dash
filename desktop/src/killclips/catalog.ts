@@ -1,3 +1,4 @@
+import { convertFileSrc } from '@tauri-apps/api/core'
 import { api, query } from '../api'
 import { backend } from '../backend'
 import { $, errorText, escapeHtml, fillOptions, selectValue, type ButtonElement, type DropdownElement } from '../dom'
@@ -145,6 +146,34 @@ function loadImages() {
   }
 }
 
+// ── Vorschau: Maus auf der Kachel spielt den Clip ─────────────────────
+
+const preview = document.createElement('video')
+preview.className = 'kc-preview'
+preview.muted = preview.loop = true
+let hovered: HTMLElement | null = null
+
+function hoverPreview(thumb: HTMLElement | null) {
+  if (thumb === hovered) return
+  hovered = thumb
+  preview.remove()
+  preview.removeAttribute('src')
+  if (!thumb) return
+  const id = thumb.closest<HTMLElement>('[data-clip]')!.dataset.clip!
+  // Erst laden, wenn die Maus kurz stehen bleibt.
+  window.setTimeout(async () => {
+    if (hovered !== thumb) return
+    thumb.classList.add('loading')
+    // Ohne Vorschau bleibt das Standbild.
+    const path = await api.download(`/api/kill-clips/${id}/stream`, `${id}.mp4`).catch(() => null)
+    thumb.classList.remove('loading')
+    if (!path || hovered !== thumb) return
+    preview.src = convertFileSrc(path)
+    thumb.prepend(preview)
+    void preview.play().catch(() => {})
+  }, 200)
+}
+
 // ── Likes ────────────────────────────────────────────────────────────
 
 async function vote(clip: CatalogClip, value: 1 | -1, holder: HTMLElement) {
@@ -243,6 +272,8 @@ export function initCatalog(pickChanged: () => void) {
   })
   $('kc-catalog-refresh').addEventListener('click', () => void load())
   $('kc-catalog-more').addEventListener('click', () => void load(true))
+  $('kc-catalog-list').addEventListener('pointerover', (event) => hoverPreview((event.target as HTMLElement).closest('[data-pick]')))
+  $('kc-catalog-list').addEventListener('pointerleave', () => hoverPreview(null))
   $('kc-catalog-list').addEventListener('click', (event) => {
     const target = event.target as HTMLElement
     const tile = target.closest<HTMLElement>('[data-clip]')

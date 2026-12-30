@@ -2,14 +2,14 @@ import { listen } from '@tauri-apps/api/event'
 import { open } from '@tauri-apps/plugin-dialog'
 import { api } from '../api'
 import { backend, type MontageRequest } from '../backend'
-import { $, errorText, escapeHtml, textOf, type ButtonElement, type DropdownElement, type ProgressElement, type ValueElement } from '../dom'
+import { $, errorText, escapeHtml, textOf, type ButtonElement, type ProgressElement, type ValueElement } from '../dom'
 import { formatBytes, formatDateTime, formatDuration } from '../format'
 import { icon } from '../icons'
 import { playFile } from '../ui/clip-player'
 import { toast } from '../ui/toast'
 import { countText, picked, pickedOthers, renderPicks, type CatalogClip } from './catalog'
 
-// Montage: gewählte Kill-Clips, ein Lied und eine Länge – den Schnitt auf die Beats macht Rust.
+// Montage: gewählte Kill-Clips, ein Lied – Länge und Schnitt auf die Beats macht Rust.
 
 const PARALLEL_DOWNLOADS = 4
 
@@ -70,7 +70,6 @@ async function cut() {
   const song = textOf('kc-montage-song')
   if (!song) return toast('Wählen Sie zuerst ein Lied.', 'error')
   const chosen = [...picked.values()]
-  const seconds = Number($<DropdownElement>('kc-montage-length').value ?? 30)
   const intro = ($('kc-montage-intro') as HTMLElement & { checked: boolean }).checked
   const names = pickedOthers()
   running = true
@@ -82,7 +81,7 @@ async function cut() {
     const clips: MontageRequest['clips'] = await download(chosen)
     if (!clips.length) throw new Error('Keiner der Clips ließ sich laden.')
     status('Montage wird geschnitten …')
-    const result = await backend.montageCreate({ clips, music, seconds, intro, names })
+    const result = await backend.montageCreate({ clips, music, intro, names })
     const missing = chosen.length - clips.length
     const { unclear } = result
     const unused = clips.length - result.used - unclear
@@ -90,8 +89,7 @@ async function cut() {
       `Fertig: ${Math.round(result.seconds)} Sekunden mit ${countText(result.kills, 0)}.`,
       missing && `${missing} ${missing === 1 ? 'Clip ließ' : 'Clips ließen'} sich nicht laden.`,
       unclear && `In ${unclear === 1 ? 'einem Clip' : `${unclear} Clips`} ist der Kill nicht zu sehen, ${unclear === 1 ? 'er fehlt' : 'sie fehlen'}.`,
-      unused > 0 && `${unused} ${unused === 1 ? 'Clip hatte' : 'Clips hatten'} keinen Platz mehr – wählen Sie eine längere Montage.`,
-      unused <= 0 && result.seconds - (intro ? 6 : 0) < seconds - 5 && 'Für die volle Länge braucht es mehr Clips.',
+      unused > 0 && `${unused} ${unused === 1 ? 'Clip hatte' : 'Clips hatten'} keinen Platz mehr, das Lied ist zu kurz.`,
     ].filter(Boolean).join(' '))
     await showMontages(true)
     // Die neue steht ganz oben.

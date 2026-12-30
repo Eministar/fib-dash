@@ -166,8 +166,6 @@ export interface SessionContext {
 export interface MontageRequest {
   clips: { path: string; kills: number; agent: string; badge: string | null }[]
   music: string
-  /** Länge ohne Intro. */
-  seconds: number
   intro: boolean
   /** Dienstnummer und Name einblenden. */
   names: boolean
