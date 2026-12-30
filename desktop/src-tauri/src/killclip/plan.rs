@@ -5,8 +5,9 @@
 
 /// Ausschnitte mit höchstens so viel Lücke werden zu einem durchgehenden Stück.
 const JOIN_GAP: f64 = 1.0;
-/// Darunter sieht 720p unbrauchbar aus – dann lieber auf mehrere Videos verteilen.
-const MIN_VIDEO_BITRATE: f64 = 2_500_000.0;
+/// Darunter wird 1080p matschig, erst recht vergrößert in einer Montage – dann lieber auf
+/// mehrere Videos verteilen.
+const MIN_VIDEO_BITRATE: f64 = 6_000_000.0;
 const MAX_VIDEO_BITRATE: f64 = 12_000_000.0;
 pub const AUDIO_BITRATE: f64 = 128_000.0;
 /// Reserve für MP4-Container und Schwankungen des Encoders.
@@ -58,8 +59,11 @@ pub fn plan(kills: &[f64], clip_len: f64, pre: f64, post: f64, limit_bytes: u64)
     for (start, end) in ranges(kills, clip_len, pre, post) {
         let mut cursor = start;
         while end - cursor > max_duration {
-            pieces.push((cursor, cursor + max_duration));
-            cursor += max_duration;
+            // Am liebsten nach dem Nachlauf eines Kills, nicht mitten im nächsten.
+            let cut = kills.iter().map(|kill| kill + post).filter(|cut| *cut > cursor + 1.0 && *cut <= cursor + max_duration).fold(0.0, f64::max);
+            let cut = if cut > 0.0 { cut } else { cursor + max_duration };
+            pieces.push((cursor, cut));
+            cursor = cut;
         }
         pieces.push((cursor, end));
     }
@@ -81,15 +85,8 @@ pub fn plan(kills: &[f64], clip_len: f64, pre: f64, post: f64, limit_bytes: u64)
         .map(|ranges| {
             let duration: f64 = ranges.iter().map(|(a, b)| b - a).sum::<f64>().max(0.1);
             let bitrate = (budget_bits / duration - AUDIO_BITRATE).clamp(MIN_VIDEO_BITRATE, MAX_VIDEO_BITRATE);
-            let (height, fps) = if bitrate >= 6_000_000.0 {
-                (1080, 60)
-            } else if bitrate >= 3_500_000.0 {
-                (720, 60)
-            } else {
-                (720, 30)
-            };
             let kills_inside = kills.iter().filter(|k| ranges.iter().any(|(a, b)| *k >= a && *k <= b)).count().max(1);
-            Output { ranges, kills: kills_inside, video_bitrate: bitrate as u32, height, fps }
+            Output { ranges, kills: kills_inside, video_bitrate: bitrate as u32, height: 1080, fps: 60 }
         })
         .collect()
 }
@@ -139,7 +136,7 @@ mod tests {
 
     #[test]
     fn too_much_for_ten_megabytes_is_split() {
-        // 10 MB tragen bei Mindestqualität ~26 s – 8 × 6 s müssen geteilt werden.
+        // 10 MB tragen bei Mindestqualität ~11 s – 8 × 6 s müssen geteilt werden.
         let kills: Vec<f64> = (0..8).map(|i| 20.0 + i as f64 * 40.0).collect();
         let out = plan(&kills, 400.0, 3.0, 3.0, 10 * MB);
         assert!(out.len() >= 2, "{out:?}");
@@ -147,6 +144,15 @@ mod tests {
         for o in &out {
             assert!(estimated_bytes(o) <= 10.0 * MB as f64, "{o:?}");
         }
+    }
+
+    #[test]
+    fn long_fight_is_not_cut_in_front_of_a_kill() {
+        // Vorlauf 6 s, Nachlauf 3 s: ein Stück von 24 s mit vier Kills.
+        let out = plan(&[10.0, 16.0, 22.0, 25.0], 60.0, 6.0, 3.0, 10 * MB);
+        assert_eq!(out.iter().flat_map(|o| o.ranges.clone()).collect::<Vec<_>>(), [(4.0, 13.0), (13.0, 19.0), (19.0, 28.0)]);
+        assert_eq!(out.iter().map(|o| o.kills).sum::<usize>(), 4);
+        assert!(out.iter().all(|o| o.height == 1080));
     }
 
     #[test]

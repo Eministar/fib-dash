@@ -132,13 +132,17 @@ struct Moment {
     left: f64,
     /// Mittlere Helligkeit, 0 bis 255.
     light: f64,
-    /// Am Aufleuchten erkannt, nicht nur geschätzt.
+    /// Im Bild erkannt, nicht nur geschätzt.
     seen: bool,
 }
 
 const LOOK_W: usize = 160;
 const LOOK_H: usize = 90;
 const LOOK_FPS: f64 = 30.0;
+/// Unter dem verkleinerten Bild hängt in voller Auflösung (720p) die Stelle, an der das Spiel
+/// oben links „Du hast … getötet“ meldet.
+const MESSAGE_H: usize = 300;
+const MESSAGE_AT: &str = "16:130";
 
 /// Wie türkis der Bildrand gegenüber dem Bild direkt daneben ist. Beim Kill leuchtet er im Spiel
 /// eine halbe Sekunde lang auf. Es zählt die schwächste der vier Seiten, damit weder Himmel noch
@@ -164,11 +168,35 @@ fn border_glow(frame: &[u8]) -> f64 {
     .unwrap() as f64
 }
 
-/// Beginn und Stärke jedes Aufleuchtens.
-fn flashes(glow: &[f64]) -> Vec<(usize, f64)> {
+/// Wie hell die dunkelsten Stellen sind. Manche haben beim Kill statt des Rands einen weißen
+/// Nebel über dem ganzen Bild eingestellt.
+fn darkest(frame: &[u8]) -> f64 {
+    let mut light: Vec<u32> = frame.chunks_exact(3).map(|p| p.iter().map(|v| *v as u32).sum()).collect();
+    let tenth = light.len() / 10;
+    *light.select_nth_unstable(tenth).1 as f64 / 3.0
+}
+
+/// Länge aller grünen Zeitbalken unter den Kill-Meldungen, in Pixeln. Sie beginnen immer genau
+/// an derselben Stelle, anders als Grünes im Spiel dahinter. Eigene Tode haben rote.
+fn message_bars(area: &[u8]) -> usize {
+    let green = |x: usize, y: usize| {
+        let i = (y * LOOK_W + x) * 3;
+        let (r, g, b) = (area[i] as i32, area[i + 1] as i32, area[i + 2] as i32);
+        g > 130 && g - r > 55 && g - b > 25
+    };
+    let bar = |y: usize| {
+        let clear = |y: usize| (8..20).filter(|x| green(*x, y)).count() < 3;
+        let starts = !(1..4).any(|x| green(x, y)) && (8..12).all(|x| green(x, y));
+        if starts && clear(y - 5) && clear(y + 5) { (8..LOOK_W).take_while(|x| green(*x, y)).count() } else { 0 }
+    };
+    (5..MESSAGE_H - 5).filter(|y| bar(*y) > 0 && (*y == 5 || bar(y - 1) == 0)).map(|y| bar(y).max(bar((y + 1).min(MESSAGE_H - 6)))).sum()
+}
+
+/// Beginn und Stärke jedes Abschnitts über `limit`.
+fn flashes(values: &[f64], limit: f64) -> Vec<(usize, f64)> {
     let mut found: Vec<(usize, f64)> = Vec::new();
     let mut last_lit = None;
-    for (i, &value) in glow.iter().enumerate().filter(|(_, value)| **value > 12.0) {
+    for (i, &value) in values.iter().enumerate().filter(|(_, value)| **value > limit) {
         match found.last_mut() {
             Some(flash) if last_lit.is_some_and(|last| i - last <= 5) => flash.1 = flash.1.max(value),
             _ => found.push((i, value)),
@@ -178,7 +206,47 @@ fn flashes(glow: &[f64]) -> Vec<(usize, f64)> {
     found
 }
 
-/// Ohne sichtbares Aufleuchten (im Spiel abgeschaltet): Die Kill-Meldung liegt immer gleich weit
+/// In welchen Bildern ein Kill aufleuchtet. Die Meldung haben alle, sie kommt aber etwas später;
+/// Rand und Nebel sind genau, aber abschaltbar. Dazu, ob dabei Nebel aufzieht.
+fn kill_frames(glow: &[f64], fog: &[f64], bars: &[usize], kills: usize) -> Vec<(usize, bool)> {
+    // Wie viel es gegenüber der letzten halben Sekunde mehr wurde.
+    let grown = |values: &[f64], back: usize| -> Vec<f64> {
+        (0..values.len()).map(|i| values[i] - values[i.saturating_sub(back)..i.saturating_sub(1).max(1).min(values.len())].iter().copied().fold(f64::MIN, f64::max)).collect()
+    };
+    // Eine Meldung steht länger als ein Bild.
+    let bars: Vec<f64> = (0..bars.len()).map(|i| bars[i].min(*bars.get(i + 1).unwrap_or(&0)) as f64).collect();
+    let rim: Vec<usize> = flashes(glow, 12.0).into_iter().map(|(i, _)| i).collect();
+    let mist: Vec<usize> = flashes(&grown(fog, 6), 30.0).into_iter().map(|(i, _)| i).collect();
+    let lights: Vec<usize> = rim.iter().chain(&mist).copied().collect();
+    let mut messages: Vec<usize> = Vec::new();
+    for (i, _) in flashes(&grown(&bars, 15), 70.0) {
+        if messages.last().is_none_or(|last| i - last > 15) {
+            messages.push(i);
+        }
+    }
+    // (Bild, ob es dabei leuchtet)
+    let mut found: Vec<(usize, bool)> = messages
+        .into_iter()
+        .map(|message| match lights.iter().filter(|light| **light <= message + 2 && message <= **light + 20).max() {
+            Some(light) => (*light, true),
+            None => (message.saturating_sub(2), false),
+        })
+        .collect();
+    for light in rim {
+        if found.iter().all(|(i, _)| i.abs_diff(light) > 20) {
+            found.push((light, true));
+        }
+    }
+    // Leuchtet es schon ganz am Anfang, war der Kill vor dem Clip.
+    found.retain(|(i, _)| *i as f64 > 0.4 * LOOK_FPS);
+    found.sort_by_key(|(i, lit)| (!lit, *i));
+    found.truncate(kills);
+    let mut frames: Vec<(usize, bool)> = found.into_iter().map(|(i, _)| (i, mist.contains(&i))).collect();
+    frames.sort();
+    frames
+}
+
+/// Nichts zu erkennen: Die Kill-Meldung liegt immer gleich weit
 /// vor dem Ende des Clips, der Kill kurz davor.
 fn guessed_moment(duration: f64, kills: u32) -> f64 {
     let after = if duration / kills as f64 > 11.0 { 5.0 } else { 3.0 };
@@ -204,18 +272,23 @@ fn find_kills(ffmpeg: &Path, clip: usize, source: &Source) -> Vec<Moment> {
     if source.kills == 0 || duration < 1.5 {
         return Vec::new();
     }
-    let look = format!("fps={LOOK_FPS},scale={LOOK_W}:{LOOK_H}:flags=area,format=rgb24");
-    let output = command(ffmpeg).args(["-hide_banner", "-loglevel", "error", "-i"]).arg(&source.path).args(["-an", "-vf", &look, "-f", "rawvideo", "-"]).output();
-    let frames = output.map(|o| o.stdout).unwrap_or_default();
-    let frames: Vec<&[u8]> = frames.chunks_exact(LOOK_W * LOOK_H * 3).collect();
+    let look = format!(
+        "[0:v]fps={LOOK_FPS},scale=1280:720,split[a][b];[a]scale={LOOK_W}:{LOOK_H}:flags=area[small];[b]crop={LOOK_W}:{MESSAGE_H}:{MESSAGE_AT}[text];[small][text]vstack,format=rgb24"
+    );
+    let output = command(ffmpeg).args(["-hide_banner", "-loglevel", "error", "-i"]).arg(&source.path).args(["-an", "-filter_complex", &look, "-f", "rawvideo", "-"]).output();
+    let output = output.map(|o| o.stdout).unwrap_or_default();
+    let (frames, texts): (Vec<&[u8]>, Vec<&[u8]>) = output.chunks_exact(LOOK_W * (LOOK_H + MESSAGE_H) * 3).map(|frame| frame.split_at(LOOK_W * LOOK_H * 3)).unzip();
     let glow: Vec<f64> = frames.iter().map(|frame| border_glow(frame)).collect();
-    // Leuchtet es schon im ersten Bild, war der Kill vor dem Clip.
-    let mut found: Vec<(usize, f64)> = flashes(&glow).into_iter().filter(|(i, _)| *i as f64 > 0.4 * LOOK_FPS).collect();
-    found.sort_by(|a, b| b.1.total_cmp(&a.1));
-    found.truncate(source.kills as usize);
-    found.sort_by_key(|(i, _)| *i);
+    let fog: Vec<f64> = frames.iter().map(|frame| darkest(frame)).collect();
+    let bars: Vec<usize> = texts.iter().map(|text| message_bars(text)).collect();
+    let found = kill_frames(&glow, &fog, &bars, source.kills as usize);
     let sound = if found.is_empty() { Vec::new() } else { decode(ffmpeg, &source.path, 0.0, duration) };
-    let mut times: Vec<f64> = found.into_iter().map(|(i, _)| shot_before(&sound, i as f64 / LOOK_FPS)).collect();
+    let mut times: Vec<f64> = found
+        .into_iter()
+        // Der Nebel überstrahlt alles: In der Zeitlupe käme er sonst sichtbar nach dem Beat.
+        .map(|(i, misty)| if misty { i as f64 / LOOK_FPS } else { shot_before(&sound, i as f64 / LOOK_FPS) })
+        .collect();
+
     let seen = !times.is_empty();
     if !seen {
         times.push(guessed_moment(duration, source.kills));
@@ -223,7 +296,7 @@ fn find_kills(ffmpeg: &Path, clip: usize, source: &Source) -> Vec<Moment> {
     times
         .into_iter()
         .map(|at| {
-            let light = frames.get((at * LOOK_FPS) as usize).map_or(90.0, |f| f.iter().map(|v| *v as f64).sum::<f64>() / f.len() as f64);
+            let light = frames.get(((at - 0.3).max(0.0) * LOOK_FPS) as usize).map_or(90.0, |f| f.iter().map(|v| *v as f64).sum::<f64>() / f.len() as f64);
             Moment { clip, at, left: (duration - at).max(0.0), light, seen }
         })
         .collect()
@@ -717,6 +790,8 @@ fn shot_filter(input: usize, shot: &Shot, first: bool, last: bool, label: Option
         }
     }
     let (calm, wild) = ((calm * FPS).floor().max(3.0) / FPS, (wild * FPS).ceil().min(shot.frames as f64 - 3.0) / FPS);
+    // Für Discord klein gerechnete Clips haben Klötzchen, die vergrößert stark auffallen: glätten,
+    // vergrößern, nachschärfen.
     // Dunkle Clips sind auf dem Handy sonst kaum zu erkennen.
     let gamma = (85.0 / shot.light.max(1.0)).powf(0.7).clamp(1.0, 1.6);
     let fade = if last { format!(",fade=t=out:st={:.4}:d=0.7", end - 0.7) } else { String::new() };
@@ -731,7 +806,7 @@ fn shot_filter(input: usize, shot: &Shot, first: bool, last: bool, label: Option
     });
     format!(
         "color=c=black:s=1080x1920:r=60[bg];\
-         [{input}:v]settb=1/90000,{retime},crop=trunc(ih*9/32)*2:ih,split=3[a][b][c];\
+         [{input}:v]settb=1/90000,{retime},crop=trunc(ih*9/32)*2:ih,deblock=filter=strong:block=8:alpha=0.12:beta=0.07,hqdn3d=2:1.5:5:4,split=3[a][b][c];\
          [a]trim=end={calm:.4},fps=60:start_time=0,trim=end={calm:.4}[fast];\
          [b]trim=start={:.4}:end={:.4},minterpolate=fps=60:mi_mode=mci:mc_mode=obmc:me_mode=bilat:search_param=16,\
          fps=60,trim=start={calm:.4}:end={wild:.4},setpts=PTS-STARTPTS[slow];\
@@ -739,8 +814,8 @@ fn shot_filter(input: usize, shot: &Shot, first: bool, last: bool, label: Option
          [fast][slow][out]concat=n=3,\
          eq=contrast=1.08:saturation=1.22:gamma={gamma:.3},\
          tpad=stop_mode=clone:stop_duration=20,\
-         scale=w='trunc(540*({zoom}))*2':h='trunc(960*({zoom}))*2':eval=frame:flags=bicubic,setsar=1[clip];\
-         [bg][clip]overlay=x='(W-w)/2+16*exp(-9*{since})*{after}*sin(75*t)':y='(H-h)/2+12*exp(-9*{since})*{after}*cos(88*t)',\
+         scale=w='trunc(540*({zoom}))*2':h='trunc(960*({zoom}))*2':eval=frame:flags=lanczos,setsar=1[clip];\
+         [bg][clip]overlay=x='(W-w)/2+16*exp(-9*{since})*{after}*sin(75*t)':y='(H-h)/2+12*exp(-9*{since})*{after}*cos(88*t)',cas=0.6,\
          rgbashift=rh=7:bh=-7:enable='between(t,{kill:.4},{:.4})',\
          eq=brightness='0.2*exp(-15*{since})*{after}':eval=frame,vignette=PI/8{name}{fade},format=yuv420p,settb=1/60",
         calm - 0.1,
@@ -860,7 +935,7 @@ fn build(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progre
         run(piece
             .args(["-ss", &format!("{:.4}", shot.from), "-t", &format!("{needed:.4}"), "-i"])
             .arg(&source.path)
-            .args(["-filter_complex", &format!("{filter}[v]"), "-map", "[v]", "-an", "-frames:v", &frames.to_string(), "-c:v", codec])
+            .args(["-filter_complex", &format!("{filter}[v]"), "-map", "[v]", "-an", "-frames:v", &frames.to_string(), "-pix_fmt", "yuv420p", "-c:v", codec])
             .args(codec_args)
             .args(["-b:v", "14M", "-maxrate", "20M", "-bufsize", "28M", "-bf", "0", "-g", "60", "-video_track_timescale", "15360", &format!("stueck{i}.mp4")]))
         .map_err(|error| format!("Clip von {} ließ sich nicht schneiden: {error}", source.agent))?;
@@ -970,7 +1045,43 @@ mod tests {
         glow[20..35].fill(50.0);
         glow[27] = 0.0; // Ein Aussetzer trennt nicht.
         glow[70..80].fill(30.0);
-        assert_eq!(flashes(&glow), [(20, 50.0), (70, 30.0)]);
+        assert_eq!(flashes(&glow, 12.0), [(20, 50.0), (70, 30.0)]);
+    }
+
+    #[test]
+    fn message_finds_the_kill_without_any_glow() {
+        let mut area = vec![40u8; LOOK_W * MESSAGE_H * 3];
+        let mut paint = |x: std::ops::Range<usize>, y: usize| x.for_each(|x| area[(y * LOOK_W + x) * 3..][..3].copy_from_slice(&[60, 210, 120]));
+        // Balken der Meldung, darunter ein grüner Zaun quer durchs Bild.
+        (70..73).for_each(|y| paint(6..146, y));
+        (200..203).for_each(|y| paint(0..160, y));
+        assert_eq!(message_bars(&area), 138);
+
+        let dark = vec![0.0; 300];
+        // Meldungen in Bild 60 und (darunter, während die erste noch läuft) 150; kurz verdeckt bei 100.
+        let bars: Vec<usize> = (0..300).map(|i| if i == 100 { 0 } else { [60, 150].iter().filter(|m| i >= **m).map(|m| 140usize.saturating_sub(i - m)).sum() }).collect();
+        assert_eq!(kill_frames(&dark, &dark, &bars, 9), [(58, false), (148, false)]);
+        // Ein einzelnes grünes Bild ist keine Meldung.
+        assert!(kill_frames(&dark, &dark, &(0..300).map(|i| if i == 90 { 123 } else { 0 }).collect::<Vec<_>>(), 9).is_empty());
+        // Der Nebel bei 147 ist genauer als die Meldung; Nebel ohne Meldung zählt nicht.
+        let fog: Vec<f64> = (0..300).map(|i| if (147..165).contains(&i) || (240..250).contains(&i) { 120.0 } else { 10.0 }).collect();
+        assert_eq!(kill_frames(&dark, &fog, &bars, 9), [(58, false), (147, true)]);
+        assert_eq!(kill_frames(&dark, &fog, &bars, 1), [(147, true)]);
+        // Schon im ersten Bild da: Der Kill war vor dem Clip.
+        assert!(kill_frames(&dark, &dark, &bars[62..140], 9).is_empty());
+    }
+
+    /// Kills in echten Clips: `FIB_FFMPEG`, `FIB_CLIPS` (Ordner).
+    #[test]
+    #[ignore]
+    fn lists_kills_of_real_clips() {
+        let ffmpeg = PathBuf::from(std::env::var("FIB_FFMPEG").unwrap());
+        let mut paths: Vec<PathBuf> = std::fs::read_dir(std::env::var("FIB_CLIPS").unwrap()).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "mp4")).collect();
+        paths.sort();
+        for path in paths {
+            let found = find_kills(&ffmpeg, 0, &Source { path: path.clone(), kills: 20, agent: String::new(), badge: None });
+            println!("KILLS {} {:?} {}", path.file_name().unwrap().to_string_lossy(), found.iter().map(|m| (m.at * 100.0).round() / 100.0).collect::<Vec<_>>(), if found[0].seen { "" } else { "geschätzt" });
+        }
     }
 
     #[test]

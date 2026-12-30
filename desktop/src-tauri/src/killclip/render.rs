@@ -125,7 +125,7 @@ mod tests {
             .unwrap();
         assert!(ok.success());
 
-        let limit = 10 * 1024 * 1024;
+        let limit = 20 * 1024 * 1024;
         let outputs = plan::plan(&[10.0, 12.0, 40.0], 60.0, 3.0, 3.0, limit);
         assert_eq!(outputs.len(), 1);
         let started = std::time::Instant::now();

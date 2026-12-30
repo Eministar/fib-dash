@@ -36,8 +36,6 @@ const SEGMENT_SECONDS: u32 = 2;
 /// schreibt nur noch Ton weiter.
 const STALL_AFTER: Duration = Duration::from_secs(10);
 const WATCH_INTERVAL: Duration = Duration::from_secs(2);
-/// So viel später als der Ton darf das erste Bild kommen (Sekunden).
-const MAX_VIDEO_DELAY: f64 = 2.0;
 /// So lange wartet das Speichern, bis die Aufnahme den gewünschten Zeitpunkt erreicht hat.
 const SAVE_WAIT: Duration = Duration::from_secs(8);
 /// ffmpeg trägt hier jedes fertige Stück mit Anfang und Ende ein.
@@ -134,8 +132,8 @@ struct Running {
     _job: Option<Job>,
     audio_stop: Arc<AtomicBool>,
     audio_source: Arc<Mutex<String>>,
-    /// Uhrzeit bei Sekunde 0 der Aufnahme; steht fest, sobald ffmpeg liest.
-    epoch: Arc<Mutex<Option<SystemTime>>>,
+    /// Uhrzeit bei Sekunde 0 der Aufnahme.
+    epoch: SystemTime,
     ring: usize,
     started: Instant,
     encoder: &'static Encoder,
@@ -617,7 +615,7 @@ fn audio_thread(
     microphone: bool,
     stop: Arc<AtomicBool>,
     source_label: Arc<Mutex<String>>,
-    epoch: Arc<Mutex<Option<SystemTime>>>,
+    epoch: SystemTime,
     format_tx: mpsc::SyncSender<AudioFormat>,
     stdin_rx: mpsc::Receiver<ChildStdin>,
 ) {
@@ -647,8 +645,9 @@ fn audio_thread(
     }
     let writer = background_writer(stdin);
     let started = Instant::now();
-    // Der Ton zählt die Zeit der Aufnahme: Sekunde 0 ist der Beginn der Stille von eben.
-    *epoch.lock().unwrap() = Some(SystemTime::now() - Duration::from_secs_f64(lead_in as f64 / format.rate as f64));
+    // Die Stille bis jetzt auffüllen: Sekunde 0 ist für den Ton wie fürs Bild `epoch`.
+    let since = (epoch.elapsed().unwrap_or_default().as_secs_f64() * format.rate as f64) as usize;
+    let _ = writer.send(vec![0; since.saturating_sub(lead_in) * frame_bytes]);
     let (mut game, mut output, mut voice) = (Input::new(), Input::new(), Input::new());
     let mut choice = SourceChoice::default();
     let mut game_pid = None;
@@ -751,20 +750,6 @@ fn choose_pieces(pieces: &[Piece], from: f64, ring: usize) -> &[Piece] {
     &kept[kept.iter().take_while(|piece| piece.end <= from).count()..]
 }
 
-/// Wann das Video bei Sekunde 0 war. Die Uhr läuft ab dem ersten Ton, das erste Bild kommt
-/// aber erst, wenn Bildschirm und Encoder bereit sind, und zählt trotzdem ab 0. Ohne diese
-/// Korrektur begänne ein Kill-Clip um die Startzeit zu spät.
-/// `finished`: Ende jedes Stücks in Sekunden und wann seine Datei fertig war. Die Datei ist
-/// nie vor ihrem letzten Bild fertig, das schnellste Stück kommt der Wahrheit also am nächsten.
-fn video_epoch(epoch: SystemTime, finished: impl Iterator<Item = (f64, SystemTime)>) -> SystemTime {
-    let delay = finished
-        .filter_map(|(end, at)| Some(at.duration_since(epoch).ok()?.as_secs_f64() - end))
-        .reduce(f64::min)
-        .unwrap_or(0.0);
-    // Mehr ist kein später Start, sondern ein überlasteter Encoder.
-    epoch + Duration::from_secs_f64(delay.clamp(0.0, MAX_VIDEO_DELAY))
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Video {
     fps: u32,
@@ -836,6 +821,15 @@ impl Load {
     }
 }
 
+/// Filter, der dem Bild seine Uhrzeit seit `epoch` gibt. `ddagrab` zählt sonst ab dem ersten
+/// Bild, und das kommt erst, wenn Bildschirm und Encoder bereit sind: Um diese halbe bis ganze
+/// Sekunde lief der Ton in jedem Clip hinterher.
+fn stamp_from(epoch: SystemTime, fps: u32) -> String {
+    let micros = epoch.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_micros();
+    // Auf ganze Bilder gerundet, sonst fallen laufend Bilder zwischen zwei Plätze und weg.
+    format!("setpts='if(eq(N,0),st(0,round((RTCTIME-{micros})*{fps}/1000000)/{fps}));PTS+ld(0)/TB'")
+}
+
 fn is_stalled(running_for: Duration, last_finished: Option<Duration>) -> bool {
     last_finished.unwrap_or(running_for).min(running_for) > STALL_AFTER
 }
@@ -890,7 +884,7 @@ impl Recorder {
 
     /// Wie weit das letzte fertige Stück hinter der Uhr liegt, in Sekunden.
     fn lag(&self, dir: &Path) -> Option<f64> {
-        let epoch = (*self.running.lock().unwrap().as_ref()?.epoch.lock().unwrap())?;
+        let epoch = self.running.lock().unwrap().as_ref()?.epoch;
         let end = parse_pieces(&std::fs::read_to_string(dir.join(PIECE_LIST)).ok()?).last()?.end;
         Some(epoch.elapsed().ok()?.as_secs_f64() - end)
     }
@@ -1029,11 +1023,10 @@ impl Recorder {
         let audio_source = Arc::new(Mutex::new(String::from("wird gesucht …")));
         let label = audio_source.clone();
         let (audio, microphone) = (config.audio, config.microphone);
-        let epoch = Arc::new(Mutex::new(None));
-        let audio_epoch = epoch.clone();
+        let epoch = SystemTime::now();
         thread::Builder::new()
             .name("self-clip-ton".into())
-            .spawn(move || audio_thread(audio, microphone, audio_stop, label, audio_epoch, format_tx, stdin_rx))
+            .spawn(move || audio_thread(audio, microphone, audio_stop, label, epoch, format_tx, stdin_rx))
             .map_err(|e| e.to_string())?;
         let format = format_rx.recv_timeout(Duration::from_secs(5)).map_err(|_| "Tonaufnahme startet nicht".to_string())?;
 
@@ -1048,10 +1041,11 @@ impl Recorder {
             .args(["-hide_banner", "-loglevel", "error", "-nostats", "-stats_period", "2", "-progress"])
             .arg(dir.join(PROGRESS))
             .arg("-filter_complex")
-            .arg(format!("ddagrab=output_idx=0:framerate={fps}:draw_mouse=0{filter}[v]"))
+            .arg(format!("ddagrab=output_idx=0:framerate={fps}:draw_mouse=0,{}{filter}[v]", stamp_from(epoch, fps)))
             .args(["-thread_queue_size", "1024", "-f", if format.float { "f32le" } else { "s16le" }])
             .args(["-ar", &format.rate.to_string(), "-ac", &format.channels.to_string(), "-i", "pipe:0"])
-            .args(["-map", "[v]", "-map", "0:a", "-c:v", encoder.codec])
+            // `setpts` vergisst die Bildrate; ohne Angabe nähme ffmpeg 25 fps.
+            .args(["-map", "[v]", "-map", "0:a", "-r", &fps.to_string(), "-c:v", encoder.codec])
             .args(encoder.args)
             .args(["-b:v", &format!("{bitrate}M"), "-maxrate", &format!("{bitrate}M"), "-bufsize", &format!("{}M", bitrate * 2)])
             .args(["-g", &(fps * SEGMENT_SECONDS).to_string()])
@@ -1093,8 +1087,7 @@ impl Recorder {
         let (epoch, ring) = {
             let guard = self.running.lock().unwrap();
             let running = guard.as_ref().ok_or(NOTHING)?;
-            let epoch = *running.epoch.lock().unwrap();
-            (epoch.ok_or(NOTHING)?, running.ring)
+            (running.epoch, running.ring)
         };
         let requested_at = SystemTime::now();
         let requested = requested_at.duration_since(epoch).unwrap_or_default().as_secs_f64();
@@ -1106,10 +1099,6 @@ impl Recorder {
             }
             thread::sleep(Duration::from_millis(100));
         };
-        // Das älteste noch vorhandene Stück überschreibt ffmpeg vielleicht gerade.
-        let intact = &pieces[pieces.len().saturating_sub(ring.saturating_sub(2))..];
-        let epoch = video_epoch(epoch, intact.iter().filter_map(|piece| Some((piece.end, std::fs::metadata(dir.join(&piece.name)).ok()?.modified().ok()?))));
-        let requested = requested_at.duration_since(epoch).unwrap_or_default().as_secs_f64();
         let chosen = choose_pieces(&pieces, requested - seconds as f64, ring);
         let end = chosen.last().ok_or(NOTHING)?.end;
         let files: Vec<PathBuf> = chosen.iter().map(|piece| dir.join(&piece.name)).collect();
@@ -1366,17 +1355,20 @@ mod tests {
         assert_eq!(video_settings(&config, false), Video { fps: 30, bitrate_mbps: 6, height: 720 });
     }
 
+    /// `FIB_FFMPEG`: Ein Bild, das 1 s nach dem Start der Uhr kommt, steht auch bei Sekunde 1.
     #[test]
-    fn late_first_frame_shifts_the_video_clock() {
-        let start = SystemTime::now();
-        let after = |seconds: f64| start + Duration::from_secs_f64(seconds);
-        // Bild kommt 1,2 s nach dem Ton; Stücke werden unterschiedlich schnell fertig.
-        let pieces = [(2.0, after(3.9)), (4.0, after(5.2)), (6.0, after(7.6))];
-        let shift = video_epoch(start, pieces.into_iter()).duration_since(start).unwrap().as_secs_f64();
-        assert!((shift - 1.2).abs() < 0.001, "{shift}");
-        assert_eq!(video_epoch(start, std::iter::empty()), start);
-        assert_eq!(video_epoch(start, [(2.0, after(30.0))].into_iter()), after(MAX_VIDEO_DELAY));
-        assert_eq!(video_epoch(start, [(2.0, after(1.9))].into_iter()), start);
+    #[ignore]
+    fn late_first_frame_keeps_its_time() {
+        let epoch = SystemTime::now() - Duration::from_secs(1);
+        let out = command(&PathBuf::from(std::env::var("FIB_FFMPEG").unwrap()))
+            .args(["-hide_banner", "-f", "lavfi", "-i", "color=s=64x64:r=10:d=0.3", "-vf", &format!("{},showinfo", stamp_from(epoch, 10)), "-f", "null", "-"])
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&out.stderr).into_owned();
+        let times: Vec<f64> = log.split("pts_time:").skip(1).map(|rest| rest.split_whitespace().next().unwrap().parse().unwrap()).collect();
+        assert_eq!(times.len(), 3, "{log}");
+        assert!((1.0..3.0).contains(&times[0]), "{times:?}");
+        assert!((times[2] - times[0] - 0.2).abs() < 0.11, "{times:?}");
     }
 
     #[test]
