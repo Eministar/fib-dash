@@ -1,21 +1,23 @@
 import { penaltiesOf, penaltyText, sumPenalties, type Penalty } from '../../../src/lib/laws/penalty'
 import { api } from '../api'
-import { $, errorText, escapeHtml, showMessage, textOf, type ButtonElement, type DropdownElement, type ValueElement } from '../dom'
+import { $, errorText, escapeHtml, showMessage, textOf, type ButtonElement, type ValueElement } from '../dom'
 import { formatDateTime } from '../format'
 import { changedNorm, changeText, newChanges, type LawChange } from '../law-changes'
-import { searchNorms, type Norm } from '../law-search'
+import { lawLines, searchNorms, type Norm } from '../law-search'
 import { notify } from '../ui/notify'
 
 export type { LawChange }
 
 type LawNorm = Norm & { law: string; section: string | null }
-type Laws = { syncedAt: string; origin: 'live' | 'fallback'; laws: { abbr: string; name: string }[]; norms: LawNorm[] }
+type Laws = { syncedAt: string; origin: 'live' | 'fallback'; laws: { abbr: string; name: string; /** Fehlt bei älteren Servern. */ group?: string }[]; norms: LawNorm[] }
 type Entry = LawNorm & { penalties: Penalty[] }
 type Pick = { label: string; title: string; he: number; money: number }
 
 let laws: Laws['laws'] = []
 let norms: Entry[] = []
 let shown: Entry[] = []
+/** Kürzel des geöffneten Gesetzes; leer = Übersicht bzw. Suche in allen. */
+let openLaw = ''
 let picks: Pick[] = []
 let changes: LawChange[] = []
 
@@ -66,25 +68,82 @@ export function hideLaws() {
 
 // ── Gesetzbuch ───────────────────────────────────────────────────────
 
-function renderList() {
-  const law = $<DropdownElement>('laws-law').value ?? ''
-  const penal = ($('laws-penal') as HTMLElement & { checked: boolean }).checked
-  shown = searchNorms(norms, textOf('laws-query')).filter((norm) => (!law || norm.law === law) && (!penal || norm.penalties.length))
+const penalSwitch = () => $<HTMLElement & { checked: boolean }>('laws-penal')
+const count = (n: number) => (n === 1 ? '1 Paragraf' : `${n} Paragrafen`)
+
+/** Startansicht: die Gesetze nach Bereich statt aller Paragrafen auf einmal. */
+function booksHtml(pool: Entry[]) {
+  const sizes = new Map<string, number>()
+  for (const { law } of pool) sizes.set(law, (sizes.get(law) ?? 0) + 1)
+  const groups = new Map<string, string[]>()
+  for (const { abbr, name, group = 'Gesetze' } of laws) {
+    const size = sizes.get(abbr)
+    if (!size) continue
+    if (!groups.has(group)) groups.set(group, [])
+    groups.get(group)!.push(`
+      <button type="button" class="card laws-tile" data-law="${escapeHtml(abbr)}">
+        <strong>${escapeHtml(abbr)}</strong>
+        <span class="type-caption muted">${count(size)}</span>
+        <span class="laws-tile-name">${escapeHtml(name)}</span>
+      </button>`)
+  }
+  return [...groups].map(([group, tiles]) =>
+    `<h2 class="type-caption muted laws-heading">${escapeHtml(group)}</h2><div class="laws-tiles">${tiles.join('')}</div>`).join('')
+}
+
+const textHtml = (text: string) => lawLines(text).map((line) => line.mark
+  ? `<p class="laws-line${line.item ? ' item' : ''}"><span>${escapeHtml(line.mark)}</span> <span>${escapeHtml(line.text)}</span></p>`
+  : `<p>${escapeHtml(line.text)}</p>`).join('')
+
+/** `offset`: Stelle des ersten Eintrags in `shown`. */
+function normsHtml(entries: Entry[], offset: number) {
   let heading = ''
-  $('laws-list').innerHTML = shown.map((norm, i) => {
-    const next = [laws.find((entry) => entry.abbr === norm.law)?.name ?? norm.law, norm.section].filter(Boolean).join(' · ')
-    const title = next === heading ? '' : `<h2 class="type-caption muted laws-heading">${escapeHtml(next)}</h2>`
+  return entries.map((norm, k) => {
+    const i = offset + k
+    const name = laws.find((entry) => entry.abbr === norm.law)?.name ?? norm.law
+    // Im geöffneten Gesetz steht der Name schon oben.
+    const next = [!openLaw && name, norm.section].filter(Boolean).join(' · ')
+    const title = !next || next === heading ? '' : `<h3 class="type-caption muted laws-heading">${escapeHtml(next)}</h3>`
     heading = next
     const several = norm.penalties.length > 1
     return `${title}
     <details class="laws-item">
       <summary>
         <span><strong>${escapeHtml(norm.label)}</strong> ${escapeHtml(norm.title)}</span>
-        ${norm.penalties.map((p, k) => `<button type="button" data-add="${i}:${k}" title="${escapeHtml(p.text)}">+ ${several && p.where ? `${escapeHtml(p.where)}: ` : ''}${penaltyText(p)}</button>`).join('')}
+        ${norm.penalties.map((p, n) => `<button type="button" data-add="${i}:${n}" title="${escapeHtml(p.text)}">+ ${several && p.where ? `${escapeHtml(p.where)}: ` : ''}${penaltyText(p)}</button>`).join('')}
       </summary>
-      <p>${escapeHtml(norm.text)}</p>
+      <div class="laws-text">${textHtml(norm.text)}</div>
     </details>`
-  }).join('') || '<div class="empty">Kein passender Paragraf gefunden.</div>'
+  }).join('')
+}
+
+function renderList() {
+  const query = textOf('laws-query')
+  const penal = penalSwitch().checked
+  const pool = norms.filter((norm) => (!openLaw || norm.law === openLaw) && (!penal || norm.penalties.length))
+  $('laws-book').hidden = !openLaw
+  $('laws-book-title').textContent = openLaw ? `${openLaw} – ${laws.find((entry) => entry.abbr === openLaw)?.name ?? openLaw}` : ''
+  if (!query && !openLaw) {
+    shown = []
+    $('laws-list').innerHTML = booksHtml(pool) || '<div class="empty">Keine Gesetze vorhanden.</div>'
+    return
+  }
+  const { head, body } = searchNorms(pool, query)
+  shown = [...head, ...body]
+  const rest = body.length
+    ? `<details class="laws-rest"${head.length ? '' : ' open'}><summary class="type-body-strong">Nur im Text erwähnt (${body.length})</summary>${normsHtml(body, head.length)}</details>`
+    : ''
+  $('laws-list').innerHTML = normsHtml(head, 0) + rest || `<div class="empty">Kein passender Paragraf gefunden.${penal ? '<br><button type="button" class="laws-all" data-all>Auch Paragrafen ohne Strafe zeigen</button>' : ''}</div>`
+}
+
+function openBook(law: string) {
+  const previous = openLaw
+  openLaw = law
+  renderList()
+  $('content').scrollTop = 0
+  // Die angeklickte Schaltfläche ist weg; ohne neues Ziel verliert die Tastatur ihre Stelle.
+  if (law) $('laws-back').focus()
+  else $('laws-list').querySelector<HTMLElement>(`[data-law="${CSS.escape(previous)}"]`)?.focus()
 }
 
 function renderPicks() {
@@ -104,10 +163,6 @@ export async function showLaws() {
   try {
     const data = await api.get<Laws>('/api/desktop/laws')
     showMessage('laws-error', null)
-    if (!laws.length) {
-      $('laws-law-options').insertAdjacentHTML('beforeend', data.laws.map(({ abbr, name }) =>
-        `<fluent-option value="${escapeHtml(abbr)}">${escapeHtml(`${abbr} – ${name}`)}</fluent-option>`).join(''))
-    }
     laws = data.laws
     norms = data.norms.map((norm) => ({ ...norm, penalties: penaltiesOf(norm) }))
     $('laws-stand').textContent = `Gesetze des Federal Justice Department, ${data.origin === 'live' ? `Stand ${formatDateTime(new Date(data.syncedAt))}` : 'gerade nicht erreichbar, letzter gespeicherter Stand'}`
@@ -123,19 +178,24 @@ export function initLaws() {
     const button = (event.target as HTMLElement).closest<HTMLElement>('[data-change]')
     if (!button) return
     $<ValueElement>('laws-query').value = changedNorm(changes[Number(button.dataset.change)])
-    $<DropdownElement>('laws-law').value = ''
-    ;($('laws-penal') as HTMLElement & { checked: boolean }).checked = false
+    openLaw = ''
+    penalSwitch().checked = false
     renderList()
     const item = $('laws-list').querySelector<HTMLDetailsElement>('.laws-item')
     if (item) item.open = true
     item?.scrollIntoView({ block: 'center' })
   })
   $('laws-query').addEventListener('input', renderList)
-  $('laws-law').addEventListener('change', renderList)
+  $('laws-back').addEventListener('click', () => openBook(''))
   $('laws-penal').addEventListener('change', renderList)
   $('laws-list').addEventListener('click', (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLElement>('[data-add]')
+    const button = (event.target as HTMLElement).closest<HTMLElement>('[data-add], [data-law], [data-all]')
     if (!button) return
+    if (button.dataset.law) return openBook(button.dataset.law)
+    if ('all' in button.dataset) {
+      penalSwitch().checked = false
+      return renderList()
+    }
     // Sonst klappt der Paragraf auf.
     event.preventDefault()
     const [norm, index] = button.dataset.add!.split(':').map(Number)

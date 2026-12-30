@@ -619,11 +619,6 @@
         </header>
         <div class="toolbar">
           <fluent-text-input id="laws-query" placeholder="Suchen: Diebstahl, Waffe, § 9 StGB …"><i data-icon="search" slot="start"></i></fluent-text-input>
-          <fluent-dropdown id="laws-law" class="toolbar-dropdown" aria-label="Gesetz">
-            <fluent-listbox id="laws-law-options">
-              <fluent-option value="" selected>Alle Gesetze</fluent-option>
-            </fluent-listbox>
-          </fluent-dropdown>
           <span class="spacer"></span>
           <label class="type-body" for="laws-penal">Nur mit Strafe</label>
           <fluent-switch id="laws-penal" checked></fluent-switch>
@@ -633,6 +628,10 @@
           <div id="laws-changes-list"></div>
         </details>
         <fluent-message-bar id="laws-error" intent="error" hidden></fluent-message-bar>
+        <div id="laws-book" class="laws-book" hidden>
+          <fluent-button id="laws-back" size="small" appearance="subtle"><i data-icon="chevronLeft" slot="start"></i>Alle Gesetze</fluent-button>
+          <h2 class="type-body-strong" id="laws-book-title"></h2>
+        </div>
         <div id="laws-list" class="laws-list"><div class="empty">Gesetze werden geladen …</div></div>
         <section class="laws-sum" aria-label="Strafrechner">
           <div id="laws-picks" class="laws-picks"></div>

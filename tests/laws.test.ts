@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { parseApiLaw, parseNotices, parseLawIndex, parseLawPage, type ApiLaw, type Lawbook } from '../src/lib/laws/fjd-parser'
 import { highestPenalty, penaltiesOf, penaltyText, sumPenalties } from '../src/lib/laws/penalty'
 import { changedNorm, changeText, newChanges } from '../desktop/src/law-changes'
-import { searchNorms } from '../desktop/src/law-search'
+import { lawLines, searchNorms } from '../desktop/src/law-search'
 import { buildCatalog } from '../src/lib/laws/laws'
 import { normalizeCharges } from '../src/lib/laws/charges-server'
 import { chargeLine, mergeCharges, readCharges } from '../src/lib/investigations/charges'
@@ -156,9 +156,26 @@ test('Strafrechner: Strafmaße aus dem Wortlaut, Summe bis zum Höchstmaß', () 
 test('Gesetzessuche: Überschrift vor Text, Paragraf genau', () => {
   const norm = (ref: string, label: string, title: string, text = '') => ({ ref, label, title, text })
   const norms = [norm('a', '§ 1 WaffG', 'Zweck', 'Schutz vor Diebstahl'), norm('b', '§ 9 StGB', 'Diebstahl'), norm('c', '§ 90 StGB', 'Übung')]
-  assert.deepEqual(searchNorms(norms, 'diebstahl').map((n) => n.ref), ['b', 'a'])
-  assert.deepEqual(searchNorms(norms, '§ 9').map((n) => n.ref), ['b'])
-  assert.deepEqual(searchNorms(norms, 'ubung stgb').map((n) => n.ref), ['c'])
+  const refs = (query: string) => {
+    const { head, body } = searchNorms(norms, query)
+    return [head.map((n) => n.ref), body.map((n) => n.ref)]
+  }
+  assert.deepEqual(refs('diebstahl'), [['b'], ['a']])
+  assert.deepEqual(refs('§ 9'), [['b'], []])
+  assert.deepEqual(refs('ubung stgb'), [['c'], []])
+})
+
+test('Normtext: Absätze und Aufzählungen mit ihrem Zeichen', () => {
+  const lines = lawLines('Einleitung (1) im Satz\n(2a) Absatz\n• 1. Ziffer\n• a) Buchstabe\n• III)Römisch\n• (c)Klammer\n• Punkt (FJD)')
+  assert.deepEqual(lines.map(({ mark, item, text }) => [mark, item, text]), [
+    ['', false, 'Einleitung (1) im Satz'],
+    ['(2a)', false, 'Absatz'],
+    ['1.', true, 'Ziffer'],
+    ['a)', true, 'Buchstabe'],
+    ['III)', true, 'Römisch'],
+    ['(c)', true, 'Klammer'],
+    ['•', true, 'Punkt (FJD)'],
+  ])
 })
 
 test('Gesetzesänderungen: neueste zuerst, lesbarer Text, beim ersten Start nichts neu', () => {

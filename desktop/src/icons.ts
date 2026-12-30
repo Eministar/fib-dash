@@ -26,6 +26,7 @@ import edit from '@fluentui/svg-icons/icons/edit_24_regular.svg?raw'
 import personSwap from '@fluentui/svg-icons/icons/person_swap_24_regular.svg?raw'
 import deleteIcon from '@fluentui/svg-icons/icons/delete_24_regular.svg?raw'
 import chevronRight from '@fluentui/svg-icons/icons/chevron_right_24_regular.svg?raw'
+import chevronLeft from '@fluentui/svg-icons/icons/chevron_left_24_regular.svg?raw'
 import add from '@fluentui/svg-icons/icons/add_24_regular.svg?raw'
 import personAdd from '@fluentui/svg-icons/icons/person_add_24_regular.svg?raw'
 import link from '@fluentui/svg-icons/icons/link_24_regular.svg?raw'
@@ -75,7 +76,7 @@ import shieldTask from '@fluentui/svg-icons/icons/shield_task_24_regular.svg?raw
 export const icons = {
   home, videoClip, timer, documentSearch, settings, open, record, folderOpen, keyboard, play, pause, cut,
   arrowUpload, arrowReset, arrowSync, search, signOut, person, peopleTeam, dismiss, windowNew,
-  edit, personSwap, delete: deleteIcon, chevronRight, add, personAdd, link, vehicle, box, history, image, imageOff,
+  edit, personSwap, delete: deleteIcon, chevronRight, chevronLeft, add, personAdd, link, vehicle, box, history, image, imageOff,
   target, stop, screenshot, checkmarkCircle, errorCircle, cloudUpload, filmstrip,
   wrench, wasd: keyboard2, cursor, board, games, warning, shieldError, arrowUndo, info, gauge,
   megaphone, chevronDown, arrowDownload, document: documentIcon, sparkle,

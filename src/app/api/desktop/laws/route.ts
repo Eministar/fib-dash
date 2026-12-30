@@ -13,7 +13,7 @@ export async function GET() {
     return success({
       syncedAt,
       origin,
-      laws: laws.map(({ abbr, name }) => ({ abbr, name })),
+      laws: laws.map(({ abbr, name, group }) => ({ abbr, name, group })),
       norms: norms.map(({ ref, law, section, label, title, text }) => ({ ref, law, section, label, title, text })),
     })
   } catch (cause) {
