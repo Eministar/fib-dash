@@ -163,6 +163,24 @@ export interface SessionContext {
   investigations: (Option & { mine: boolean })[]
 }
 
+export interface MontageRequest {
+  clips: { path: string; kills: number; agent: string; badge: string | null }[]
+  music: string
+  /** Länge ohne Intro. */
+  seconds: number
+  intro: boolean
+  /** Dienstnummer und Name einblenden. */
+  names: boolean
+}
+
+export interface Montage {
+  path: string
+  /** Mit Intro. */
+  seconds: number
+  used: number
+  kills: number
+}
+
 export interface UploadProgress {
   sentBytes: number
   totalBytes: number
@@ -391,6 +409,8 @@ export const backend = {
   killClipCalibration: (active: boolean) => invoke<string>('killclip_calibration', { active }),
   killClipAnalyze: (path: string, at: number) => invoke<KillClipReference>('killclip_analyze', { path, at }),
   killClipReveal: (path?: string) => invoke<void>('killclip_reveal', { path: path ?? null }),
+  montageSong: (link: string) => invoke<{ path: string; title: string }>('montage_song', { link }),
+  montageCreate: (request: MontageRequest) => invoke<Montage>('montage_create', { request }),
   killClipOpenLink: (url: string) => invoke<void>('killclip_open_link', { url }),
   openExternal: (url: string) => invoke<void>('open_external', { url }),
   killClipTestFeed: (region: Region) => invoke<{ lines: string[]; kills: string[]; deaths: string[] }>('killclip_test_feed', { region }),

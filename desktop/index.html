@@ -332,6 +332,7 @@
           <fluent-tablist id="kc-tabs" size="small" activeid="kc-tab-detect">
             <fluent-tab id="kc-tab-detect">Übersicht</fluent-tab>
             <fluent-tab id="kc-tab-catalog">Katalog</fluent-tab>
+            <fluent-tab id="kc-tab-montage">Montage</fluent-tab>
             <fluent-tab id="kc-tab-stats">Statistik</fluent-tab>
             <fluent-tab id="kc-tab-settings">Einstellungen</fluent-tab>
           </fluent-tablist>
@@ -348,6 +349,35 @@
           </div>
           <div class="kc-tiles" id="kc-catalog-list"><div class="card empty small">Clips werden geladen …</div></div>
           <div class="kc-more"><fluent-button id="kc-catalog-more" hidden>Mehr laden</fluent-button></div>
+        </div>
+
+        <div id="kc-panel-montage" class="card kc-montage" hidden>
+          <div class="kc-montage-row">
+            <span class="type-body-strong" id="kc-montage-count" aria-live="polite"></span>
+            <fluent-button id="kc-montage-clear" appearance="subtle" size="small">Auswahl leeren</fluent-button>
+            <span class="spacer"></span>
+            <label class="type-body" for="kc-montage-intro">FIB-Intro davor</label>
+            <fluent-switch id="kc-montage-intro" checked></fluent-switch>
+          </div>
+          <div class="kc-montage-row">
+            <fluent-text-input id="kc-montage-song" autocomplete="off" placeholder="YouTube-Link oder Musikdatei" aria-label="YouTube-Link oder Musikdatei"></fluent-text-input>
+            <fluent-button id="kc-montage-file">Datei wählen …</fluent-button>
+            <fluent-dropdown id="kc-montage-length" aria-label="Länge">
+              <fluent-listbox>
+                <fluent-option value="15">15 Sekunden</fluent-option>
+                <fluent-option value="30" selected>30 Sekunden</fluent-option>
+                <fluent-option value="45">45 Sekunden</fluent-option>
+                <fluent-option value="60">60 Sekunden</fluent-option>
+              </fluent-listbox>
+            </fluent-dropdown>
+            <fluent-button id="kc-montage-cut" appearance="primary"><i data-icon="cut" slot="start"></i>Schneiden</fluent-button>
+          </div>
+          <fluent-progress-bar id="kc-montage-progress" hidden></fluent-progress-bar>
+          <div class="kc-montage-row" id="kc-montage-result" hidden>
+            <span class="type-body" id="kc-montage-status" aria-live="polite"></span>
+            <fluent-button id="kc-montage-play" hidden>Ansehen</fluent-button>
+            <fluent-button id="kc-montage-reveal" appearance="subtle" hidden>Im Ordner zeigen</fluent-button>
+          </div>
         </div>
 
         <div id="kc-panel-stats" hidden>

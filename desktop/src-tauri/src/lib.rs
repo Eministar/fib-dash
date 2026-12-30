@@ -4,6 +4,7 @@ mod autostart;
 mod check;
 mod clipper;
 mod media;
+mod montage;
 mod notice;
 mod settings;
 mod convert;
@@ -692,6 +693,35 @@ async fn killclip_test_feed(app: AppHandle, region: killclip::screen::Region) ->
         .map_err(|e| e.to_string())?
 }
 
+// ── Montage ──────────────────────────────────────────────────────────
+
+/// Lädt das Lied zu einem YouTube-Link.
+#[tauri::command]
+async fn montage_song(app: AppHandle, state: State<'_, AppState>, link: String) -> Result<montage::Song, String> {
+    let ffmpeg = recorder::ffmpeg_path(&app).ok_or("Datenordner fehlt")?;
+    montage::song(&state.client, ffmpeg.parent().unwrap(), &media_dir(&app)?.join("lieder"), &link).await
+}
+
+#[tauri::command]
+async fn montage_create(app: AppHandle, state: State<'_, AppState>, request: montage::Request) -> Result<montage::Finished, String> {
+    static RUNNING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _guard = RUNNING.try_lock().map_err(|_| "Es wird schon eine Montage geschnitten.")?;
+    let ffmpeg = recorder::ffmpeg_path(&app).ok_or("Datenordner fehlt")?;
+    if !ffmpeg.exists() {
+        recorder::install(&app, &state.client).await?;
+    }
+    let work = media_dir(&app)?.join("montage");
+    // Unter den Kill-Clips, damit „Im Ordner zeigen“ auch hier gilt.
+    let out = killclip::output_dir(&app).join("Montagen");
+    tauri::async_runtime::spawn_blocking(move || {
+        montage::create(&ffmpeg, &work, &out, &request, |done, total| {
+            let _ = app.emit("montage-progress", json!({ "done": done, "total": total }));
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 pub fn run() {
     // Administrator-Helfer der Tweaks (per UAC gestartet): ohne Fenster arbeiten und beenden.
     let args: Vec<String> = std::env::args().collect();
@@ -874,6 +904,8 @@ pub fn run() {
             open_external,
             killclip_test_feed,
             killclip_test_marker,
+            montage_song,
+            montage_create,
         ])
         .build(tauri::generate_context!())
         .expect("FIB Desktop konnte nicht gestartet werden")

@@ -17,6 +17,7 @@ import { $, errorText, escapeHtml, selectValue, showMessage, textOf, type Button
 import { clipperName, formatBytes, formatDateTime } from '../format'
 import { icon, icons, type IconName } from '../icons'
 import { countText, hideCatalog, initCatalog, showCatalog } from '../killclips/catalog'
+import { initMontage, renderMontage } from '../killclips/montage'
 import { initPcCheck } from '../killclips/pc-check'
 import { initReview, refreshReview } from '../killclips/review'
 import { showStatistics } from '../killclips/statistics'
@@ -44,7 +45,7 @@ const DEFAULT_CONFIG: KillClipConfig = {
 
 let status: KillClipStatus | null = null
 let target: KillClipTarget | null = null
-const TABS = ['detect', 'catalog', 'stats', 'settings'] as const
+const TABS = ['detect', 'catalog', 'montage', 'stats', 'settings'] as const
 let tab: (typeof TABS)[number] = 'detect'
 const history: KillClipEvent[] = []
 
@@ -670,13 +671,16 @@ async function toggle() {
 function renderTab() {
   $('kc-tabs').setAttribute('activeid', `kc-tab-${tab}`)
   for (const name of TABS) $(`kc-panel-${name}`).hidden = tab !== name
-  if (tab === 'catalog') showCatalog()
+  // Die Montage wählt ihre Clips im selben Katalog aus.
+  if (tab === 'montage') $('kc-panel-catalog').hidden = false
+  if (tab === 'catalog' || tab === 'montage') showCatalog(tab === 'montage')
   else hideCatalog()
   if (tab === 'stats') void showStatistics()
 }
 
 export function initKillClips() {
-  initCatalog()
+  initCatalog(renderMontage)
+  initMontage()
   initPcCheck()
   initReview()
   for (const next of TABS) {

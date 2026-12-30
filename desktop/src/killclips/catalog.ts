@@ -3,14 +3,16 @@ import { backend } from '../backend'
 import { $, errorText, escapeHtml, fillOptions, selectValue, type ButtonElement, type DropdownElement } from '../dom'
 import { formatDateTime } from '../format'
 import { icon } from '../icons'
+import { can } from '../store'
 import { playClip } from '../ui/clip-player'
 import { toast } from '../ui/toast'
 
 // Katalog: alle Kill-Clips aller Agents, auch die von vor dem Katalog (die sucht das
 // Dashboard einmalig aus den Clips-Kanälen zusammen).
 
-interface CatalogClip {
+export interface CatalogClip {
   id: string
+  agentId: string
   startedAt: string
   kills: number
   deaths: number
@@ -44,6 +46,31 @@ let revision = 0
 let timer: number | undefined
 let visible = false
 let shownOptions = ''
+let ownAgentId: string | null = null
+
+// ── Auswahl für die Montage ──────────────────────────────────────────
+
+/** Gewählte Clips in der Reihenfolge, in der sie angeklickt wurden. */
+export const picked = new Map<string, CatalogClip>()
+let picking = false
+let onPick = () => {}
+
+/** Montagen mit Clips anderer Agents sind der Leitung vorbehalten. */
+const canPickAll = () => can('settings:manage')
+const pickable = (clip: CatalogClip) => clip.kills > 0 && (canPickAll() || clip.agentId === ownAgentId)
+
+/** Sind Clips anderer Agents dabei? Dann stehen Dienstnummer und Name im Bild. */
+export const pickedOthers = () => [...picked.values()].some((clip) => clip.agentId !== ownAgentId)
+
+export function renderPicks() {
+  const order = [...picked.keys()]
+  for (const thumb of document.querySelectorAll<HTMLElement>('#kc-catalog-list [data-pick]')) {
+    const place = order.indexOf(thumb.closest<HTMLElement>('[data-clip]')!.dataset.clip!) + 1
+    thumb.setAttribute('aria-pressed', String(place > 0))
+    thumb.querySelector('.kc-pick')!.textContent = place ? String(place) : ''
+  }
+  onPick()
+}
 
 export function countText(kills: number, deaths: number) {
   return [kills && `${kills} ${kills === 1 ? 'Kill' : 'Kills'}`, deaths && `${deaths} ${deaths === 1 ? 'Tod' : 'Tode'}`].filter(Boolean).join(', ')
@@ -67,9 +94,9 @@ function clipHtml(clip: CatalogClip) {
   const tooltip = [names, clip.recording].filter(Boolean).join('\n')
   return `
     <article class="card kc-tile" data-clip="${escapeHtml(clip.id)}" title="${escapeHtml(tooltip)}">
-      <button type="button" class="kc-thumb" data-play aria-label="${escapeHtml(`${title} von ${clip.agentName} ansehen`)}">
+      <button type="button" class="kc-thumb" ${picking ? 'data-pick aria-pressed="false"' : 'data-play'} aria-label="${escapeHtml(`${title} von ${clip.agentName} ${picking ? 'auswählen' : 'ansehen'}`)}">
         ${icon(clip.kills ? 'target' : 'dismiss')}
-        <span class="kc-thumb-play">${icon('play')}</span>
+        ${picking ? '<span class="kc-pick"></span>' : `<span class="kc-thumb-play">${icon('play')}</span>`}
       </button>
       <div class="kc-tile-body">
         <span class="type-body-strong truncate">${escapeHtml(title)}</span>
@@ -77,7 +104,7 @@ function clipHtml(clip: CatalogClip) {
         <span class="type-caption muted truncate">${escapeHtml(`${clip.agentName} · ${formatDateTime(new Date(clip.startedAt))}`)}</span>
       </div>
       <div class="kc-tile-actions">
-        <span class="kc-votes">${votesHtml(clip)}</span>
+        ${picking ? `<fluent-button size="small" appearance="subtle" data-play>Ansehen</fluent-button>` : `<span class="kc-votes">${votesHtml(clip)}</span>`}
         <span class="spacer"></span>
         ${clip.link ? `<fluent-button size="small" appearance="subtle" icon-only data-link aria-label="In Discord öffnen" title="In Discord öffnen">${icon('open')}</fluent-button>` : ''}
       </div>
@@ -153,9 +180,11 @@ function renderFilter(page: CatalogPage) {
 
 function renderList(importing: boolean) {
   const empty = importing ? 'Ältere Clips werden gerade aus Discord geladen …' : 'Hier gibt es noch keine Clips.'
-  $('kc-catalog-list').innerHTML = clips.length ? clips.map(clipHtml).join('') : `<div class="card empty small">${empty}</div>`
+  const shown = picking ? clips.filter(pickable) : clips
+  $('kc-catalog-list').innerHTML = shown.length ? shown.map(clipHtml).join('') : `<div class="card empty small">${empty}</div>`
   loadImages()
-  $('kc-catalog-importing').hidden = !importing || !clips.length
+  if (picking) renderPicks()
+  $('kc-catalog-importing').hidden = !importing || !shown.length
   $('kc-catalog-more').hidden = !cursor
 }
 
@@ -169,6 +198,9 @@ async function load(more = false) {
     if (request !== revision) return
     clips = more ? [...clips, ...page.clips] : page.clips
     cursor = page.nextCursor
+    // Anderes Konto angemeldet: dessen Auswahl beginnt leer.
+    if (page.ownAgentId !== ownAgentId) picked.clear()
+    ownAgentId = page.ownAgentId
     // Ohne eigene Agent-Akte gibt es keine eigenen Clips.
     if (filter === 'me' && !page.ownAgentId) {
       filter = 'all'
@@ -186,9 +218,13 @@ async function load(more = false) {
   }
 }
 
-export function showCatalog() {
+export function showCatalog(pick = false) {
   visible = true
+  picking = pick
   filter ??= 'me'
+  const onlyOwn = pick && !canPickAll()
+  if (onlyOwn) filter = 'me'
+  $('kc-catalog-filter').hidden = onlyOwn
   void load()
 }
 
@@ -197,7 +233,8 @@ export function hideCatalog() {
   window.clearTimeout(timer)
 }
 
-export function initCatalog() {
+export function initCatalog(pickChanged: () => void) {
+  onPick = pickChanged
   $('kc-catalog-filter').addEventListener('change', () => {
     const next = $<DropdownElement>('kc-catalog-filter').value
     if (!next || next === filter) return
@@ -214,7 +251,10 @@ export function initCatalog() {
     const voted = target.closest<HTMLElement>('[data-vote]')
     if (voted) void vote(clip, voted.dataset.vote === '1' ? 1 : -1, voted.parentElement!)
     else if (target.closest('[data-link]')) void backend.killClipOpenLink(clip.link!).catch((e) => toast(errorText(e), 'error'))
-    else if (target.closest('[data-play]')) {
+    else if (target.closest('[data-pick]')) {
+      if (!picked.delete(clip.id)) picked.set(clip.id, clip)
+      renderPicks()
+    } else if (target.closest('[data-play]')) {
       const title = `${clip.agentName} · ${countText(clip.kills, clip.deaths)}`
       void playClip({ id: clip.id, title, mimeType: 'video/mp4' }, `/api/kill-clips/${clip.id}/stream`)
     }
