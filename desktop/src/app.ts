@@ -7,9 +7,13 @@ import { renderIcons } from './icons'
 import { bodycamQueueLength, initBodycam, refreshBodycamContext } from './pages/bodycam'
 import { initDuty, showDuty } from './pages/duty'
 import { initSelfClip, renderSelfClip } from './pages/selfclip'
+import { initCheck, showCheck } from './pages/check'
+import { hideLaws, initLaws, showLaws } from './pages/laws'
 import { initTweaks, showTweaks } from './pages/tweaks'
 import { hideKillClips, initKillClips, showKillClips } from './pages/killclips'
 import { initHome } from './pages/home'
+import { initPlay, showPlay } from './pages/play'
+import { initBirthday, loadBirthday } from './pages/birthday'
 import { loadOverview } from './pages/overview'
 import { hideNews, initNews, refreshNewsBadge, showNews } from './pages/news'
 import { initInvestigations, showInvestigations } from './pages/investigations'
@@ -41,6 +45,7 @@ function go(next: Route) {
     if (item.dataset.route === next) item.setAttribute('aria-current', 'page')
     else item.removeAttribute('aria-current')
   }
+  if (next !== 'laws') hideLaws()
   for (const page of document.querySelectorAll<HTMLElement>('.page')) page.hidden = page.dataset.page !== next
   $('content').scrollTop = 0
   if (next === 'duty') showDuty()
@@ -51,6 +56,9 @@ function go(next: Route) {
   if (next === 'families') showFamilies()
   if (next === 'killclips') showKillClips()
   else hideKillClips()
+  if (next === 'laws') void showLaws()
+  if (next === 'check') showCheck()
+  if (next === 'play') showPlay()
   if (next === 'tweaks') showTweaks()
 }
 
@@ -167,7 +175,10 @@ function showSettingsTab(tab: (typeof SETTINGS_TABS)[number]) {
 function bindSettings() {
   for (const tab of SETTINGS_TABS) $(`settings-tab-${tab}`).addEventListener('click', () => showSettingsTab(tab))
   const dialog = $<DialogElement>('settings-dialog')
-  $('nav-settings').addEventListener('click', () => dialog.show())
+  $('nav-settings').addEventListener('click', () => {
+    dialog.show()
+    void loadBirthday()
+  })
   $('s-auto-start').addEventListener('change', async () => {
     const control = $('s-auto-start') as HTMLElement & { checked: boolean; disabled: boolean }
     if (!state.settings?.autostartAvailable || control.checked === state.settings.settings.autoStart) return
@@ -222,6 +233,10 @@ export async function startApp() {
   initFamilies()
   initKillClips()
   initSelfClip()
+  initLaws()
+  initCheck()
+  initPlay()
+  initBirthday()
   initTweaks()
   await initBodycam()
 

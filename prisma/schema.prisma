@@ -769,6 +769,8 @@ model Agent {
   bodycamClips             BodycamClip[]           @relation("BodycamClipRecorder")
   killClips                KillClip[]
   killClipTarget           KillClipTarget?
+  gamePlans                GamePlan[]
+  birthday                 AgentBirthday?
   evidenceSeized           Evidence[]              @relation("EvidenceSeizedBy")
   agentOfMonthVotes        AgentOfMonthVote[]      @relation("AgentOfMonthNominee")
 
@@ -3525,4 +3527,25 @@ model KillClipVote {
 
   @@id([clipId, userId])
   @@index([userId])
+}
+
+/// „Wer zockt heute“: ab wann ein Agent an diesem Abend spielt. Alte Tage werden gelöscht.
+model GamePlan {
+  agentId String
+  agent   Agent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  /// Spieltag „2026-12-30“; er endet erst um 5 Uhr morgens.
+  day     String @db.VarChar(10)
+  /// „20:00“
+  time    String @db.VarChar(5)
+
+  @@id([agentId, day])
+  @@index([day])
+}
+
+/// Freiwillig vom Agent selbst eingetragen, bewusst ohne Jahr.
+model AgentBirthday {
+  agentId String @id
+  agent   Agent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  /// „12-30“ (Monat-Tag)
+  day     String @db.VarChar(5)
 }

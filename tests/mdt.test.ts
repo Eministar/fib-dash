@@ -1,3 +1,4 @@
+import { buildCheck, type OwnVehicle } from '../src/lib/mdt/check'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -122,4 +123,31 @@ test('Zugehörigkeit: Familien ja, Zivilisten, Behörden und leere Angaben nein'
   assert.deepEqual(titles('LOS MUERTOS'), ['Los Muertos'])
   assert.deepEqual(titles('Muertos'), [])
   assert.deepEqual(titles('Zivilist'), [])
+})
+
+test('Fahndungs-Check: Haftbefehle und Fahrzeuge zur Person, Kennzeichen ohne gefundenen Halter extra', () => {
+  const vehicle = (plate: string, identifier: string | null, active = false) => ({
+    plate, model: 'sultan', model_label: 'Sultan', type: 'car', stored: false,
+    owner: identifier ? { identifier, name: 'Karl Krimi' } : null, wanted: active ? { active, status: 'active', reason: 'Raub' } : null,
+  })
+  const warrant = (id: number, identifier: string, active: boolean) => ({
+    id, person: { identifier, name: null }, type: 'arrest', status: 'x', active, priority: 'high', description: `Befehl ${id}`, created_by: null, created_at: '2026-12-01',
+  })
+  const own = (plate: string, ownerPersonId: string | null, extra: Partial<OwnVehicle> = {}): OwnVehicle =>
+    ({ plate, model: 'Blista', stolen: false, wanted: false, ownerPersonId, ownerPerson: null, ...extra })
+  const vehicles = [vehicle('KRIMI 1', 'char1:a', true), vehicle('KRIMI 2', 'char1:a'), vehicle('KRIMI 9', null), vehicle('ANDERS', 'char1:b')]
+  const warrants = [warrant(1, 'char1:a', true), warrant(2, 'char1:a', false), warrant(3, 'char1:b', true)]
+  const { items } = buildDirectory({ profiles: [profile('char1:a', 'Karl', 'Krimi')], warrants, vehicles, persons: [], search: 'krimi' })
+  const check = buildCheck({
+    query: 'krimi', persons: items.map((item) => ({ ...item, personId: 'p1' })), warrants, vehicles,
+    own: [own('krimi 2', 'p1', { stolen: true }), own('EIGEN', 'p1'), own('KRIMI 7', 'p2', { ownerPerson: { firstName: 'Max', lastName: 'Muster' } })],
+  })
+  assert.equal(check.persons.length, 1)
+  assert.deepEqual(check.persons[0].warrants.map((entry) => entry.id), [1])
+  assert.deepEqual(check.persons[0].vehicles.map((v) => [v.plate, v.wanted, v.reason, v.stolen]), [
+    ['KRIMI 1', true, 'Raub', false], ['KRIMI 2', false, null, true], ['EIGEN', false, null, false],
+  ])
+  assert.deepEqual(check.vehicles.map((v) => [v.plate, v.owner]), [['KRIMI 9', null], ['KRIMI 7', 'Max Muster']])
+  // Zwei Buchstaben treffen nur ein genau gleiches Kennzeichen, sonst käme fast alles.
+  assert.deepEqual(buildCheck({ query: 'kr', persons: [], warrants, vehicles, own: [] }).vehicles, [])
 })

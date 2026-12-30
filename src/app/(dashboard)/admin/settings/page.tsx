@@ -67,6 +67,7 @@ interface DiscordConfigResponse {
     dutyStatusMessageId: string
     absenceStatusChannelId: string
     weeklyReportChannelId: string
+    congratsChannelId: string
     desktopNewsChannelId: string
     absenceStatusMessageId: string
     humanResourcesRoleId: string
@@ -164,6 +165,7 @@ export default function SettingsPage() {
     dutyStatusMessageId: '',
     absenceStatusChannelId: '',
     weeklyReportChannelId: '',
+    congratsChannelId: '',
     desktopNewsChannelId: '',
     absenceStatusMessageId: '',
     humanResourcesRoleId: '',
@@ -749,6 +751,7 @@ export default function SettingsPage() {
               {channelField('Dienstzeiten-Channel', 'dutyStatusChannelId', 'Öffentliches Panel mit allen Agents im Dienst. Im manuellen Modus mit Ein-/Ausstempel-Buttons.')}
               {channelField('Dienstzeit-Protokoll (Admin)', 'dutyAdminLogChannelId', 'Optionaler Admin-Channel für Dienstzeit-Hinweise. Leer lassen, um den Ankündigungs-Channel zu nutzen.')}
               {channelField('Abmeldungs-Channel', 'absenceStatusChannelId', 'Öffentliches Panel mit allen aktuell abgemeldeten Agents. Leer lassen, um den Dienstzeiten- oder Ankündigungs-Channel zu nutzen.')}
+              {channelField('Geburtstage und Jubiläen', 'congratsChannelId', 'Jeden Tag ab 10 Uhr: Glückwünsche zum Geburtstag (tragen Agents in der Desktop-App selbst ein), zum halben Jahr und zu jedem vollen Jahr beim FIB. Leer lassen, um nichts zu senden.', textChannelOptions)}
               {channelField('Wochenbericht an die Leitung', 'weeklyReportChannelId', 'Jeden Montag ab 8 Uhr: Einstellungen, Kündigungen, Rangänderungen, Sanktionen und Dienststunden der Vorwoche im Vergleich zur Woche davor. Leer lassen, um keinen Bericht zu senden.', textChannelOptions, (
                   <Button
                       variant="secondary"
@@ -1010,7 +1013,7 @@ export default function SettingsPage() {
 type ChannelField =
   | 'announcementsChannelId' | 'updateChannelId' | 'sanctionsChannelId' | 'investigationsChannelId' | 'kummerkastenChannelId'
   | 'photoCatalogChannelId' | 'dutyStatusChannelId' | 'dutyAdminLogChannelId'
-  | 'absenceStatusChannelId' | 'weeklyReportChannelId' | 'hirePingChannelId' | 'desktopNewsChannelId'
+  | 'absenceStatusChannelId' | 'weeklyReportChannelId' | 'congratsChannelId' | 'hirePingChannelId' | 'desktopNewsChannelId'
 type RoleField = 'humanResourcesRoleId' | 'promotionBlockRoleId' | 'leaveRoleId' | 'bodycamViewerRoleId' | 'clipsAnalystRoleId'
 
 function SettingsSection({ id, icon: Icon, iconClassName, title, description, action, children }: {

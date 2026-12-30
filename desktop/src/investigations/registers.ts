@@ -16,14 +16,14 @@ export const registerActive = () => active !== 'cases'
 const photoPath = (id: string) => `/api/investigations/photos/${encodeURIComponent(id)}/image`
 const info = (label: string, value?: string | null) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value || 'Nicht erfasst')}</dd></div>`
 
-function portrait(item: Person | Vehicle) {
+export function portrait(item: Pick<Person, 'firstName' | 'lastName' | 'alias' | 'photoId' | 'photoUrl' | 'photoCrop'> | Vehicle) {
   const person = 'firstName' in item ? item : null
   const src = item.photoId ? photoPath(item.photoId) : person?.photoUrl
   const crop = person?.photoCrop ?? DEFAULT_CROP
   return `<span class="register-photo ${person ? 'round' : ''}"><span>${person ? escapeHtml(initials(personName(person))) : 'Kein Foto'}</span>${src ? `<img data-register-photo="${escapeHtml(src)}" alt="${escapeHtml(person ? personName(person) : (item as Vehicle).plate || 'Fahrzeug')}" style="object-position:${crop.x}% ${crop.y}%;transform:scale(${crop.zoom});transform-origin:${crop.x}% ${crop.y}%">` : ''}</span>`
 }
 
-async function loadImages(root: HTMLElement) {
+export async function loadImages(root: HTMLElement) {
   await Promise.all([...root.querySelectorAll<HTMLImageElement>('img[data-register-photo]')].map(async image => {
     const path = image.dataset.registerPhoto!
     try {

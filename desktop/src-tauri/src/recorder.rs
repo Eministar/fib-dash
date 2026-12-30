@@ -392,7 +392,7 @@ fn each_process(mut visit: impl FnMut(u32, u32, &str)) {
     }
 }
 
-fn is_game_process(name: &str) -> bool {
+pub fn is_game_process(name: &str) -> bool {
     name.starts_with("fivem_") && name.contains("gtaprocess")
 }
 

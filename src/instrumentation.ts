@@ -37,6 +37,8 @@ export async function register() {
     ensureAgentStatusAutomationWorker()
     const { ensureWeeklyReportWorker } = await import('./lib/duty/weekly-report-server')
     ensureWeeklyReportWorker()
+    const { ensureCongratsWorker } = await import('./lib/agents/congrats-server')
+    ensureCongratsWorker()
     const { ensureStorageLogWorker } = await import('./lib/storage-logs/storage-logs-server')
     ensureStorageLogWorker()
     const { ensureMdtCaseSync } = await import('./lib/mdt/mdt-sync')

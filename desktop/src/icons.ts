@@ -1,4 +1,6 @@
 // Offizielle Fluent-System-Icons (wie in Windows 11), als SVG-Text eingebunden.
+import gavel from '@fluentui/svg-icons/icons/gavel_24_regular.svg?raw'
+import personSearch from '@fluentui/svg-icons/icons/person_search_24_regular.svg?raw'
 import home from '@fluentui/svg-icons/icons/home_24_regular.svg?raw'
 import videoClip from '@fluentui/svg-icons/icons/video_clip_24_regular.svg?raw'
 import timer from '@fluentui/svg-icons/icons/timer_24_regular.svg?raw'
@@ -77,7 +79,7 @@ export const icons = {
   target, stop, screenshot, checkmarkCircle, errorCircle, cloudUpload, filmstrip,
   wrench, wasd: keyboard2, cursor, board, games, warning, shieldError, arrowUndo, info, gauge,
   megaphone, chevronDown, arrowDownload, document: documentIcon, sparkle,
-  pulse, note, noteAdd, calendar, clipboardTask,
+  gavel, personSearch, pulse, note, noteAdd, calendar, clipboardTask,
   location, map: mapIcon, zoomIn, zoomOut, homePerson, shieldTask,
   thumbLike, thumbLikeOn, thumbDislike, thumbDislikeOn,
 }

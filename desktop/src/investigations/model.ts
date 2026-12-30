@@ -255,7 +255,7 @@ export function agentAvatar(agent: { id?: string | null; firstName?: string; las
   return `<span class="avatar ${size}">${escapeHtml(initials(name))}${url ? `<img class="avatar-img" src="${escapeHtml(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span>`
 }
 
-export function personName(person: Person) {
+export function personName(person: Pick<Person, 'firstName' | 'lastName' | 'alias'>) {
   return `${person.firstName} ${person.lastName}${person.alias ? ` „${person.alias}“` : ''}`
 }
 

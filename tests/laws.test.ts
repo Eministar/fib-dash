@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseLawIndex, parseLawPage, type Lawbook } from '../src/lib/laws/fjd-parser'
+import { parseApiLaw, parseNotices, parseLawIndex, parseLawPage, type ApiLaw, type Lawbook } from '../src/lib/laws/fjd-parser'
+import { highestPenalty, penaltiesOf, penaltyText, sumPenalties } from '../src/lib/laws/penalty'
+import { changedNorm, changeText, newChanges } from '../desktop/src/law-changes'
+import { searchNorms } from '../desktop/src/law-search'
 import { buildCatalog } from '../src/lib/laws/laws'
 import { normalizeCharges } from '../src/lib/laws/charges-server'
 import { chargeLine, mergeCharges, readCharges } from '../src/lib/investigations/charges'
@@ -109,4 +112,65 @@ test('A4-Seiten: lange Texte werden an Satzgrenzen geteilt', () => {
   assert.ok(parts.every((part) => part.length <= 300))
   assert.equal(parts.at(-1), 'Zweiter Absatz.')
   assert.deepEqual(splitText(''), [])
+})
+
+test('FJD-API: Kennungen und Schreibweise wie beim Auslesen der Webseite', () => {
+  const law: ApiLaw = {
+    gesetz: { titel: 'Strafgesetzbuch', kuerzel: 'StGB', slug: 'stgb', art: 'Gesetz', normen: 3, stand: { bekanntmachung: 'BK-2026/001', datum: '2026-10-26T13:57' }, link: 'https://fjd.kian-hahn.de/recht/stgb' },
+    elemente: [
+      { art: 'gliederung', titel: 'Allgemeiner Teil' },
+      { art: 'norm', typ: 'Nummer im Allgemeinen Teil', nummer: '1', titel: 'Keine Strafe ohne Gesetz', anker: 'at1', status: 'gilt', inhalt: [{ t: 'text', text: 'Text.' }] },
+      { art: 'gliederung', titel: 'Besonderer Teil' },
+      { art: 'norm', typ: 'Paragraph', nummer: '9', titel: 'Diebstahl', anker: 'p9', status: 'gilt', inhalt: [
+        { t: 'absatz', nr: '1', text: 'Wer', liste: { art: 'num', items: [{ nr: '1', text: 'stiehlt,', sub: { art: 'paren', items: [{ nr: 'a', text: 'nachts,' }] } }] }, nach: 'wird bestraft.' },
+      ] },
+      { art: 'norm', typ: 'Paragraph', nummer: '10', titel: '', anker: 'p10', status: 'aufgehoben', inhalt: [] },
+    ],
+  }
+  const parsed = parseApiLaw(law, 'Strafrecht')
+  assert.equal(parsed.status, 'BK-2026/001 vom 26.10.2026')
+  assert.deepEqual(parsed.norms.map((norm) => [norm.id, norm.number, norm.title, norm.section]), [
+    ['at1', 'AT Nr. 1', 'Keine Strafe ohne Gesetz', 'Allgemeiner Teil'],
+    ['p9', '§ 9', 'Diebstahl', 'Besonderer Teil'],
+    ['p10', '§ 10', '(aufgehoben)', 'Besonderer Teil'],
+  ])
+  assert.equal(parsed.norms[1].text, '(1) Wer\n• 1. stiehlt,\n• a) nachts,\nwird bestraft.')
+  // Eine unvollständige Antwort darf kein halbes Gesetz ergeben.
+  assert.throws(() => parseApiLaw({ ...law, gesetz: { ...law.gesetz, normen: 4 } }, ''), /3 von 4/)
+})
+
+test('Strafrechner: Strafmaße aus dem Wortlaut, Summe bis zum Höchstmaß', () => {
+  const text = '(1) Wer schießt, ist mit einer Freiheitsstrafe von 15 HE, einer Geldstrafe von mindestens 1.500 $ zu bestrafen. Gilt ab 20 Einheiten.\n(2) Stufen:\n• 1. Freiheitsstrafe bis zu 40 HE.\n(3) Die Gebühr beträgt 900 $.'
+  const penalties = penaltiesOf({ ref: 'waffg:p8', text })
+  assert.deepEqual(penalties.map(({ where, he, money }) => [where, he, money]), [['Abs. 1', 15, 1500], ['Abs. 2 Nr. 1', 40, 0]])
+  assert.deepEqual(highestPenalty(penalties), { he: 40, money: 1500 })
+  assert.deepEqual(highestPenalty([]), { he: 0, money: 0 })
+  // Der Allgemeine Teil nennt nur Höchstmaße.
+  assert.deepEqual(penaltiesOf({ ref: 'stgb:at8', text: 'Freiheitsstrafen über 60 HE' }), [])
+
+  assert.deepEqual(sumPenalties([{ he: 25, money: 50_000 }, { he: 25, money: 0 }]), { he: 50, money: 50_000, needsJudiciary: false })
+  assert.deepEqual(sumPenalties([{ he: 60, money: 60_000 }, { he: 60, money: 60_000 }]), { he: 90, money: 65_000, needsJudiciary: true })
+  assert.equal(penaltyText({ he: 15, money: 4500 }), '15 HE + 4.500 $')
+})
+
+test('Gesetzessuche: Überschrift vor Text, Paragraf genau', () => {
+  const norm = (ref: string, label: string, title: string, text = '') => ({ ref, label, title, text })
+  const norms = [norm('a', '§ 1 WaffG', 'Zweck', 'Schutz vor Diebstahl'), norm('b', '§ 9 StGB', 'Diebstahl'), norm('c', '§ 90 StGB', 'Übung')]
+  assert.deepEqual(searchNorms(norms, 'diebstahl').map((n) => n.ref), ['b', 'a'])
+  assert.deepEqual(searchNorms(norms, '§ 9').map((n) => n.ref), ['b'])
+  assert.deepEqual(searchNorms(norms, 'ubung stgb').map((n) => n.ref), ['c'])
+})
+
+test('Gesetzesänderungen: neueste zuerst, lesbarer Text, beim ersten Start nichts neu', () => {
+  const change = (gesetz: string, zeichen: string, fundstelle: string, stichwort: string) => ({ gesetz, zeichen, fundstelle, stichwort })
+  const changes = parseNotices({ bekanntmachungen: [
+    { nummer: 'BK-2026/001', datum: '2026-10-26T13:57', aenderungen: [] },
+    { nummer: 'BK-2026/002', datum: '2026-10-27T08:41', aenderungen: [change('StPO', '~', '§ 15 Abs. 2', 'Belehrung')] },
+    { nummer: 'BK-2026/004', datum: '2026-11-06T10:38', aenderungen: [change('AnwG', '+', '§ 1a', 'Neue Vorschrift – Anwaltsreferat')] },
+  ] })
+  assert.deepEqual(changes.map(changeText), ['§ 1a AnwG ist neu: Anwaltsreferat', '§ 15 Abs. 2 StPO wurde geändert: Belehrung'])
+  assert.deepEqual(changes.map(changedNorm), ['§ 1a AnwG', '§ 15 StPO'])
+  assert.equal(changedNorm({ ...changes[0], place: 'AT Nr. 8 Abs. 4', law: 'StGB' }), 'AT Nr. 8 StGB')
+  assert.deepEqual(newChanges(changes, '2026-10-27T08:41').map((entry) => entry.law), ['AnwG'])
+  assert.deepEqual(newChanges(changes, null), [])
 })

@@ -21,13 +21,17 @@ const FPS: f64 = 60.0;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
 const INTRO: &[u8] = include_bytes!("../assets/fib-intro.mp4");
+const LOGO: &[u8] = include_bytes!("../icons/icon.png");
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Source {
     pub path: PathBuf,
     pub kills: u32,
     pub agent: String,
     pub badge: Option<String>,
+    /// Uhrzeit des ersten Kills in Millisekunden seit 1970.
+    pub started_at: i64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -37,6 +41,8 @@ pub struct Request {
     pub intro: bool,
     /// Dienstnummer und Name des Agents einblenden.
     pub names: bool,
+    /// Wie von einer Bodycam: gewölbt, mit laufender Uhr, Dienstnummer und Logo.
+    pub bodycam: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -764,7 +770,8 @@ fn find_encoder(ffmpeg: &Path) -> (&'static str, &'static [&'static str]) {
 }
 
 /// Ein Stück: Kill mit Zoom, Wackler und Blitz, Zeitlupe, dann mit Zoom in den Schnitt.
-fn shot_filter(input: usize, shot: &Shot, first: bool, last: bool, label: Option<(&str, &str)>) -> String {
+/// `label`: Dateien mit Dienstnummer und Name. `camera`: Eingang des Logos und Datei mit der Uhr.
+fn shot_filter(input: usize, shot: &Shot, first: bool, last: bool, label: Option<(&str, &str)>, camera: Option<(usize, &str)>) -> String {
     let (kill, slow_end, end) = (shot.kill, shot.slow_end, shot.frames as f64 / FPS);
     let since = format!("(t-{kill:.4})*gte(t,{kill:.4})");
     let after = format!("gte(t,{kill:.4})");
@@ -795,7 +802,24 @@ fn shot_filter(input: usize, shot: &Shot, first: bool, last: bool, label: Option
     // Dunkle Clips sind auf dem Handy sonst kaum zu erkennen.
     let gamma = (85.0 / shot.light.max(1.0)).powf(0.7).clamp(1.0, 1.6);
     let fade = if last { format!(",fade=t=out:st={:.4}:d=0.7", end - 0.7) } else { String::new() };
+    let (saturation, vignette) = if camera.is_some() { (0.78, "PI/4.2") } else { (1.22, "PI/8") };
     let name = label.map_or(String::new(), |(badge, name)| {
+        if let Some((logo, clock)) = camera {
+            let text = |file: &str, expansion: &str, size: u32, y: u32| {
+                format!(
+                    ",drawtext=textfile={file}:expansion={expansion}:fontfile='C\\:/Windows/Fonts/consolab.ttf':fontsize={size}:fontcolor=white:\
+                     shadowcolor=black@0.7:shadowx=2:shadowy=2:x=w-tw-190:y={y}"
+                )
+            };
+            return format!(
+                ",lenscorrection=k1=0.18:k2=0.06:i=bilinear,scale=1146:-2,crop=1080:1920,noise=alls=9:allf=t[cam];\
+                 [{logo}:v]scale=120:120[badge];[cam][badge]overlay=x=W-w-48:y=150,\
+                 drawbox=x=52:y=172:w=24:h=24:color=red:t=fill:enable='lt(mod(t,1),0.6)'{}{}{}",
+                text(clock, "normal", 34, 168),
+                text(badge, "none", 34, 212),
+                text(name, "none", 26, 256),
+            );
+        }
         let text = |file: &str, size: u32, color: &str, y: u32| {
             format!(
                 ",drawtext=textfile={file}:expansion=none:fontfile='C\\:/Windows/Fonts/bahnschrift.ttf':fontsize={size}:fontcolor={color}:\
@@ -812,12 +836,12 @@ fn shot_filter(input: usize, shot: &Shot, first: bool, last: bool, label: Option
          fps=60,trim=start={calm:.4}:end={wild:.4},setpts=PTS-STARTPTS[slow];\
          [c]trim=start={wild:.4},fps=60:start_time={wild:.4},setpts=PTS-STARTPTS[out];\
          [fast][slow][out]concat=n=3,\
-         eq=contrast=1.08:saturation=1.22:gamma={gamma:.3},\
+         eq=contrast=1.08:saturation={saturation}:gamma={gamma:.3},\
          tpad=stop_mode=clone:stop_duration=20,\
          scale=w='trunc(540*({zoom}))*2':h='trunc(960*({zoom}))*2':eval=frame:flags=lanczos,setsar=1[clip];\
          [bg][clip]overlay=x='(W-w)/2+16*exp(-9*{since})*{after}*sin(75*t)':y='(H-h)/2+12*exp(-9*{since})*{after}*cos(88*t)',cas=0.6,\
          rgbashift=rh=7:bh=-7:enable='between(t,{kill:.4},{:.4})',\
-         eq=brightness='0.2*exp(-15*{since})*{after}':eval=frame,vignette=PI/8{name}{fade},format=yuv420p,settb=1/60",
+         eq=brightness='0.2*exp(-15*{since})*{after}':eval=frame,vignette={vignette}{name}{fade},format=yuv420p,settb=1/60",
         calm - 0.1,
         wild + 0.1,
         kill + 0.13,
@@ -910,19 +934,33 @@ fn build(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progre
     if request.intro {
         std::fs::write(dir.join("intro.mp4"), INTRO).map_err(|e| e.to_string())?;
     }
+    if request.bodycam {
+        std::fs::write(dir.join("logo.png"), LOGO).map_err(|e| e.to_string())?;
+    }
     let (codec, codec_args) = find_encoder(ffmpeg);
     let pieces = in_parallel(shots.len(), |i| -> Result<Vec<[f32; 2]>, String> {
         let shot = &shots[i];
         let source = &request.clips[shot.clip];
         let (badge, name) = (format!("nummer{i}.txt"), format!("name{i}.txt"));
-        if request.names {
-            std::fs::write(dir.join(&badge), source.badge.as_deref().unwrap_or("FIB")).map_err(|e| e.to_string())?;
+        let clock = format!("uhr{i}.txt");
+        let named = request.names || request.bodycam;
+        if named {
+            let number = source.badge.as_deref();
+            let number = if request.bodycam { number.map_or("FIB BODYCAM".into(), |n| format!("FIB BODYCAM  DN {n}")) } else { number.unwrap_or("FIB").to_string() };
+            std::fs::write(dir.join(&badge), number).map_err(|e| e.to_string())?;
             std::fs::write(dir.join(&name), source.agent.trim()).map_err(|e| e.to_string())?;
         }
-        let label = request.names.then_some((badge.as_str(), name.as_str()));
+        if request.bodycam {
+            // shortcut: Bei „Teil 2“ einer Serie zeigt die Uhr die Zeit von Teil 1; genauer, sobald der Server die Zeit je Teil kennt.
+            let first = moments.iter().filter(|m| m.clip == shot.clip).map(|m| m.at).fold(f64::MAX, f64::min);
+            let start = source.started_at as f64 / 1000.0 + shot.from - first;
+            std::fs::write(dir.join(&clock), format!("%{{pts:localtime:{}}}", start.round() as i64)).map_err(|e| e.to_string())?;
+        }
+        let label = named.then_some((badge.as_str(), name.as_str()));
         let intro = intro.as_ref().filter(|_| i == 0);
+        let camera = request.bodycam.then_some((1 + intro.is_some() as usize, clock.as_str()));
         let mut frames = shot.frames;
-        let mut filter = shot_filter(intro.is_some() as usize, shot, i == 0, i + 1 == shots.len(), label);
+        let mut filter = shot_filter(intro.is_some() as usize, shot, i == 0, i + 1 == shots.len(), label, camera);
         let mut piece = command(ffmpeg);
         piece.current_dir(dir).args(["-hide_banner", "-loglevel", "error", "-y"]);
         if let Some(speeds) = intro {
@@ -935,6 +973,7 @@ fn build(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progre
         run(piece
             .args(["-ss", &format!("{:.4}", shot.from), "-t", &format!("{needed:.4}"), "-i"])
             .arg(&source.path)
+            .args(if request.bodycam { &["-i", "logo.png"][..] } else { &[] })
             .args(["-filter_complex", &format!("{filter}[v]"), "-map", "[v]", "-an", "-frames:v", &frames.to_string(), "-pix_fmt", "yuv420p", "-c:v", codec])
             .args(codec_args)
             .args(["-b:v", "14M", "-maxrate", "20M", "-bufsize", "28M", "-bf", "0", "-g", "60", "-video_track_timescale", "15360", &format!("stueck{i}.mp4")]))
@@ -1079,7 +1118,7 @@ mod tests {
         let mut paths: Vec<PathBuf> = std::fs::read_dir(std::env::var("FIB_CLIPS").unwrap()).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "mp4")).collect();
         paths.sort();
         for path in paths {
-            let found = find_kills(&ffmpeg, 0, &Source { path: path.clone(), kills: 20, agent: String::new(), badge: None });
+            let found = find_kills(&ffmpeg, 0, &Source { path: path.clone(), kills: 20, agent: String::new(), badge: None, started_at: 0 });
             println!("KILLS {} {:?} {}", path.file_name().unwrap().to_string_lossy(), found.iter().map(|m| (m.at * 100.0).round() / 100.0).collect::<Vec<_>>(), if found[0].seen { "" } else { "geschätzt" });
         }
     }
@@ -1236,7 +1275,7 @@ mod tests {
         }
     }
 
-    /// Echte Montage: `FIB_FFMPEG`, `FIB_CLIPS` (Ordner), `FIB_MUSIC`; `FIB_COUNT` nimmt nur die neuesten Clips.
+    /// Echte Montage: `FIB_FFMPEG`, `FIB_CLIPS` (Ordner), `FIB_MUSIC`; `FIB_COUNT` nimmt nur die neuesten Clips, `FIB_BODYCAM` schaltet den Look ein.
     #[test]
     #[ignore]
     fn builds_a_real_montage() {
@@ -1245,9 +1284,9 @@ mod tests {
         paths.sort();
         let count = std::env::var("FIB_COUNT").map_or(paths.len(), |n| n.parse().unwrap());
         paths.drain(..paths.len().saturating_sub(count));
-        let clips = paths.into_iter().map(|path| Source { kills: (media::duration_seconds(&path).unwrap() / 6.0).round().max(1.0) as u32, path, agent: "Max Mustermann".into(), badge: Some("07".into()) }).collect();
+        let clips = paths.into_iter().map(|path| Source { kills: (media::duration_seconds(&path).unwrap() / 6.0).round().max(1.0) as u32, path, agent: "Max Mustermann".into(), badge: Some("07".into()), started_at: 1_798_584_450_000 }).collect();
         let base = std::env::temp_dir().join("fib-montage-test");
-        let request = Request { clips, music: var("FIB_MUSIC").into(), intro: true, names: true };
+        let request = Request { clips, music: var("FIB_MUSIC").into(), intro: true, names: true, bodycam: std::env::var("FIB_BODYCAM").is_ok() };
         let started = std::time::Instant::now();
         let done = create(Path::new(&var("FIB_FFMPEG")), &base.join("arbeit"), &base.join("fertig"), &request, |done, total| println!("{done}/{total}")).unwrap();
         println!("{done:?} in {:?}", started.elapsed());

@@ -7,7 +7,7 @@ import { formatBytes, formatDateTime, formatDuration } from '../format'
 import { icon } from '../icons'
 import { playFile } from '../ui/clip-player'
 import { toast } from '../ui/toast'
-import { countText, picked, pickedOthers, renderPicks, type CatalogClip } from './catalog'
+import { countText, pickBestOfWeek, picked, pickedOthers, renderPicks, type CatalogClip } from './catalog'
 
 // Montage: gewählte Kill-Clips, ein Lied – Länge und Schnitt auf die Beats macht Rust.
 
@@ -63,14 +63,16 @@ async function download(clips: CatalogClip[]) {
       status(`Clips werden geladen … ${++done} von ${clips.length}`, (done / clips.length) * 100)
     }
   }))
-  return clips.flatMap((clip, i) => paths[i] ? [{ path: paths[i], kills: clip.kills, agent: clip.agentName, badge: clip.badge }] : [])
+  return clips.flatMap((clip, i) => paths[i] ? [{ path: paths[i], kills: clip.kills, agent: clip.agentName, badge: clip.badge, startedAt: Date.parse(clip.startedAt) }] : [])
 }
 
 async function cut() {
   const song = textOf('kc-montage-song')
   if (!song) return toast('Wählen Sie zuerst ein Lied.', 'error')
   const chosen = [...picked.values()]
-  const intro = ($('kc-montage-intro') as HTMLElement & { checked: boolean }).checked
+  const isOn = (id: string) => ($(id) as HTMLElement & { checked: boolean }).checked
+  const intro = isOn('kc-montage-intro')
+  const bodycam = isOn('kc-montage-bodycam')
   const names = pickedOthers()
   running = true
   renderMontage()
@@ -81,7 +83,7 @@ async function cut() {
     const clips: MontageRequest['clips'] = await download(chosen)
     if (!clips.length) throw new Error('Keiner der Clips ließ sich laden.')
     status('Montage wird geschnitten …')
-    const result = await backend.montageCreate({ clips, music, intro, names })
+    const result = await backend.montageCreate({ clips, music, intro, names, bodycam })
     const missing = chosen.length - clips.length
     const { unclear } = result
     const unused = clips.length - result.used - unclear
@@ -105,6 +107,12 @@ async function cut() {
 }
 
 export function initMontage() {
+  $('kc-montage-best').addEventListener('click', async () => {
+    const button = $<ButtonElement>('kc-montage-best')
+    button.disabled = true
+    await pickBestOfWeek().catch((error) => toast(errorText(error), 'error'))
+    button.disabled = false
+  })
   $('kc-montage-clear').addEventListener('click', () => {
     picked.clear()
     renderPicks()

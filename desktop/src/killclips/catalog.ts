@@ -6,6 +6,7 @@ import { formatDateTime } from '../format'
 import { icon } from '../icons'
 import { playClip } from '../ui/clip-player'
 import { toast } from '../ui/toast'
+import { bestOfWeek, WEEK_MS } from './best'
 
 // Katalog: alle Kill-Clips aller Agents, auch die von vor dem Katalog (die sucht das
 // Dashboard einmalig aus den Clips-Kanälen zusammen).
@@ -68,6 +69,23 @@ export function renderPicks() {
     thumb.querySelector('.kc-pick')!.textContent = place ? String(place) : ''
   }
   onPick()
+}
+
+/** Wählt die besten Clips der Woche aller Agents aus (ersetzt die bisherige Auswahl). */
+export async function pickBestOfWeek() {
+  const found: CatalogClip[] = []
+  let next: string | null = null
+  do {
+    const page: CatalogPage = await api.get<CatalogPage>(`/api/kill-clips${query({ cursor: next })}`)
+    found.push(...page.clips)
+    next = page.nextCursor
+    // Neueste zuerst: Ab dem ersten zu alten Clip kommt nichts mehr.
+  } while (next && Date.now() - Date.parse(found[found.length - 1].startedAt) < WEEK_MS)
+  const best = bestOfWeek(found)
+  if (!best.length) return toast('In den letzten sieben Tagen gibt es keine Clips mit Kill.', 'error')
+  picked.clear()
+  for (const clip of best) picked.set(clip.id, clip)
+  renderPicks()
 }
 
 export function countText(kills: number, deaths: number) {

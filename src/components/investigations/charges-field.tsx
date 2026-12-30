@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { useFetch } from '@/hooks/use-fetch'
 import { MAX_CHARGES, type Charge } from '@/lib/investigations/charges'
+import { highestPenalty, penaltiesOf, penaltyText, sumPenalties } from '@/lib/laws/penalty'
 
 /** Norm, wie `/api/laws` sie liefert (siehe `NormEntry` in `lib/laws/laws`). */
 export type LawNormView = {
@@ -38,6 +39,19 @@ export function useLawCatalog(enabled = true) {
 
 const toCharge = (norm: LawNormView): Charge => ({ ref: norm.ref, label: norm.label, title: norm.title })
 const fold = (value: string) => value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss')
+
+/** Höchststrafe aller gewählten Normen zusammen, direkt aus dem Gesetzestext. */
+function PenaltyTotal({ charges, norms }: { charges: Charge[]; norms: LawNormView[] }) {
+  const found = charges.flatMap((charge) => norms.find((norm) => norm.ref === charge.ref) ?? [])
+  const total = sumPenalties(found.map((norm) => highestPenalty(penaltiesOf(norm))))
+  if (!total.he && !total.money) return null
+  return (
+    <p className="mt-2 text-[12px] text-[#98989d]">
+      Höchststrafe zusammen: <span className="font-semibold tabular-nums text-[#f5e6b8]">{penaltyText(total)}</span>
+      {total.needsJudiciary && ' · nur mit Staatsanwalt oder Richter (§ 29 PolG)'}
+    </p>
+  )
+}
 
 /** Auswahl der Straftatbestände: suchen, nach Gesetz filtern, Normtext lesen, anhaken. */
 export function ChargesPicker({ value, onChange }: { value: Charge[]; onChange: (next: Charge[]) => void }) {
@@ -88,6 +102,7 @@ export function ChargesPicker({ value, onChange }: { value: Charge[]; onChange: 
         ) : (
           <p className="px-1.5 py-1 text-[12.5px] text-[#8e8e93]">Noch keine Straftatbestände gewählt.</p>
         )}
+        <PenaltyTotal charges={value} norms={catalog.data?.norms ?? []} />
       </div>
 
       <div className="relative">
@@ -122,6 +137,7 @@ export function ChargesPicker({ value, onChange }: { value: Charge[]; onChange: 
             {results.map((norm) => {
               const checked = selected.has(norm.ref)
               const expanded = open === norm.ref
+              const penalties = penaltiesOf(norm)
               return (
                 <li key={norm.ref} className={checked ? 'bg-[#d4af37]/[0.06]' : ''}>
                   <div className="flex items-start gap-3 px-3 py-2.5">
@@ -137,6 +153,7 @@ export function ChargesPicker({ value, onChange }: { value: Charge[]; onChange: 
                       <span className="block text-[13px] text-white">
                         <span className="font-semibold tabular-nums text-[#f5e6b8]">{norm.label}</span>
                         {norm.title && <span> · {norm.title}</span>}
+                        {penalties.length > 0 && <span className="tabular-nums text-[#98989d]"> · bis {penaltyText(highestPenalty(penalties))}</span>}
                       </span>
                       <span className={`mt-0.5 block whitespace-pre-line text-[11.5px] leading-relaxed text-[#98989d] ${expanded ? '' : 'line-clamp-2'}`}>{norm.text}</span>
                     </button>
@@ -210,6 +227,7 @@ export function ChargesSummary({ charges, canEdit, onEdit }: { charges: Charge[]
       ) : (
         <p className="text-[12.5px] text-[#8e8e93]">Noch nicht angegeben – wird im Razzia-Antrag automatisch übernommen.</p>
       )}
+      <PenaltyTotal charges={charges} norms={catalog.data?.norms ?? []} />
       {open && (
         <div className="mt-3 rounded-[10px] border border-[#2c2c2e] bg-[#0f0f10] p-3.5">
           {norm ? (

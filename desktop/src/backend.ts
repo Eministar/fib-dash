@@ -1,3 +1,4 @@
+import type { LagSession } from './lag'
 import { invoke } from '@tauri-apps/api/core'
 import type { ClipInfo } from './clip-types'
 
@@ -164,11 +165,13 @@ export interface SessionContext {
 }
 
 export interface MontageRequest {
-  clips: { path: string; kills: number; agent: string; badge: string | null }[]
+  clips: { path: string; kills: number; agent: string; badge: string | null; startedAt: number }[]
   music: string
   intro: boolean
   /** Dienstnummer und Name einblenden. */
   names: boolean
+  /** Aussehen wie von einer Bodycam. */
+  bodycam: boolean
 }
 
 export interface Montage {
@@ -392,6 +395,9 @@ export const backend = {
   tweaksRestoreAll: (force = false) => invoke<RestoreResult>('restore_all_tweaks', { force }),
   inputDevices: () => invoke<InputDevice[]>('get_input_devices'),
   measurePolling: (seconds = 3) => invoke<PollingResult[]>('measure_polling_rate', { seconds }),
+  lagSession: () => invoke<LagSession | null>('lag_session'),
+  launchPrograms: () => invoke<{ exe: string; memoryBytes: number }[]>('launch_programs'),
+  launchGame: (close: string[]) => invoke<{ label: string; ok: boolean; note: string }[]>('launch_game', { close }),
   appResources: () => invoke<AppResources>('app_resources'),
   noteAction: (action: string) => invoke<void>('note_action', { action }),
   reportError: (message: string, stack: string | null) => invoke<void>('report_error', { message, stack }),

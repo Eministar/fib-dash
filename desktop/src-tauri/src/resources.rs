@@ -39,17 +39,17 @@ pub struct Part {
     pub threads: u32,
 }
 
-struct Entry {
-    pid: u32,
+pub struct Entry {
+    pub pid: u32,
     parent: u32,
     threads: u32,
-    name: String,
+    pub name: String,
 }
 
 /// Letzte Messung: CPU-Zeit je Prozess (100 ns) – die Auslastung ist die Differenz dazu.
 static LAST: Mutex<Option<(Instant, HashMap<u32, u64>)>> = Mutex::new(None);
 
-fn processes() -> Vec<Entry> {
+pub fn processes() -> Vec<Entry> {
     let mut out = Vec::new();
     unsafe {
         let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
@@ -93,7 +93,7 @@ fn own_tree(all: &[Entry]) -> Vec<&Entry> {
 }
 
 /// (CPU-Zeit in 100 ns, Arbeitsspeicher in Bytes) eines Prozesses.
-fn times_and_memory(pid: u32) -> Option<(u64, u64)> {
+pub fn times_and_memory(pid: u32) -> Option<(u64, u64)> {
     unsafe {
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
         let (mut created, mut exited, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());

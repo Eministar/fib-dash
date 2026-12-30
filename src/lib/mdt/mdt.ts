@@ -156,7 +156,7 @@ export function normalizeName(value: string | null | undefined) {
   return (value ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
 }
 
-const compactPlate = (plate: string) => plate.replace(/\s+/g, '').toLowerCase()
+export const compactPlate = (plate: string) => plate.replace(/\s+/g, '').toLowerCase()
 
 
 // Freitext der Beamten: Zivilisten, leere Angaben und Behörden sind keine Familie.

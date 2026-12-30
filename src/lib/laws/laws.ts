@@ -1,5 +1,5 @@
 import fallback from '@/data/laws.json'
-import { fetchLawbook, type Law, type LawNorm, type Lawbook } from './fjd-parser'
+import { fetchLawbook, type Law, type LawChange, type LawNorm, type Lawbook } from './fjd-parser'
 
 /**
  * Gesetzbuch von Nerowood – live vom Federal Justice Department
@@ -36,6 +36,8 @@ export type LawCatalog = {
   origin: 'live' | 'fallback'
   laws: Law[]
   norms: NormEntry[]
+  /** Letzte Änderungen, neueste zuerst; leer ohne FJD-API. */
+  changes: LawChange[]
   find: (ref: string) => NormEntry | null
   /** Fundstelle tolerant auflösen: `stgb:p9`, `§ 9 StGB`, `StGB 9` … */
   resolve: (input: string) => NormEntry | null
@@ -43,6 +45,8 @@ export type LawCatalog = {
 
 const FRESH_MS = 30 * 60_000
 const RETRY_MS = 2 * 60_000
+/** `?fresh=1` höchstens so oft, damit niemand das Abruflimit der FJD-API leert. */
+const MIN_FRESH_MS = 60_000
 const PENAL = /bestraft|Freiheitsstrafe|Geldstrafe|Geldbuße|geahndet/i
 
 function toEntry(law: Law, norm: LawNorm): NormEntry {
@@ -86,7 +90,7 @@ export function buildCatalog(book: Lawbook, origin: LawCatalog['origin']): LawCa
     })
     return hits.length === 1 ? toEntry(law, hits[0]) : null
   }
-  return { source: book.source, syncedAt: book.syncedAt, origin, laws: book.laws, norms, find, resolve }
+  return { source: book.source, syncedAt: book.syncedAt, origin, laws: book.laws, norms, changes: book.changes ?? [], find, resolve }
 }
 
 let current: LawCatalog = buildCatalog(fallback as Lawbook, 'fallback')
@@ -117,7 +121,7 @@ function refresh() {
  */
 export async function getLaws(options: { fresh?: boolean } = {}): Promise<LawCatalog> {
   const now = Date.now()
-  if (options.fresh) return refresh()
+  if (options.fresh && now - Math.max(loadedAt, failedAt) > MIN_FRESH_MS) return refresh()
   if (!loadedAt) {
     // Nach einem Fehlschlag nicht jede Anfrage blockieren.
     if (now - failedAt < RETRY_MS) return current

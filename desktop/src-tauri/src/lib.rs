@@ -10,6 +10,8 @@ mod settings;
 mod convert;
 mod crash;
 mod killclip;
+mod lag;
+mod launch;
 mod quicknote;
 mod recorder;
 mod resources;
@@ -672,6 +674,28 @@ fn killclip_open_link(app: AppHandle, url: String) -> Result<(), String> {
     app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
+fn lag_file(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_local_data_dir().ok().map(|dir| dir.join("lag-finder.json"))
+}
+
+/// Laufende oder letzte Messung des Lag-Finders.
+#[tauri::command]
+async fn lag_session(app: AppHandle) -> Option<lag::Session> {
+    lag::session(&lag_file(&app)?)
+}
+
+/// Laufende Programme, die vor dem Spielstart geschlossen werden können.
+#[tauri::command]
+async fn launch_programs(state: State<'_, AppState>) -> Result<Vec<launch::Program>, String> {
+    let clipper = state.settings.lock().unwrap().clipper;
+    Ok(launch::programs(clipper))
+}
+
+#[tauri::command]
+async fn launch_game(app: AppHandle, close: Vec<String>) -> Result<Vec<launch::Step>, String> {
+    tauri::async_runtime::spawn_blocking(move || launch::start(&app, close)).await.map_err(|e| e.to_string())
+}
+
 /// Links aus Ankündigungen im Browser öffnen – nur http(s), nie Dateien oder Programme.
 #[tauri::command]
 fn open_external(app: AppHandle, url: String) -> Result<(), String> {
@@ -822,6 +846,9 @@ pub fn run() {
             if self_clip {
                 sync_recorder(&handle);
             }
+            if let Some(file) = lag_file(&handle) {
+                lag::watch(file);
+            }
             let watched = handle.clone();
             std::thread::Builder::new()
                 .name("self-clip-wache".into())
@@ -920,6 +947,9 @@ pub fn run() {
             montage_list,
             montage_song,
             montage_create,
+            lag_session,
+            launch_programs,
+            launch_game,
         ])
         .build(tauri::generate_context!())
         .expect("FIB Desktop konnte nicht gestartet werden")

@@ -5,10 +5,11 @@ import { error, notFound } from '@/lib/api-response'
 import { createAuditLog } from '@/lib/audit/audit'
 import { isRecordChangedError, isUniqueConstraintError } from '@/lib/core/prisma-errors'
 import { nextSequenceNumber } from '@/lib/core/sequence-numbers'
-import { PERSON_NUMBER_PREFIX, VEHICLE_NUMBER_PREFIX } from '@/lib/investigations/investigations'
+import { investigationVisibilityWhere, PERSON_NUMBER_PREFIX, VEHICLE_NUMBER_PREFIX } from '@/lib/investigations/investigations'
 import { cleanText } from '@/lib/investigations/investigations-server'
 import { prisma } from '@/lib/prisma'
 import {
+  buildDirectory,
   isFibCase,
   isMdtIdentifier,
   matchFamilies,
@@ -16,12 +17,14 @@ import {
   partialProfile,
   payloadFromMdtCase,
   profileName,
+  type LocalPerson,
   type MdtCaseFull,
   type MdtPersonFile,
   type MdtProfile,
   type MdtProfileFull,
   type MdtVehicle,
   type MdtWarrant,
+  type PersonDirectory,
 } from './mdt'
 
 const TIMEOUT_MS = 15_000
@@ -86,6 +89,46 @@ export async function mdtDataset<K extends keyof Datasets>(name: K): Promise<Dat
   })()
   loading.set(name, load)
   return load as Promise<Datasets[K]>
+}
+
+/** Alle Personen aus dem MDT zusammen mit den eigenen Personenakten, dazu die Bestände, aus denen das Verzeichnis entstand. */
+export async function personDirectory(user: Parameters<typeof investigationVisibilityWhere>[0], options: { search: string; wantedOnly?: boolean; limit: number }) {
+  const persons = await prisma.person.findMany({
+    select: {
+      id: true, personNumber: true, identifier: true, firstName: true, lastName: true, alias: true, dateOfBirth: true,
+      occupation: true, organization: true, wanted: true, dangerous: true, photoId: true, photoUrl: true, photoCrop: true,
+      // Nur Akten mitzählen, die der Benutzer auch sehen darf.
+      _count: { select: { investigations: { where: { investigation: investigationVisibilityWhere(user) } } } },
+    },
+  })
+
+  // Fällt das MDT aus, bleiben die eigenen Akten erreichbar.
+  const configured = mdtConfigured()
+  let error: string | null = null
+  const [profiles, warrants, vehicles] = configured
+    ? await Promise.all([mdtDataset('profiles'), mdtDataset('warrants'), mdtDataset('vehicles')]).catch((cause: unknown) => {
+      error = cause instanceof Error ? cause.message : 'Das MDT antwortet gerade nicht.'
+      return [[], [], []]
+    })
+    : [[], [], []]
+
+  const directory: PersonDirectory = {
+    configured,
+    error,
+    ...buildDirectory({
+      profiles, warrants, vehicles,
+      persons: persons.map(({ _count, ...person }): LocalPerson => ({
+        ...person,
+        dateOfBirth: person.dateOfBirth?.toISOString() ?? null,
+        photoCrop: person.photoCrop as LocalPerson['photoCrop'],
+        investigations: _count.investigations,
+      })),
+      search: options.search,
+      wantedOnly: options.wantedOnly,
+      limit: options.limit,
+    }),
+  }
+  return { directory, warrants, vehicles }
 }
 
 /** Ausführliche Person; antwortet Nero-V nicht, bleiben die Kurzdaten aus dem Bestand. */

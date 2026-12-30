@@ -1,5 +1,4 @@
 import { getVersion } from '@tauri-apps/api/app'
-import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
 import { api } from '../api'
 import { backend, UNAUTHORIZED } from '../backend'
 import { $, errorText, escapeHtml, initials, showMessage, type ButtonElement } from '../dom'
@@ -8,6 +7,8 @@ import { icon } from '../icons'
 import { plainText, renderMarkdown, renderReleaseNotes, roleColored, type Mentions } from '../markdown'
 import { navigation } from '../store'
 import { autoRefresh } from '../ui/auto-refresh'
+import { notify } from '../ui/notify'
+import { showLawChanges, type LawChange } from './laws'
 
 // Ankündigungen aus dem Discord-Ankündigungs-Channel und die Änderungen der
 // letzten App-Versionen. Ungelesenes zählt die Navigation mit.
@@ -48,6 +49,8 @@ interface News {
   announcements: Announcement[]
   mentions: Mentions
   releases: Release[]
+  /** Fehlt bei älteren Servern. */
+  lawChanges?: LawChange[]
 }
 
 type Tab = 'announcements' | 'releases'
@@ -124,16 +127,8 @@ async function notifyNew() {
     // Ohne Speicher kann dieselbe Ankündigung erneut gemeldet werden.
   }
   if (reading()) return
-  try {
-    if (!(await isPermissionGranted()) && (await requestPermission()) !== 'granted') return
-    const where = data.server?.name ?? 'Discord'
-    sendNotification({
-      title: posts.length === 1 ? `${posts[0].author.name} · ${where}` : `${posts.length} neue Ankündigungen · ${where}`,
-      body: excerpt(posts[0]),
-    })
-  } catch (error) {
-    console.warn('[News] Benachrichtigung fehlgeschlagen', error)
-  }
+  const where = data.server?.name ?? 'Discord'
+  await notify(posts.length === 1 ? `${posts[0].author.name} · ${where}` : `${posts.length} neue Ankündigungen · ${where}`, excerpt(posts[0]))
 }
 
 function updateBadge() {
@@ -316,6 +311,7 @@ async function load(fresh = false) {
   try {
     data = await api.get<News>(`/api/desktop/news${fresh ? '?refresh=1' : ''}`)
     showMessage('news-error', null)
+    showLawChanges(data.lawChanges ?? [])
     $('news-updated').textContent = `Stand ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`
     // Erster Start: bisherige Beiträge gelten als gelesen, ab jetzt wird gezählt.
     if (!seenId()) markSeen()

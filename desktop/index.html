@@ -48,11 +48,14 @@
       <div class="nav-items" role="list">
         <button class="nav-item" id="nav-search" role="listitem" title="Suchen (Strg+K)"><i data-icon="search"></i><span>Suchen</span></button>
         <button class="nav-item" data-route="home" role="listitem"><i data-icon="home"></i><span>Startseite</span></button>
+        <button class="nav-item" data-route="play" role="listitem"><i data-icon="games"></i><span>Spielen</span></button>
         <button class="nav-item" data-route="news" role="listitem"><i data-icon="megaphone"></i><span>Neuigkeiten</span><span class="nav-badge" id="nav-news-badge" hidden></span></button>
         <button class="nav-item" data-route="bodycam" data-tool="bodycam" role="listitem"><i data-icon="videoClip"></i><span>Bodycam</span></button>
+        <button class="nav-item" data-route="check" data-tool="investigations" role="listitem"><i data-icon="personSearch"></i><span>Fahndungs-Check</span></button>
         <button class="nav-item" data-route="investigations" data-tool="investigations" role="listitem"><i data-icon="documentSearch"></i><span>Ermittlungsakten</span></button>
         <button class="nav-item" data-route="families" data-tool="investigations" role="listitem"><i data-icon="peopleTeam"></i><span>Familienregister</span></button>
         <button class="nav-item" data-route="agents" data-tool="agents" role="listitem"><i data-icon="peopleTeam"></i><span>Agents</span></button>
+        <button class="nav-item" data-route="laws" role="listitem"><i data-icon="gavel"></i><span>Gesetzbuch</span><span class="nav-badge" id="nav-laws-badge" hidden></span></button>
         <button class="nav-item" data-route="killclips" data-tool="killClips" role="listitem"><i data-icon="target"></i><span>Kill-Clips</span></button>
         <button class="nav-item" data-route="duty" data-tool="dutyTimes" role="listitem"><i data-icon="timer"></i><span>Dienstzeiten</span></button>
         <div class="nav-group-label type-caption muted" role="presentation">Weitere Sachen</div>
@@ -359,8 +362,11 @@
         <div id="kc-panel-montage" class="card kc-montage" hidden>
           <div class="kc-montage-row">
             <span class="type-body-strong" id="kc-montage-count" aria-live="polite"></span>
+            <fluent-button id="kc-montage-best" appearance="subtle" size="small">Beste der Woche</fluent-button>
             <fluent-button id="kc-montage-clear" appearance="subtle" size="small">Auswahl leeren</fluent-button>
             <span class="spacer"></span>
+            <label class="type-body" for="kc-montage-bodycam">Bodycam-Look</label>
+            <fluent-switch id="kc-montage-bodycam"></fluent-switch>
             <label class="type-body" for="kc-montage-intro">FIB-Intro davor</label>
             <fluent-switch id="kc-montage-intro" checked></fluent-switch>
           </div>
@@ -563,6 +569,82 @@
       </section>
 
       <!-- Dienstzeiten -->
+      <section class="page" data-page="play" hidden>
+        <header class="page-header">
+          <h1 class="type-title">Spielen</h1>
+          <p class="type-body muted">Alles starten, sehen wer dabei ist und herausfinden, woran es laggt.</p>
+        </header>
+        <div class="play-cards">
+          <article class="card play-card">
+            <div class="play-head">
+              <div><h2 class="type-body-strong">Spielstart</h2><p class="type-caption muted">Startet FiveM, Discord und FIB Self-Clip. <span id="play-close-note"></span></p></div>
+              <fluent-button id="play-start" appearance="primary"><i data-icon="play" slot="start"></i>Spiel starten</fluent-button>
+            </div>
+            <div id="play-steps" class="play-steps" aria-live="polite"></div>
+            <details><summary>Programme, die vorher geschlossen werden</summary><div id="play-programs" class="play-programs"></div></details>
+          </article>
+          <article class="card play-card">
+            <div class="play-head">
+              <h2 class="type-body-strong">Wer zockt heute</h2>
+              <div id="play-plan-form" class="setting-control" hidden>
+                <fluent-dropdown id="play-time" aria-label="Ab wann"><fluent-listbox id="play-time-options"></fluent-listbox></fluent-dropdown>
+                <fluent-button id="play-join" appearance="primary">Bin dabei</fluent-button>
+                <fluent-button id="play-leave" hidden>Doch nicht</fluent-button>
+              </div>
+            </div>
+            <fluent-message-bar id="play-plan-error" intent="warning" hidden></fluent-message-bar>
+            <div id="play-players" aria-live="polite"></div>
+          </article>
+          <article class="card play-card">
+            <div><h2 class="type-body-strong">Lag-Finder</h2><p class="type-caption muted">Misst beim Spielen FPS, Auslastung und Ping. Die Daten bleiben auf diesem PC.</p></div>
+            <div id="play-lag" class="play-lag"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="page" data-page="check" hidden>
+        <header class="page-header">
+          <h1 class="type-title">Fahndungs-Check</h1>
+          <p class="type-body muted">Name oder Kennzeichen eingeben: Fahndung, Familie, Fahrzeuge und offene Akten auf einen Blick.</p>
+        </header>
+        <fluent-text-input id="check-query" placeholder="Name oder Kennzeichen"><i data-icon="search" slot="start"></i></fluent-text-input>
+        <fluent-message-bar id="check-error" intent="warning" hidden></fluent-message-bar>
+        <div id="check-results" class="check-results" aria-live="polite"></div>
+      </section>
+
+      <section class="page" data-page="laws" hidden>
+        <header class="page-header">
+          <h1 class="type-title">Gesetzbuch</h1>
+          <p class="type-body muted" id="laws-stand">Gesetze des Federal Justice Department mit Strafrechner</p>
+        </header>
+        <div class="toolbar">
+          <fluent-text-input id="laws-query" placeholder="Suchen: Diebstahl, Waffe, § 9 StGB …"><i data-icon="search" slot="start"></i></fluent-text-input>
+          <fluent-dropdown id="laws-law" class="toolbar-dropdown" aria-label="Gesetz">
+            <fluent-listbox id="laws-law-options">
+              <fluent-option value="" selected>Alle Gesetze</fluent-option>
+            </fluent-listbox>
+          </fluent-dropdown>
+          <span class="spacer"></span>
+          <label class="type-body" for="laws-penal">Nur mit Strafe</label>
+          <fluent-switch id="laws-penal" checked></fluent-switch>
+        </div>
+        <details class="card laws-changes" id="laws-changes" hidden>
+          <summary class="type-body-strong">Zuletzt geändert</summary>
+          <div id="laws-changes-list"></div>
+        </details>
+        <fluent-message-bar id="laws-error" intent="error" hidden></fluent-message-bar>
+        <div id="laws-list" class="laws-list"><div class="empty">Gesetze werden geladen …</div></div>
+        <section class="laws-sum" aria-label="Strafrechner">
+          <div id="laws-picks" class="laws-picks"></div>
+          <div class="laws-total-row">
+            <strong id="laws-total" aria-live="polite"></strong>
+            <span class="type-caption muted" id="laws-hint"></span>
+            <fluent-button id="laws-clear" size="small" appearance="subtle">Leeren</fluent-button>
+            <fluent-button id="laws-copy" size="small" appearance="primary">Kopieren</fluent-button>
+          </div>
+        </section>
+      </section>
+
       <section class="page" data-page="duty" hidden>
         <header class="page-header row">
           <div>
@@ -789,6 +871,15 @@
             <span class="setting-icon"><i data-icon="person"></i></span>
             <div class="setting-text"><span id="settings-account"></span><span class="type-caption muted">Über Discord angemeldet</span></div>
             <fluent-button id="logout-button" class="setting-control"><i data-icon="signOut" slot="start"></i>Abmelden</fluent-button>
+          </div>
+          <div class="setting-row" id="s-birthday" hidden>
+            <span class="setting-icon"><i data-icon="calendar"></i></span>
+            <div class="setting-text"><span>Geburtstag</span><span class="type-caption muted" id="s-birthday-note" aria-live="polite"></span></div>
+            <div class="setting-control birthday-control">
+              <fluent-dropdown id="s-birthday-day" placeholder="Tag" aria-label="Tag"><fluent-listbox id="s-birthday-day-options"></fluent-listbox></fluent-dropdown>
+              <fluent-dropdown id="s-birthday-month" placeholder="Monat" aria-label="Monat"><fluent-listbox id="s-birthday-month-options"></fluent-listbox></fluent-dropdown>
+              <fluent-button id="s-birthday-clear" hidden>Löschen</fluent-button>
+            </div>
           </div>
         </div>
         </div>

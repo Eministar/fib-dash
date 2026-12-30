@@ -49,6 +49,9 @@ const EXCLUDED_MODELS = new Set([
   'KillClip',
   // Likes gehören nicht in die Änderungshistorie.
   'KillClipVote',
+  // Alltägliche Zusagen und private Angaben ebenso wenig.
+  'GamePlan',
+  'AgentBirthday',
   'AuditLog',
   'ChangeSet',
   'ChangeSetSnapshot',
