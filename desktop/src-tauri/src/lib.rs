@@ -695,6 +695,20 @@ async fn killclip_test_feed(app: AppHandle, region: killclip::screen::Region) ->
 
 // ── Montage ──────────────────────────────────────────────────────────
 
+/// Unter den Kill-Clips, damit „Im Ordner zeigen“ auch hier gilt.
+fn montage_dir(app: &AppHandle) -> PathBuf {
+    killclip::output_dir(app).join("Montagen")
+}
+
+/// Alle fertigen Montagen auf diesem PC, neueste zuerst.
+#[tauri::command]
+fn montage_list(app: AppHandle) -> Vec<ClipInfo> {
+    let files = std::fs::read_dir(montage_dir(&app)).into_iter().flatten().flatten().map(|entry| entry.path());
+    let mut montages: Vec<ClipInfo> = files.filter(|path| path.extension().is_some_and(|e| e == "mp4")).filter_map(|path| inspect(&path).ok()).collect();
+    montages.sort_by_key(|montage| std::cmp::Reverse(montage.saved_at));
+    montages
+}
+
 /// Lädt das Lied zu einem YouTube-Link.
 #[tauri::command]
 async fn montage_song(app: AppHandle, state: State<'_, AppState>, link: String) -> Result<montage::Song, String> {
@@ -711,8 +725,7 @@ async fn montage_create(app: AppHandle, state: State<'_, AppState>, request: mon
         recorder::install(&app, &state.client).await?;
     }
     let work = media_dir(&app)?.join("montage");
-    // Unter den Kill-Clips, damit „Im Ordner zeigen“ auch hier gilt.
-    let out = killclip::output_dir(&app).join("Montagen");
+    let out = montage_dir(&app);
     tauri::async_runtime::spawn_blocking(move || {
         montage::create(&ffmpeg, &work, &out, &request, |done, total| {
             let _ = app.emit("montage-progress", json!({ "done": done, "total": total }));
@@ -904,6 +917,7 @@ pub fn run() {
             open_external,
             killclip_test_feed,
             killclip_test_marker,
+            montage_list,
             montage_song,
             montage_create,
         ])

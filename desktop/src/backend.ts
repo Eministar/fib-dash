@@ -179,6 +179,8 @@ export interface Montage {
   seconds: number
   used: number
   kills: number
+  /** Clips ohne erkennbaren Kill; sie fehlen. */
+  unclear: number
 }
 
 export interface UploadProgress {
@@ -409,6 +411,7 @@ export const backend = {
   killClipCalibration: (active: boolean) => invoke<string>('killclip_calibration', { active }),
   killClipAnalyze: (path: string, at: number) => invoke<KillClipReference>('killclip_analyze', { path, at }),
   killClipReveal: (path?: string) => invoke<void>('killclip_reveal', { path: path ?? null }),
+  montageList: () => invoke<ClipInfo[]>('montage_list'),
   montageSong: (link: string) => invoke<{ path: string; title: string }>('montage_song', { link }),
   montageCreate: (request: MontageRequest) => invoke<Montage>('montage_create', { request }),
   killClipOpenLink: (url: string) => invoke<void>('killclip_open_link', { url }),

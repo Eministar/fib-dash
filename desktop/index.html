@@ -338,6 +338,11 @@
           </fluent-tablist>
         </div>
 
+        <details id="kc-montages" class="setting-fold" hidden>
+          <summary class="type-body-strong" id="kc-montages-title"></summary>
+          <div class="setting-group" id="kc-montages-list"></div>
+        </details>
+
         <div id="kc-panel-catalog" hidden>
           <div class="toolbar">
             <fluent-dropdown id="kc-catalog-filter" aria-label="Clips von">
@@ -368,6 +373,8 @@
                 <fluent-option value="30" selected>30 Sekunden</fluent-option>
                 <fluent-option value="45">45 Sekunden</fluent-option>
                 <fluent-option value="60">60 Sekunden</fluent-option>
+                <fluent-option value="90">90 Sekunden</fluent-option>
+                <fluent-option value="120">2 Minuten</fluent-option>
               </fluent-listbox>
             </fluent-dropdown>
             <fluent-button id="kc-montage-cut" appearance="primary"><i data-icon="cut" slot="start"></i>Schneiden</fluent-button>
@@ -375,8 +382,6 @@
           <fluent-progress-bar id="kc-montage-progress" hidden></fluent-progress-bar>
           <div class="kc-montage-row" id="kc-montage-result" hidden>
             <span class="type-body" id="kc-montage-status" aria-live="polite"></span>
-            <fluent-button id="kc-montage-play" hidden>Ansehen</fluent-button>
-            <fluent-button id="kc-montage-reveal" appearance="subtle" hidden>Im Ordner zeigen</fluent-button>
           </div>
         </div>
 

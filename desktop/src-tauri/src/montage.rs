@@ -1,10 +1,15 @@
-//! Montage: schneidet Kill-Clips hochkant (1080 × 1920) auf ein Lied. Geschnitten wird auf
-//! den Beats, und jeder Kill fällt genau auf einen Beat.
+//! Montage: schneidet Kill-Clips hochkant (1080 × 1920) auf ein Lied. Jeder Clip läuft schnell
+//! an, wird genau beim Kill – der auf einem Beat liegt – zur Zeitlupe und schießt dann in den
+//! nächsten. Auch die Kamerawechsel des Intros liegen auf Beats.
 
 use std::{
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Mutex,
+    },
 };
 
 use serde::{Deserialize, Serialize};
@@ -42,6 +47,8 @@ pub struct Finished {
     pub seconds: f64,
     pub used: usize,
     pub kills: usize,
+    /// Clips, in denen der Kill nicht zu erkennen war; sie fehlen.
+    pub unclear: usize,
 }
 
 // ── Lied von YouTube ─────────────────────────────────────────────────
@@ -118,23 +125,96 @@ fn fetch_song(program: &Path, dir: &Path, url: &str) -> Result<Song, String> {
 
 // ── Kills im Clip ────────────────────────────────────────────────────
 
-/// Zeitpunkte der Kills. Der Katalog kennt nur ihre Zahl, aber jeder Kill hat gleich viel
-/// Vor- und Nachlauf (2, 3 oder 5 s).
-/// shortcut: Liegen Kills dicht beieinander, sind nur der erste und der letzte bekannt;
-/// genauer wird es erst, wenn die App die Zeitpunkte beim Hochladen mitschickt.
-fn kill_moments(kills: u32, duration: f64) -> Vec<f64> {
-    if kills == 0 || duration < 1.0 {
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Moment {
+    clip: usize,
+    /// Zeitpunkt des Kills im Clip.
+    at: f64,
+    /// So viel Clip kommt danach noch.
+    left: f64,
+    /// Mittlere Helligkeit, 0 bis 255.
+    light: f64,
+    /// Am Aufleuchten erkannt, nicht nur geschätzt.
+    seen: bool,
+}
+
+const LOOK_W: usize = 160;
+const LOOK_H: usize = 90;
+const LOOK_FPS: f64 = 30.0;
+
+/// Wie türkis der Bildrand gegenüber dem Bild direkt daneben ist. Beim Kill leuchtet er im Spiel
+/// eine halbe Sekunde lang auf. Es zählt die schwächste der vier Seiten, damit weder Himmel noch
+/// Anzeigen dafür gehalten werden.
+fn border_glow(frame: &[u8]) -> f64 {
+    let median = |xs: std::ops::Range<usize>, ys: std::ops::Range<usize>| {
+        let mut values: Vec<i32> = ys
+            .flat_map(|y| xs.clone().map(move |x| (y * LOOK_W + x) * 3))
+            .map(|i| frame[i + 1].min(frame[i + 2]) as i32 - frame[i] as i32)
+            .collect();
+        let middle = values.len() / 2;
+        *values.select_nth_unstable(middle).1
+    };
+    let (w, h) = (LOOK_W, LOOK_H);
+    [
+        median(0..w, 0..1) - median(0..w, 4..7),
+        median(0..w, h - 1..h) - median(0..w, h - 7..h - 4),
+        median(0..1, 0..h) - median(4..7, 0..h),
+        median(w - 1..w, 0..h) - median(w - 7..w - 4, 0..h),
+    ]
+    .into_iter()
+    .min()
+    .unwrap() as f64
+}
+
+/// Beginn und Stärke jedes Aufleuchtens.
+fn flashes(glow: &[f64]) -> Vec<(usize, f64)> {
+    let mut found: Vec<(usize, f64)> = Vec::new();
+    let mut last_lit = None;
+    for (i, &value) in glow.iter().enumerate().filter(|(_, value)| **value > 12.0) {
+        match found.last_mut() {
+            Some(flash) if last_lit.is_some_and(|last| i - last <= 5) => flash.1 = flash.1.max(value),
+            _ => found.push((i, value)),
+        }
+        last_lit = Some(i);
+    }
+    found
+}
+
+/// Ohne sichtbares Aufleuchten (im Spiel abgeschaltet): Die Kill-Meldung liegt immer gleich weit
+/// vor dem Ende des Clips, der Kill kurz davor.
+fn guessed_moment(duration: f64, kills: u32) -> f64 {
+    let after = if duration / kills as f64 > 11.0 { 5.0 } else { 3.0 };
+    (duration - after - 0.5).max(duration / 2.0 - 0.5)
+}
+
+fn find_kills(ffmpeg: &Path, clip: usize, source: &Source) -> Vec<Moment> {
+    let duration = media::duration_seconds(&source.path).unwrap_or(0.0);
+    if source.kills == 0 || duration < 1.5 {
         return Vec::new();
     }
-    if kills == 1 {
-        return vec![duration / 2.0];
+    let look = format!("fps={LOOK_FPS},scale={LOOK_W}:{LOOK_H}:flags=area,format=rgb24");
+    let output = command(ffmpeg).args(["-hide_banner", "-loglevel", "error", "-i"]).arg(&source.path).args(["-an", "-vf", &look, "-f", "rawvideo", "-"]).output();
+    let frames = output.map(|o| o.stdout).unwrap_or_default();
+    let frames: Vec<&[u8]> = frames.chunks_exact(LOOK_W * LOOK_H * 3).collect();
+    let glow: Vec<f64> = frames.iter().map(|frame| border_glow(frame)).collect();
+    // Leuchtet es schon im ersten Bild, war der Kill vor dem Clip.
+    let mut found: Vec<(usize, f64)> = flashes(&glow).into_iter().filter(|(i, _)| *i as f64 > 0.4 * LOOK_FPS).collect();
+    found.sort_by(|a, b| b.1.total_cmp(&a.1));
+    found.truncate(source.kills as usize);
+    found.sort_by_key(|(i, _)| *i);
+    // Der Rand leuchtet einen Augenblick nach dem Treffer auf.
+    let mut times: Vec<f64> = found.into_iter().map(|(i, _)| i as f64 / LOOK_FPS - 0.1).collect();
+    let seen = !times.is_empty();
+    if !seen {
+        times.push(guessed_moment(duration, source.kills));
     }
-    if let Some(pad) = [3.0, 2.0, 5.0].into_iter().find(|pad| (duration - kills as f64 * 2.0 * pad).abs() < 0.6) {
-        return (0..kills).map(|i| pad * (2 * i + 1) as f64).collect();
-    }
-    let first = 3f64.min(duration / 2.0);
-    let last = duration - 3.0;
-    if last - first >= 2.0 { vec![first, last] } else { vec![first] }
+    times
+        .into_iter()
+        .map(|at| {
+            let light = frames.get((at * LOOK_FPS) as usize).map_or(90.0, |f| f.iter().map(|v| *v as f64).sum::<f64>() / f.len() as f64);
+            Moment { clip, at, left: (duration - at).max(0.0), light, seen }
+        })
+        .collect()
 }
 
 // ── Beats ────────────────────────────────────────────────────────────
@@ -255,73 +335,226 @@ fn analyze(ffmpeg: &Path, music: &Path) -> Result<Music, String> {
     Ok(Music { beats, energy })
 }
 
-/// Der lauteste Abschnitt von `seconds` Länge, meist der Drop. Liefert seine Beats.
-fn best_part(music: &Music, seconds: f64) -> &[f64] {
+/// Der Beat, mit dem die Montage losgeht: Danach soll es laut sein und direkt davor leiser,
+/// das ist meist der Drop. Davor bleiben mindestens `lead` Beats fürs Intro.
+fn find_drop(music: &Music, seconds: f64, lead: usize) -> usize {
     let mut sums = vec![0.0];
     for value in &music.energy {
         sums.push(sums.last().unwrap() + value);
     }
-    let index = |time: f64| ((time * 100.0) as usize).min(music.energy.len());
     let end = music.energy.len() as f64 / 100.0;
-    let start = (0..music.beats.len())
-        .take_while(|&i| i == 0 || music.beats[i] + seconds <= end)
-        .max_by(|&a, &b| {
-            let loud = |i: usize| sums[index(music.beats[i] + seconds)] - sums[index(music.beats[i])];
-            // Bei Gleichstand die frühere Stelle.
-            loud(a).total_cmp(&loud(b)).then(b.cmp(&a))
-        })
-        .unwrap_or(0);
-    let from = music.beats[start];
-    let count = music.beats[start..].iter().take_while(|beat| **beat <= from + seconds + 0.05).count();
-    &music.beats[start..start + count]
+    let mean = |from: f64, to: f64| {
+        let index = |time: f64| ((time.max(0.0) * 100.0) as usize).min(music.energy.len());
+        (sums[index(to)] - sums[index(from)]) / (index(to) - index(from)).max(1) as f64
+    };
+    let score = |i: usize| {
+        let at = music.beats[i];
+        mean(at, at + seconds) + 0.5 * (mean(at, at + 4.0) - mean(at - 4.0, at))
+    };
+    (lead..music.beats.len())
+        .take_while(|&i| i == lead || music.beats[i] + seconds <= end)
+        // Bei Gleichstand die frühere Stelle.
+        .max_by(|&a, &b| score(a).total_cmp(&score(b)).then(b.cmp(&a)))
+        .unwrap_or(0)
+}
+
+// ── Tempo ────────────────────────────────────────────────────────────
+
+/// Tempo eines Stücks: (Dauer im Ergebnis, Geschwindigkeit), der Reihe nach.
+type Speeds = Vec<(f64, f64)>;
+
+const SLOW: f64 = 0.28;
+const FAST_IN: f64 = 1.8;
+const FAST_OUT: f64 = 2.4;
+/// So lange dauert das Abbremsen vor dem Kill und das Anziehen danach.
+const RAMP: f64 = 0.2;
+
+/// Welche Stelle der Quelle nach `time` Sekunden im Ergebnis zu sehen ist.
+fn source_at(speeds: &Speeds, time: f64) -> f64 {
+    let (mut left, mut source) = (time, 0.0);
+    for &(length, speed) in speeds {
+        let part = left.min(length);
+        source += part * speed;
+        left -= part;
+    }
+    source
+}
+
+fn ramp(from: f64, to: f64) -> impl Iterator<Item = (f64, f64)> {
+    (0..5).map(move |i| (RAMP / 5.0, from + (to - from) * (i as f64 + 0.5) / 5.0))
+}
+
+/// ffmpeg-Ausdruck für setpts: Zeit in der Quelle → Zeit im Ergebnis.
+fn retime(speeds: &Speeds) -> String {
+    let (mut source, mut out, mut parts, mut closing) = (0.0, 0.0, String::new(), String::new());
+    for (i, &(length, speed)) in speeds.iter().enumerate() {
+        let piece = format!("{out:.5}+(T-{source:.5})/{speed:.5}");
+        source += length * speed;
+        out += length;
+        if i + 1 == speeds.len() {
+            parts += &piece;
+        } else {
+            parts += &format!("if(lt(T,{source:.5}),{piece},");
+            closing.push(')');
+        }
+    }
+    format!("setpts='({parts}{closing})/TB'")
 }
 
 // ── Schnittplan ──────────────────────────────────────────────────────
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Moment {
-    clip: usize,
-    at: f64,
-}
+/// So lange geht das Intro in den ersten Clip über.
+const BLEND: f64 = 0.4;
 
 #[derive(Clone, Debug, PartialEq)]
 struct Shot {
     clip: usize,
     /// Beginn im Clip.
     from: f64,
-    /// So lange nach Beginn fällt der Kill.
-    kill_after: f64,
+    speeds: Speeds,
+    /// Kill und Ende der Zeitlupe, ab Beginn des Stücks.
+    kill: f64,
+    slow_end: f64,
     frames: u32,
+    light: f64,
 }
 
-/// Verteilt die Kills auf die Beats. Zwischen zwei Schnitten liegen 2, 4, 8 oder 16 Beats:
-/// so wenige, dass möglichst alle Kills hineinpassen, aber genug, um die Länge zu füllen.
-fn plan(moments: &[Moment], beats: &[f64]) -> Vec<Shot> {
-    if moments.is_empty() || beats.len() < 3 {
+/// Verteilt die Kills auf die Beats. Zwischen zwei Schnitten liegen 4, 8 oder 16 Beats, etwa
+/// drei bis sechs Sekunden: so wenige, dass möglichst alle Kills hineinpassen, aber genug, um
+/// die Länge zu füllen. Mit `blend` beginnt das erste Stück so viel früher.
+fn plan(moments: &[Moment], beats: &[f64], blend: f64) -> Vec<Shot> {
+    if moments.is_empty() || beats.len() < 5 {
         return Vec::new();
     }
-    let total = beats[beats.len() - 1] - beats[0];
-    let period = total / (beats.len() - 1) as f64;
-    let sizes: Vec<usize> = [2, 4, 8, 16].into_iter().filter(|n| (1.0..=4.6).contains(&(*n as f64 * period)) && *n < beats.len()).collect();
-    let size = sizes
-        .iter()
-        .copied()
-        .find(|n| moments.len() * n >= beats.len() - 1 - (beats.len() - 1) % n)
-        .or(sizes.last().copied())
-        .unwrap_or(2);
-    let count = ((beats.len() - 1) / size).min(moments.len());
-    let frame = |beat: usize| ((beats[beat] - beats[0]) * FPS).round();
+    let last = beats.len() - 1;
+    let period = (beats[last] - beats[0]) / last as f64;
+    let sizes: Vec<usize> = [4, 8, 16].into_iter().filter(|n| (2.6..=6.2).contains(&(*n as f64 * period)) && *n <= last).collect();
+    let size = sizes.iter().copied().find(|n| moments.len() * n >= last - last % n).or(sizes.last().copied()).unwrap_or(4);
+    let count = (last / size).min(moments.len());
+    let time = |beat: f64| {
+        let i = (beat as usize).min(last - 1);
+        ((beats[i] + (beats[i + 1] - beats[i]) * (beat - i as f64) - beats[0]) * FPS).round() / FPS
+    };
     (0..count)
         .map(|i| {
             // Passen nicht alle hinein, gleichmäßig über die Auswahl verteilt auslassen.
             let moment = moments[i * moments.len() / count];
-            let cut = i * size;
-            // Beginnt der Clip zu spät, kommt der Kill einen Beat früher.
-            let lead = (0..=size / 2).rev().find(|k| beats[cut + k] - beats[cut] <= moment.at).unwrap_or(0);
-            let kill_after = (frame(cut + lead) - frame(cut)) / FPS;
-            Shot { clip: moment.clip, from: (moment.at - kill_after).max(0.0), kill_after, frames: (frame(cut + size) - frame(cut)) as u32 }
+            let cut = (i * size) as f64;
+            let begin = time(cut) - if i == 0 { blend } else { 0.0 };
+            // Je mehr Vorlauf der Clip hat, desto schneller läuft er an. Ist er zu knapp, kommt
+            // der Kill einen Beat früher.
+            let fast_in = |kill: f64| ((moment.at - 0.5 * RAMP * SLOW) / (kill - 0.5 * RAMP)).min(FAST_IN);
+            let kill_after = |beats: usize| time(cut + beats as f64) - begin;
+            let lead = (1..=size / 2).rev().find(|beats| fast_in(kill_after(*beats)) >= 0.7).unwrap_or(1);
+            let kill = kill_after(lead);
+            let end = time(cut + size as f64) - begin;
+            let slow_end = time(cut + size as f64 * 0.875) - begin;
+            // Auch hinten nur so schnell, wie der Clip noch reicht.
+            let rest = end - slow_end;
+            let fast_out = ((moment.left - SLOW * (slow_end - kill)) / rest).clamp(SLOW, FAST_OUT);
+            let fast_in = fast_in(kill).max(0.1);
+            let speeds: Speeds = std::iter::once((kill - RAMP, fast_in))
+                .chain(ramp(fast_in, SLOW))
+                .chain([(slow_end - kill, SLOW)])
+                .chain(ramp(SLOW, fast_out))
+                .chain([((rest - RAMP).max(0.0), fast_out)])
+                .collect();
+            Shot { clip: moment.clip, from: (moment.at - source_at(&speeds, kill)).max(0.0), speeds, kill, slow_end, frames: (end * FPS).round() as u32, light: moment.light }
         })
         .collect()
+}
+
+/// Einschnitte im Intro: Kamerawechsel, Kamerawechsel, Einschlag des Logos, Ende.
+const INTRO_MARKS: [f64; 5] = [0.0, 1.0, 2.0, 3.25, 4.9];
+
+/// So viele Beats bekommt jeder Abschnitt des Intros, damit sein Tempo etwa bleibt.
+fn intro_beats(period: f64) -> [usize; 4] {
+    std::array::from_fn(|i| ((INTRO_MARKS[i + 1] - INTRO_MARKS[i]) / period).round().max(1.0) as usize)
+}
+
+/// Dehnt das Intro so, dass seine Einschnitte auf die Beats ab `beats[0]` fallen.
+fn intro_speeds(beats: &[f64], counts: [usize; 4]) -> Speeds {
+    let mut beat = 0;
+    (0..4)
+        .map(|i| {
+            let length = beats[beat + counts[i]] - beats[beat];
+            beat += counts[i];
+            (length, (INTRO_MARKS[i + 1] - INTRO_MARKS[i]) / length)
+        })
+        .collect()
+}
+
+// ── Ton ──────────────────────────────────────────────────────────────
+
+const SOUND_RATE: f64 = 48_000.0;
+
+fn decode(ffmpeg: &Path, path: &Path, from: f64, seconds: f64) -> Vec<[f32; 2]> {
+    let output = command(ffmpeg)
+        .args(["-hide_banner", "-loglevel", "error", "-ss", &format!("{from:.4}"), "-t", &format!("{seconds:.4}"), "-i"])
+        .arg(path)
+        .args(["-map", "0:a:0", "-ac", "2", "-ar", "48000", "-f", "f32le", "-"])
+        .output();
+    // Clips ohne Tonspur bleiben stumm.
+    let bytes = output.map(|o| o.stdout).unwrap_or_default();
+    bytes.as_chunks::<8>().0.iter().map(|b| [f32::from_le_bytes([b[0], b[1], b[2], b[3]]), f32::from_le_bytes([b[4], b[5], b[6], b[7]])]).collect()
+}
+
+/// Faktor, der `sound` im Mittel auf `level` dB bringt.
+fn gain_to(sound: &[[f32; 2]], level: f64, max: f64) -> f32 {
+    let power = sound.iter().flatten().map(|v| (*v as f64).powi(2)).sum::<f64>() / (sound.len() * 2).max(1) as f64;
+    (10f64.powf(level / 20.0) / power.sqrt().max(1e-4)).min(max) as f32
+}
+
+/// Mischt Lied und Spielton. `start`: wann das erste Stück beginnt, `drop`: wann der erste Beat
+/// der Clips kommt; bis dahin (Intro) und in jeder Zeitlupe klingt das Lied gedämpft, wie durch
+/// eine Wand, danach macht es auf. Der Spielton wird in der Zeitlupe mit langsamer und tiefer.
+fn mix(song: &[[f32; 2]], game: &[Vec<[f32; 2]>], shots: &[Shot], start: f64, drop: f64) -> Vec<[f32; 2]> {
+    let samples = |time: f64| (time * SOUND_RATE).round() as usize;
+    let total = samples(start) + shots.iter().map(|shot| samples(shot.frames as f64 / FPS)).sum::<usize>();
+    let mut out = vec![[0f32; 2]; total];
+    let mut muffled = vec![0f32; total];
+    muffled[..samples(drop).min(total)].fill(0.85);
+
+    let mut begin = samples(start);
+    for (shot, sound) in shots.iter().zip(game) {
+        let length = samples(shot.frames as f64 / FPS);
+        let (kill, slow_end) = (samples(shot.kill), samples(shot.slow_end));
+        // Kurz nach dem Kill, damit der Schlag auf dem Beat noch voll zu hören ist.
+        muffled[(begin + kill + samples(0.12)).min(total)..(begin + slow_end).min(total)].fill(1.0);
+        let gain = gain_to(sound, -23.0, 6.0);
+        let mut position = 0f64;
+        let mut segment = shot.speeds.iter().flat_map(|&(length, speed)| std::iter::repeat_n(speed, samples(length)));
+        for i in 0..length {
+            let index = position as usize;
+            if index + 1 < sound.len() {
+                let part = position.fract() as f32;
+                // An den Schnitten weich, sonst knackt es; in der Zeitlupe lauter.
+                let edge = (i.min(length - i) as f32 / 1200.0).min(1.0);
+                let level = gain * edge * if (kill..slow_end).contains(&i) { 1.7 } else { 1.0 };
+                for side in 0..2 {
+                    out[begin + i][side] = (sound[index][side] * (1.0 - part) + sound[index + 1][side] * part) * level;
+                }
+            }
+            position += segment.next().unwrap_or(1.0);
+        }
+        begin += length;
+    }
+
+    let gain = gain_to(song, -13.0, 5.0);
+    let close = 1.0 - (-2.0 * std::f32::consts::PI * 420.0 / SOUND_RATE as f32).exp();
+    let (mut amount, mut low, mut lower) = (muffled.first().copied().unwrap_or(0.0), [0f32; 2], [0f32; 2]);
+    let (fade_in, fade_out) = (samples(0.25) as f32, samples(1.2) as f32);
+    for i in 0..total.min(song.len()) {
+        // Zu geht es weich, auf schlagartig.
+        amount += (muffled[i] - amount) * if muffled[i] > amount { 0.0004 } else { 0.004 };
+        let fade = (i as f32 / fade_in).min((total - i) as f32 / fade_out).min(1.0);
+        for side in 0..2 {
+            low[side] += close * (song[i][side] - low[side]);
+            lower[side] += close * (low[side] - lower[side]);
+            out[i][side] += (song[i][side] * (1.0 - amount) + lower[side] * amount) * gain * fade;
+        }
+    }
+    out
 }
 
 // ── ffmpeg ───────────────────────────────────────────────────────────
@@ -350,22 +583,35 @@ fn run(command: &mut Command) -> Result<(), String> {
     Err(log.lines().rev().find(|line| !line.trim().is_empty()).unwrap_or("ffmpeg ist fehlgeschlagen").to_string())
 }
 
-fn encode(ffmpeg: &Path, dir: &Path, input: &[String], filter: &str, frames: u32, encoder: usize, out: &str) -> Result<(), String> {
-    let (codec, args) = ENCODERS[encoder];
-    run(command(ffmpeg)
-        .current_dir(dir)
-        .args(["-hide_banner", "-loglevel", "error", "-y"])
-        .args(input)
-        .args(["-filter_complex", filter, "-map", "[v]", "-an", "-frames:v", &frames.to_string(), "-c:v", codec])
-        .args(args)
-        .args(["-b:v", "14M", "-maxrate", "20M", "-bufsize", "28M", "-bf", "0", "-g", "60", "-video_track_timescale", "15360", out]))
+/// Der erste Encoder, der auf diesem PC läuft.
+fn find_encoder(ffmpeg: &Path) -> (&'static str, &'static [&'static str]) {
+    let works = |(codec, _): &&(&str, &[&str])| {
+        run(command(ffmpeg).args(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=s=1080x1920:r=60:d=0.1", "-pix_fmt", "yuv420p", "-c:v", codec, "-f", "null", "-"])).is_ok()
+    };
+    ENCODERS.iter().find(works).copied().unwrap_or(ENCODERS[3])
 }
 
-/// Mitte des Bildes hochkant; beim Kill ein kurzer Zoom und ein Aufblitzen.
-/// `label`: Dateien mit Dienstnummer und Name.
-fn shot_filter(shot: &Shot, label: Option<(&str, &str)>) -> String {
-    let kill = shot.kill_after;
-    let zoom = format!("(1+0.1*exp(-9*(t-{kill:.4}))*gte(t,{kill:.4}))");
+/// Ein Stück: anlaufen, Kill mit Zoom, Wackler und Blitz, Zeitlupe, dann mit Zoom in den Schnitt.
+fn shot_filter(input: usize, shot: &Shot, first: bool, last: bool, label: Option<(&str, &str)>) -> String {
+    let (kill, slow_end, end) = (shot.kill, shot.slow_end, shot.frames as f64 / FPS);
+    let since = format!("(t-{kill:.4})*gte(t,{kill:.4})");
+    let after = format!("gte(t,{kill:.4})");
+    let mut zoom = format!("1.02+0.11*exp(-9*{since})*{after}+0.09*min(1,{since}/{:.4})", slow_end - kill);
+    if !first {
+        zoom += "+0.4*exp(-13*t)";
+    }
+    if !last {
+        zoom += &format!("+0.6*pow(max(0,(t-{:.4})/0.22),3)", end - 0.22);
+    }
+    let retime = retime(&shot.speeds);
+    // Zwischenbilder berechnen dauert, darum nur in der Zeitlupe samt Bremsen und Anziehen.
+    let (calm, wild) = (kill - RAMP, slow_end + RAMP);
+    // Bewegungsunschärfe nur über den Schnitt hinweg. Nicht tmix selbst schalten: Das liefert
+    // danach kaputte Bilder.
+    let blur = format!("lt(t,{})+gt(t,{:.4})", if first { 0.0 } else { 0.22 }, slow_end + 0.1);
+    // Dunkle Clips sind auf dem Handy sonst kaum zu erkennen.
+    let gamma = (85.0 / shot.light.max(1.0)).powf(0.7).clamp(1.0, 1.6);
+    let fade = if last { format!(",fade=t=out:st={:.4}:d=0.7", end - 0.7) } else { String::new() };
     let name = label.map_or(String::new(), |(badge, name)| {
         let text = |file: &str, size: u32, color: &str, y: u32| {
             format!(
@@ -376,17 +622,41 @@ fn shot_filter(shot: &Shot, label: Option<(&str, &str)>) -> String {
         format!(",drawbox=x=84:y=1318:w=5:h=96:color=0xFFC20E:t=fill{}{}", text(badge, 32, "0xFFC20E", 1320), text(name, 54, "white", 1362))
     });
     format!(
-        // Läuft der Clip vorher aus, bleibt das letzte Bild stehen.
         "color=c=black:s=1080x1920:r=60[bg];\
-         [0:v]setpts=PTS-STARTPTS,fps=60,tpad=stop_mode=clone:stop_duration=20,crop=trunc(ih*9/32)*2:ih,\
-         scale=w='trunc(540*{zoom})*2':h='trunc(960*{zoom})*2':eval=frame:flags=bicubic,setsar=1[clip];\
-         [bg][clip]overlay=x=(W-w)/2:y=(H-h)/2,\
-         eq=brightness='0.22*exp(-14*(t-{kill:.4}))*gte(t,{kill:.4})':eval=frame{name},format=yuv420p[v]"
+         [{input}:v]settb=1/90000,{retime},crop=trunc(ih*9/32)*2:ih,split=3[a][b][c];\
+         [a]trim=end={calm:.4},fps=60:start_time=0,trim=end={calm:.4}[fast];\
+         [b]trim=start={:.4}:end={:.4},minterpolate=fps=60:mi_mode=mci:mc_mode=obmc:me_mode=bilat:search_param=16,\
+         fps=60,trim=start={calm:.4}:end={wild:.4},setpts=PTS-STARTPTS[slow];\
+         [c]trim=start={wild:.4},fps=60:start_time={wild:.4},setpts=PTS-STARTPTS[out];\
+         [fast][slow][out]concat=n=3,split[sharp][moving];[moving]tmix=frames=4[blurred];[sharp][blurred]overlay=enable='{blur}',\
+         eq=contrast=1.08:saturation=1.22:gamma={gamma:.3},\
+         tpad=stop_mode=clone:stop_duration=20,\
+         scale=w='trunc(540*({zoom}))*2':h='trunc(960*({zoom}))*2':eval=frame:flags=bicubic,setsar=1[clip];\
+         [bg][clip]overlay=x='(W-w)/2+16*exp(-9*{since})*{after}*sin(75*t)':y='(H-h)/2+12*exp(-9*{since})*{after}*cos(88*t)',\
+         rgbashift=rh=7:bh=-7:enable='between(t,{kill:.4},{:.4})',\
+         eq=brightness='0.2*exp(-15*{since})*{after}':eval=frame,vignette=PI/8{name}{fade},format=yuv420p,settb=1/60",
+        calm - 0.1,
+        wild + 0.1,
+        kill + 0.13,
+    )
+}
+
+/// Das Intro auf den Beats; am Ende fliegt die Kamera durchs Logo in den ersten Clip.
+fn intro_filter(speeds: &Speeds) -> String {
+    let end: f64 = speeds.iter().map(|(length, _)| length).sum();
+    let zoom = format!("1+7*pow(max(0,(t-{:.4})/0.7),3)", end - 0.7);
+    format!(
+        "color=c=black:s=1080x1920:r=60[ibg];\
+         [0:v]settb=1/90000,{},fps=60:start_time=0,\
+         scale=w='trunc(540*({zoom}))*2':h='trunc(960*({zoom}))*2':eval=frame:flags=bilinear,setsar=1[logo];\
+         [ibg][logo]overlay=x=(W-w)/2:y='960-h*(0.5-0.04*min(1,max(0,(t-{:.4})/0.7)))',trim=duration={end:.4},format=yuv420p,settb=1/60",
+        retime(speeds),
+        end - 0.7,
     )
 }
 
 /// Baut die Montage in `out_dir`; `dir` ist ein eigener Arbeitsordner und wird geleert.
-pub fn create(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progress: impl Fn(usize, usize)) -> Result<Finished, String> {
+pub fn create(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progress: impl Fn(usize, usize) + Sync) -> Result<Finished, String> {
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let result = build(ffmpeg, dir, out_dir, request, on_progress);
@@ -394,89 +664,116 @@ pub fn create(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_p
     result
 }
 
-fn build(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progress: impl Fn(usize, usize)) -> Result<Finished, String> {
-    let moments: Vec<Moment> = request
-        .clips
-        .iter()
-        .enumerate()
-        .flat_map(|(clip, source)| kill_moments(source.kills, media::duration_seconds(&source.path).unwrap_or(0.0)).into_iter().map(move |at| Moment { clip, at }))
-        .collect();
+/// Erledigt `work` für 0 bis `count`, mehrere gleichzeitig: Die Zeitlupe rechnet auf der CPU.
+fn in_parallel<T: Send>(count: usize, work: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let next = AtomicUsize::new(0);
+    let results: Mutex<Vec<(usize, T)>> = Mutex::default();
+    let workers = std::thread::available_parallelism().map_or(2, |cores| cores.get() / 3).clamp(2, 5);
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            scope.spawn(|| loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                if i >= count {
+                    break;
+                }
+                let result = work(i);
+                results.lock().unwrap().push((i, result));
+            });
+        }
+    });
+    let mut results = results.into_inner().unwrap();
+    results.sort_by_key(|(i, _)| *i);
+    results.into_iter().map(|(_, result)| result).collect()
+}
+
+fn build(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progress: impl Fn(usize, usize) + Sync) -> Result<Finished, String> {
+    let music = analyze(ffmpeg, &request.music)?;
+    let seconds = request.seconds.clamp(5, 300) as f64;
+    let period = (music.beats[music.beats.len() - 1] - music.beats[0]) / (music.beats.len() - 1) as f64;
+    let counts = intro_beats(period);
+    let lead = if request.intro { counts.iter().sum() } else { 0 };
+    if music.beats.len() < lead + 8 {
+        return Err("Das Lied ist zu kurz für eine Montage.".into());
+    }
+    let drop = find_drop(&music, seconds, lead);
+    let beats: Vec<f64> = music.beats[drop..].iter().copied().take_while(|beat| *beat <= music.beats[drop] + seconds + 0.05).collect();
+
+    let mut moments: Vec<Moment> = in_parallel(request.clips.len(), |i| find_kills(ffmpeg, i, &request.clips[i])).concat();
     if moments.is_empty() {
         return Err("In den gewählten Clips ist kein Kill.".into());
     }
-    let music = analyze(ffmpeg, &request.music)?;
-    let beats = best_part(&music, request.seconds.clamp(5, 300) as f64);
-    let shots = plan(&moments, beats);
+    // Geschätzte Zeitpunkte liegen oft daneben, etwa wenn der Kill vor dem Clip war. Sie
+    // zählen nur, wenn es keine erkannten gibt (Aufleuchten im Spiel abgeschaltet).
+    let all = moments.len();
+    if moments.iter().any(|moment| moment.seen) {
+        moments.retain(|moment| moment.seen);
+    }
+    let unclear = all - moments.len();
+    let shots = plan(&moments, &beats, if request.intro { BLEND } else { 0.0 });
     if shots.is_empty() {
         return Err("Das Lied ist zu kurz für eine Montage.".into());
     }
 
-    let steps = shots.len() + 1 + request.intro as usize;
-    let mut done = 0;
-    let mut step = || {
-        done += 1;
-        on_progress(done, steps);
-    };
+    let steps = shots.len() + 1;
+    let done = AtomicUsize::new(0);
+    let step = || on_progress(done.fetch_add(1, Ordering::Relaxed) + 1, steps);
     on_progress(0, steps);
 
-    let mut encoder = 0;
-    let mut pieces = Vec::new();
-    for (i, shot) in shots.iter().enumerate() {
-        let source = &request.clips[shot.clip];
-        if request.names {
-            std::fs::write(dir.join("nummer.txt"), source.badge.as_deref().unwrap_or("FIB")).map_err(|e| e.to_string())?;
-            std::fs::write(dir.join("name.txt"), source.agent.trim()).map_err(|e| e.to_string())?;
-        }
-        let filter = shot_filter(shot, request.names.then_some(("nummer.txt", "name.txt")));
-        let input = ["-ss".to_string(), format!("{:.4}", shot.from), "-i".into(), source.path.display().to_string()];
-        let piece = format!("stueck{i}.mp4");
-        // Welcher Encoder hier geht, zeigt das erste Stück; danach bleibt es dabei.
-        loop {
-            match encode(ffmpeg, dir, &input, &filter, shot.frames, encoder, &piece) {
-                Ok(()) => break,
-                Err(_) if i == 0 && encoder + 1 < ENCODERS.len() => encoder += 1,
-                Err(error) => return Err(format!("Clip von {} ließ sich nicht schneiden: {error}", source.agent)),
-            }
-        }
-        pieces.push(piece);
-        step();
-    }
-
-    let mut intro_seconds = 0.0;
+    let intro = request.intro.then(|| intro_speeds(&music.beats[drop - lead..], counts));
+    // Bis zum ersten Beat der Clips, auf ganze Bilder.
+    let intro_seconds = intro.as_ref().map_or(0.0, |speeds| (speeds.iter().map(|(length, _)| length).sum::<f64>() * FPS).round() / FPS);
     if request.intro {
         std::fs::write(dir.join("intro.mp4"), INTRO).map_err(|e| e.to_string())?;
-        let frames = (media::duration_seconds(&dir.join("intro.mp4")).ok_or("Das Intro ist nicht lesbar")? * FPS).floor() as u32;
-        intro_seconds = frames as f64 / FPS;
-        // Neu kodiert, damit es zu den anderen Stücken passt.
-        encode(ffmpeg, dir, &["-i".into(), "intro.mp4".into()], "[0:v]fps=60,setsar=1,format=yuv420p[v]", frames, encoder, "stueck-intro.mp4")?;
-        pieces.insert(0, "stueck-intro.mp4".into());
-        step();
     }
+    let (codec, codec_args) = find_encoder(ffmpeg);
+    let pieces = in_parallel(shots.len(), |i| -> Result<Vec<[f32; 2]>, String> {
+        let shot = &shots[i];
+        let source = &request.clips[shot.clip];
+        let (badge, name) = (format!("nummer{i}.txt"), format!("name{i}.txt"));
+        if request.names {
+            std::fs::write(dir.join(&badge), source.badge.as_deref().unwrap_or("FIB")).map_err(|e| e.to_string())?;
+            std::fs::write(dir.join(&name), source.agent.trim()).map_err(|e| e.to_string())?;
+        }
+        let label = request.names.then_some((badge.as_str(), name.as_str()));
+        let intro = intro.as_ref().filter(|_| i == 0);
+        let mut frames = shot.frames;
+        let mut filter = shot_filter(intro.is_some() as usize, shot, i == 0, i + 1 == shots.len(), label);
+        let mut piece = command(ffmpeg);
+        piece.current_dir(dir).args(["-hide_banner", "-loglevel", "error", "-y"]);
+        if let Some(speeds) = intro {
+            piece.args(["-i", "intro.mp4"]);
+            let blend = intro_seconds - BLEND;
+            frames += (blend * FPS).round() as u32;
+            filter = format!("{}[intro];{filter}[shot];[intro][shot]xfade=transition=fade:duration={BLEND}:offset={blend:.4}", intro_filter(speeds));
+        }
+        let needed = source_at(&shot.speeds, f64::MAX) + 0.3;
+        run(piece
+            .args(["-ss", &format!("{:.4}", shot.from), "-t", &format!("{needed:.4}"), "-i"])
+            .arg(&source.path)
+            .args(["-filter_complex", &format!("{filter}[v]"), "-map", "[v]", "-an", "-frames:v", &frames.to_string(), "-c:v", codec])
+            .args(codec_args)
+            .args(["-b:v", "14M", "-maxrate", "20M", "-bufsize", "28M", "-bf", "0", "-g", "60", "-video_track_timescale", "15360", &format!("stueck{i}.mp4")]))
+        .map_err(|error| format!("Clip von {} ließ sich nicht schneiden: {error}", source.agent))?;
+        step();
+        Ok(decode(ffmpeg, &source.path, shot.from, needed))
+    });
+    let game = pieces.into_iter().collect::<Result<Vec<_>, _>>()?;
 
-    let list: String = pieces.iter().map(|piece| format!("file '{piece}'\n")).collect();
+    let start = if request.intro { intro_seconds - BLEND } else { 0.0 };
+    let length = start + shots.iter().map(|shot| shot.frames).sum::<u32>() as f64 / FPS;
+    let song = decode(ffmpeg, &request.music, music.beats[drop] - intro_seconds, length);
+    let sound: Vec<u8> = mix(&song, &game, &shots, start, intro_seconds).iter().flatten().flat_map(|v| v.to_le_bytes()).collect();
+    std::fs::write(dir.join("ton.f32"), sound).map_err(|e| e.to_string())?;
+
+    let list: String = (0..shots.len()).map(|i| format!("file 'stueck{i}.mp4'\n")).collect();
     std::fs::write(dir.join("liste.txt"), list).map_err(|e| e.to_string())?;
-    let length = shots.iter().map(|shot| shot.frames).sum::<u32>() as f64 / FPS;
-    // Lieder sind verschieden laut ausgesteuert: auf die Lautstärke des Intros bringen.
-    let part = &music.energy[(beats[0] * 100.0) as usize..((beats[beats.len() - 1] * 100.0) as usize).min(music.energy.len())];
-    let gain = (-13.0 - 10.0 * (part.iter().sum::<f64>() / part.len() as f64).max(1e-6).log10()).clamp(-15.0, 15.0);
-    let song = format!(
-        "[1:a:0]atrim=start={:.4}:duration={length:.4},asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,\
-         apad=whole_dur={length:.4},afade=t=in:d=0.03,afade=t=out:st={:.4}:d=1.2,volume={gain:.2}dB,alimiter=limit=0.8:level=false",
-        beats[0],
-        (length - 1.2).max(0.0)
-    );
-    let mut join = command(ffmpeg);
-    join.current_dir(dir).args(["-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", "liste.txt", "-i"]).arg(&request.music);
-    let sound = if request.intro {
-        join.args(["-i", "intro.mp4"]);
-        format!("[2:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=duration={intro_seconds:.4}[i];{song}[m];[i][m]concat=n=2:v=0:a=1[a]")
-    } else {
-        format!("{song}[a]")
-    };
     std::fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
     let target = out_dir.join(format!("Montage {}.mp4", chrono::Local::now().format("%Y-%m-%d %H-%M-%S")));
-    run(join
-        .args(["-filter_complex", &sound, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart"])
+    run(command(ffmpeg)
+        .current_dir(dir)
+        .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", "liste.txt"])
+        .args(["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "ton.f32", "-map", "0:v", "-map", "1:a", "-c:v", "copy"])
+        .args(["-af", "alimiter=limit=0.84:level=false", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart"])
         .arg(&target))
     .map_err(|error| {
         let _ = std::fs::remove_file(&target);
@@ -486,7 +783,7 @@ fn build(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progre
 
     let mut used: Vec<usize> = shots.iter().map(|shot| shot.clip).collect();
     used.dedup();
-    Ok(Finished { path: target.display().to_string(), seconds: intro_seconds + length, used: used.len(), kills: shots.len() })
+    Ok(Finished { path: target.display().to_string(), seconds: length, used: used.len(), kills: shots.len(), unclear })
 }
 
 #[cfg(test)]
@@ -543,54 +840,89 @@ mod tests {
     }
 
     #[test]
-    fn kill_moments_follow_the_padding() {
-        assert_eq!(kill_moments(1, 6.0), [3.0]);
-        assert_eq!(kill_moments(1, 4.0), [2.0]);
-        assert_eq!(kill_moments(3, 18.0), [3.0, 9.0, 15.0]);
-        assert_eq!(kill_moments(2, 20.0), [5.0, 15.0]);
-        // Zusammengefasste Serie: nur Anfang und Ende sind sicher.
-        assert_eq!(kill_moments(3, 13.0), [3.0, 10.0]);
-        assert_eq!(kill_moments(2, 7.0), [3.0]);
-        assert!(kill_moments(0, 6.0).is_empty());
+    fn turquoise_border_marks_the_kill() {
+        let frame = |border: [u8; 3]| -> Vec<u8> {
+            (0..LOOK_W * LOOK_H)
+                .flat_map(|i| {
+                    let (x, y) = (i % LOOK_W, i / LOOK_W);
+                    if x == 0 || y == 0 || x == LOOK_W - 1 || y == LOOK_H - 1 { border } else { [90, 100, 110] }
+                })
+                .collect()
+        };
+        assert!(border_glow(&frame([40, 180, 170])) > 12.0);
+        assert!(border_glow(&frame([90, 100, 110])) <= 12.0);
+        // Türkiser Himmel nur oben zählt nicht.
+        let mut sky = frame([90, 100, 110]);
+        sky[..LOOK_W * 3 * 20].chunks_exact_mut(3).for_each(|p| p.copy_from_slice(&[40, 180, 170]));
+        assert!(border_glow(&sky) <= 12.0);
+
+        let mut glow = vec![0.0; 100];
+        glow[20..35].fill(50.0);
+        glow[27] = 0.0; // Ein Aussetzer trennt nicht.
+        glow[70..80].fill(30.0);
+        assert_eq!(flashes(&glow), [(20, 50.0), (70, 30.0)]);
     }
 
     #[test]
     fn every_kill_lands_on_a_beat() {
         let beats: Vec<f64> = (0..=60).map(|i| 10.0 + i as f64 * 0.47).collect();
-        for count in [1, 5, 14, 40, 200] {
-            let moments: Vec<Moment> = (0..count).map(|clip| Moment { clip, at: 3.0 }).collect();
-            let shots = plan(&moments, &beats);
+        for (count, at, left, blend) in [(1, 5.7, 3.3, BLEND), (5, 2.7, 3.3, BLEND), (14, 2.7, 3.3, 0.0), (40, 1.2, 4.0, BLEND), (9, 0.5, 1.0, BLEND)] {
+            let moments: Vec<Moment> = (0..count).map(|clip| Moment { clip, at, left, light: 80.0, seen: true }).collect();
+            let shots = plan(&moments, &beats, blend);
             assert!(!shots.is_empty() && shots.len() <= count);
-            let mut start = 0.0;
+            let mut start = -blend;
             for shot in &shots {
-                assert!((shot.from + shot.kill_after - 3.0).abs() < 1e-6);
-                let kill = start + shot.kill_after;
-                let nearest = beats.iter().map(|b| (b - beats[0] - kill).abs()).fold(f64::MAX, f64::min);
+                let shown = shot.from + source_at(&shot.speeds, shot.kill);
+                assert!((shown - at).abs() < 0.02, "Kill bei {at}, gezeigt wird {shown}");
+                assert!(shot.from + source_at(&shot.speeds, f64::MAX) <= at + left + 0.1, "über das Clipende hinaus");
+                let nearest = beats.iter().map(|b| (b - beats[0] - start - shot.kill).abs()).fold(f64::MAX, f64::min);
                 assert!(nearest <= 1.0 / FPS, "{count} Clips: Kill liegt {nearest} s neben dem Beat");
+                let length: f64 = shot.speeds.iter().map(|(length, _)| length).sum();
+                assert!((length - shot.frames as f64 / FPS).abs() < 0.02 && length > 2.0);
                 start += shot.frames as f64 / FPS;
-            }
-            // Genug Kills füllen die Länge ganz.
-            if count >= 14 {
-                assert!(start > 24.0, "{count} Clips: nur {start} s");
             }
         }
     }
 
     #[test]
-    fn kill_right_at_the_start_still_works() {
-        let beats: Vec<f64> = (0..=16).map(|i| i as f64 * 0.5).collect();
-        let shots = plan(&[Moment { clip: 0, at: 0.6 }], &beats);
-        assert_eq!((shots[0].kill_after, shots[0].from), (0.5, 0.09999999999999998));
+    fn intro_marks_land_on_beats() {
+        for period in [0.3, 0.47, 0.69, 1.0] {
+            let beats: Vec<f64> = (0..40).map(|i| 5.0 + i as f64 * period).collect();
+            let counts = intro_beats(period);
+            let speeds = intro_speeds(&beats, counts);
+            let mut beat = 0;
+            for (i, count) in counts.iter().enumerate() {
+                beat += count;
+                assert!((source_at(&speeds, beats[beat] - beats[0]) - INTRO_MARKS[i + 1]).abs() < 1e-6);
+                assert!((0.6..=1.7).contains(&speeds[i].1), "{period}: Tempo {}", speeds[i].1);
+            }
+        }
     }
 
     #[test]
-    fn loudest_part_is_chosen() {
+    fn drop_after_a_quiet_part_is_chosen() {
         let energy: Vec<f64> = (0..6000).map(|i| if (3000..4500).contains(&i) { 1.0 } else { 0.1 }).collect();
         let music = Music { beats: (0..120).map(|i| i as f64 * 0.5).collect(), energy };
-        let part = best_part(&music, 15.0);
-        assert_eq!((part[0], *part.last().unwrap()), (30.0, 45.0));
-        // Lied kürzer als gewünscht: alles nehmen.
-        assert_eq!(best_part(&music, 300.0).len(), 120);
+        assert_eq!(music.beats[find_drop(&music, 15.0, 10)], 30.0);
+        // Lied kürzer als gewünscht: gleich nach dem Platz fürs Intro.
+        assert_eq!(find_drop(&music, 300.0, 10), 10);
+    }
+
+    #[test]
+    fn slow_motion_muffles_the_song_and_slows_the_game() {
+        let tone = |hz: f64, seconds: f64| -> Vec<[f32; 2]> { (0..(seconds * SOUND_RATE) as usize).map(|i| [(i as f64 / SOUND_RATE * hz * 2.0 * std::f64::consts::PI).sin() as f32; 2]).collect() };
+        let crossings = |part: &[[f32; 2]]| part.windows(2).filter(|w| w[0][0] < 0.0 && w[1][0] >= 0.0).count() as f64;
+        let loud = |part: &[[f32; 2]]| part.iter().map(|v| v[0].abs()).fold(0.0, f32::max);
+        let shot = Shot { clip: 0, from: 0.0, speeds: vec![(1.0, 1.0), (1.0, 0.25), (1.0, 1.0)], kill: 1.0, slow_end: 2.0, frames: 180, light: 80.0 };
+        let at = |time: f64| (time * SOUND_RATE) as usize;
+
+        let song = mix(&tone(6000.0, 3.0), &[Vec::new()], std::slice::from_ref(&shot), 0.0, 0.0);
+        assert_eq!(song.len(), at(3.0));
+        assert!(loud(&song[at(1.6)..at(1.9)]) < 0.2 * loud(&song[at(0.6)..at(0.9)]));
+
+        let game = mix(&[], &[tone(400.0, 3.0)], &[shot], 0.0, 0.0);
+        let (normal, slow) = (crossings(&game[at(0.3)..at(0.8)]), crossings(&game[at(1.3)..at(1.8)]));
+        assert!((normal / slow - 4.0).abs() < 0.2, "{normal} zu {slow}");
     }
 
     #[test]

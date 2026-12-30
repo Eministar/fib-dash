@@ -17,7 +17,7 @@ import { $, errorText, escapeHtml, selectValue, showMessage, textOf, type Button
 import { clipperName, formatBytes, formatDateTime } from '../format'
 import { icon, icons, type IconName } from '../icons'
 import { countText, hideCatalog, initCatalog, showCatalog } from '../killclips/catalog'
-import { initMontage, renderMontage } from '../killclips/montage'
+import { initMontage, renderMontage, showMontages } from '../killclips/montage'
 import { initPcCheck } from '../killclips/pc-check'
 import { initReview, refreshReview } from '../killclips/review'
 import { showStatistics } from '../killclips/statistics'
@@ -673,6 +673,7 @@ function renderTab() {
   for (const name of TABS) $(`kc-panel-${name}`).hidden = tab !== name
   // Die Montage wählt ihre Clips im selben Katalog aus.
   if (tab === 'montage') $('kc-panel-catalog').hidden = false
+  void showMontages(tab === 'montage')
   if (tab === 'catalog' || tab === 'montage') showCatalog(tab === 'montage')
   else hideCatalog()
   if (tab === 'stats') void showStatistics()
