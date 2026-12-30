@@ -4,7 +4,6 @@ import { backend } from '../backend'
 import { $, errorText, escapeHtml, fillOptions, selectValue, type ButtonElement, type DropdownElement } from '../dom'
 import { formatDateTime } from '../format'
 import { icon } from '../icons'
-import { can } from '../store'
 import { playClip } from '../ui/clip-player'
 import { toast } from '../ui/toast'
 
@@ -56,9 +55,7 @@ export const picked = new Map<string, CatalogClip>()
 let picking = false
 let onPick = () => {}
 
-/** Montagen mit Clips anderer Agents sind der Leitung vorbehalten. */
-const canPickAll = () => can('settings:manage')
-const pickable = (clip: CatalogClip) => clip.kills > 0 && (canPickAll() || clip.agentId === ownAgentId)
+const pickable = (clip: CatalogClip) => clip.kills > 0
 
 /** Sind Clips anderer Agents dabei? Dann stehen Dienstnummer und Name im Bild. */
 export const pickedOthers = () => [...picked.values()].some((clip) => clip.agentId !== ownAgentId)
@@ -251,9 +248,6 @@ export function showCatalog(pick = false) {
   visible = true
   picking = pick
   filter ??= 'me'
-  const onlyOwn = pick && !canPickAll()
-  if (onlyOwn) filter = 'me'
-  $('kc-catalog-filter').hidden = onlyOwn
   void load()
 }
 
