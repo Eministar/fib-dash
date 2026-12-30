@@ -317,6 +317,8 @@ const HOP: usize = RATE / 100;
 struct Music {
     /// Beats in Sekunden.
     beats: Vec<f64>,
+    /// Wie deutlich auf jedem Beat etwas einsetzt.
+    strength: Vec<f64>,
     /// Lautstärke je Hundertstelsekunde.
     energy: Vec<f64>,
     /// Der wievielte Beat (0 bis 3) die erste Eins ist.
@@ -451,6 +453,16 @@ fn steady_beats(onset: &[f64], tracked: &[f64]) -> Option<Vec<f64>> {
     (best >= 0.4 * loose).then(|| (0..).map(|k| (phase + k as f64 * period - 0.8) / 100.0).skip_while(|t| *t < 0.0).take_while(|t| t * 100.0 < count).collect())
 }
 
+/// Setzt die Beats bis zum Anfang des Lieds fort, auch wenn es still beginnt.
+fn from_start(mut beats: Vec<f64>) -> Vec<f64> {
+    if let [first, second, ..] = beats[..] {
+        let period = second - first;
+        let missing = (first / period) as usize;
+        beats.splice(0..0, (1..=missing).rev().map(|i| first - i as f64 * period));
+    }
+    beats
+}
+
 /// Welcher von vier Beats die Eins ist: Ein Lied ändert sich fast immer am Taktanfang.
 fn first_of_bar(beats: &[f64], full: &[f64], low: &[f64]) -> usize {
     let levels = |energy: &[f64]| -> Vec<f64> {
@@ -488,15 +500,35 @@ fn analyze(ffmpeg: &Path, music: &Path) -> Result<Music, String> {
     }
     let (onset, energy, low) = onsets(&samples);
     let tracked = track_beats(&onset);
-    let beats = steady_beats(&onset, &tracked).unwrap_or(tracked);
+    let beats = from_start(steady_beats(&onset, &tracked).unwrap_or(tracked));
     if beats.len() < 8 {
         return Err("In diesem Lied sind keine Beats zu erkennen. Bitte nehmen Sie ein anderes oder längeres.".into());
     }
     let bar = first_of_bar(&beats, &energy, &low);
-    Ok(Music { beats, energy, bar })
+    let strength = beats
+        .iter()
+        .map(|beat| {
+            let i = ((beat * 100.0) as usize).min(onset.len());
+            onset[i.saturating_sub(3)..(i + 5).min(onset.len())].iter().copied().fold(0.0, f64::max)
+        })
+        .collect();
+    Ok(Music { beats, strength, energy, bar })
 }
 
-/// Der Beat, mit dem die Montage losgeht: Danach soll es laut sein und direkt davor leiser,
+/// Der früheste Beat, mit dem die Clips losgehen können: die erste Eins, vor der `lead` Beats
+/// fürs Intro bleiben.
+fn first_cut(bar: usize, lead: usize) -> usize {
+    (lead..).find(|i| i % 4 == bar).unwrap()
+}
+
+/// Ob das Lied ab `cut` schon einen deutlichen Beat hat, auf den die ersten Kills fallen können.
+/// Viele Lieder beginnen ruhig, dort läge der Schnitt neben der Musik.
+fn has_beat(strength: &[f64], cut: usize) -> bool {
+    let mean = |part: &[f64]| part.iter().sum::<f64>() / part.len().max(1) as f64;
+    mean(&strength[cut..(cut + 16).min(strength.len())]) >= 0.6 * mean(strength)
+}
+
+/// Der Beat, mit dem die Clips losgehen, wenn der Anfang des Lieds nicht passt: Danach soll es laut sein und direkt davor leiser,
 /// das ist meist der Drop. Er liegt auf einer Eins, und davor bleiben mindestens `lead` Beats
 /// fürs Intro.
 fn find_drop(music: &Music, seconds: f64, lead: usize) -> usize {
@@ -513,7 +545,7 @@ fn find_drop(music: &Music, seconds: f64, lead: usize) -> usize {
         let at = music.beats[i];
         mean(at, at + seconds) + 0.5 * (mean(at, at + 4.0) - mean(at - 4.0, at))
     };
-    let first = (lead..).find(|i| i % 4 == music.bar).unwrap();
+    let first = first_cut(music.bar, lead);
     (first..music.beats.len())
         .step_by(4)
         .take_while(|&i| i == first || music.beats[i] + seconds <= end)
@@ -649,6 +681,16 @@ fn intro_beats(period: f64) -> [usize; 4] {
     std::array::from_fn(|i| ((INTRO_MARKS[i + 1] - INTRO_MARKS[i]) / period).round().max(1.0) as usize)
 }
 
+/// Verlängert das Intro auf `total` Beats, immer dort, wo es gerade am schnellsten läuft.
+fn stretch_intro(mut counts: [usize; 4], total: usize) -> [usize; 4] {
+    let speed = |counts: &[usize; 4], i: usize| (INTRO_MARKS[i + 1] - INTRO_MARKS[i]) / counts[i] as f64;
+    while counts.iter().sum::<usize>() < total {
+        let fastest = (0..4).max_by(|&a, &b| speed(&counts, a).total_cmp(&speed(&counts, b))).unwrap();
+        counts[fastest] += 1;
+    }
+    counts
+}
+
 /// Dehnt das Intro so, dass seine Einschnitte auf die Beats ab `beats[0]` fallen.
 fn intro_speeds(beats: &[f64], counts: [usize; 4]) -> Speeds {
     let mut beat = 0;
@@ -682,15 +724,15 @@ fn gain_to(sound: &[[f32; 2]], level: f64, max: f64) -> f32 {
     (10f64.powf(level / 20.0) / power.sqrt().max(1e-4)).min(max) as f32
 }
 
-/// Mischt Lied und Spielton. `start`: wann das erste Stück beginnt, `drop`: wann der erste Beat
-/// der Clips kommt; bis dahin (Intro) und in jeder Zeitlupe klingt das Lied gedämpft, wie durch
-/// eine Wand, danach macht es auf. Der Spielton wird in der Zeitlupe mit langsamer und tiefer.
-fn mix(song: &[[f32; 2]], game: &[Vec<[f32; 2]>], shots: &[Shot], start: f64, drop: f64) -> Vec<[f32; 2]> {
+/// Mischt Lied und Spielton. `start`: wann das erste Stück beginnt. Bis `muffled_until` und in
+/// jeder Zeitlupe klingt das Lied gedämpft, wie durch eine Wand, danach macht es auf. Der Spielton
+/// wird in der Zeitlupe mit langsamer und tiefer.
+fn mix(song: &[[f32; 2]], game: &[Vec<[f32; 2]>], shots: &[Shot], start: f64, muffled_until: f64) -> Vec<[f32; 2]> {
     let samples = |time: f64| (time * SOUND_RATE).round() as usize;
     let total = samples(start) + shots.iter().map(|shot| samples(shot.frames as f64 / FPS)).sum::<usize>();
     let mut out = vec![[0f32; 2]; total];
     let mut muffled = vec![0f32; total];
-    muffled[..samples(drop).min(total)].fill(0.85);
+    muffled[..samples(muffled_until).min(total)].fill(0.85);
 
     let mut begin = samples(start);
     for (shot, sound) in shots.iter().zip(game) {
@@ -916,9 +958,18 @@ fn build(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progre
     let free = music.beats.len() - lead - 4;
     let size = shot_beats(moments.len(), period, free);
     let needed = (moments.len() * size).min(free);
-    let drop = find_drop(&music, needed as f64 * period, lead);
-    let beats = &music.beats[drop..(drop + needed + 1).min(music.beats.len())];
-    let shots = plan(&moments, beats, size, if request.intro { BLEND } else { 0.0 });
+    // Am liebsten läuft das Lied von Anfang an.
+    let opening = first_cut(music.bar, lead);
+    let from_opening = has_beat(&music.strength, opening);
+    let cut = if from_opening { opening } else { find_drop(&music, needed as f64 * period, lead) };
+    let beats = &music.beats[cut..(cut + needed + 1).min(music.beats.len())];
+    let blend = match (request.intro, from_opening) {
+        (true, _) => BLEND,
+        // Ohne Intro zeigt schon der erste Clip den Anfang des Lieds.
+        (false, true) => (beats[0] * FPS).round() / FPS,
+        (false, false) => 0.0,
+    };
+    let shots = plan(&moments, beats, size, blend);
     if shots.is_empty() {
         return Err("Das Lied ist zu kurz für eine Montage.".into());
     }
@@ -928,7 +979,14 @@ fn build(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progre
     let step = || on_progress(done.fetch_add(1, Ordering::Relaxed) + 1, steps);
     on_progress(0, steps);
 
-    let intro = request.intro.then(|| intro_speeds(&music.beats[drop - lead..], counts));
+    let intro = request.intro.then(|| {
+        if from_opening {
+            // Das Intro beginnt mit dem Lied, nicht erst mit dessen erstem Beat.
+            intro_speeds(&[&[0.0], &music.beats[1..=cut]].concat(), stretch_intro(counts, cut))
+        } else {
+            intro_speeds(&music.beats[cut - lead..], counts)
+        }
+    });
     // Bis zum ersten Beat der Clips, auf ganze Bilder.
     let intro_seconds = intro.as_ref().map_or(0.0, |speeds| (speeds.iter().map(|(length, _)| length).sum::<f64>() * FPS).round() / FPS);
     if request.intro {
@@ -985,8 +1043,10 @@ fn build(ffmpeg: &Path, dir: &Path, out_dir: &Path, request: &Request, on_progre
 
     let start = if request.intro { intro_seconds - BLEND } else { 0.0 };
     let length = start + shots.iter().map(|shot| shot.frames).sum::<u32>() as f64 / FPS;
-    let song = decode(ffmpeg, &request.music, music.beats[drop] - intro_seconds, length);
-    let sound: Vec<u8> = mix(&song, &game, &shots, start, intro_seconds).iter().flatten().flat_map(|v| v.to_le_bytes()).collect();
+    // Vor dem Drop klingt das Lied gedämpft, sein eigener Anfang nicht.
+    let (song_from, muffled_until) = if from_opening { (0.0, 0.0) } else { (music.beats[cut] - intro_seconds, intro_seconds) };
+    let song = decode(ffmpeg, &request.music, song_from, length);
+    let sound: Vec<u8> = mix(&song, &game, &shots, start, muffled_until).iter().flatten().flat_map(|v| v.to_le_bytes()).collect();
     std::fs::write(dir.join("ton.f32"), sound).map_err(|e| e.to_string())?;
 
     let list: String = (0..shots.len()).map(|i| format!("file 'stueck{i}.mp4'\n")).collect();
@@ -1215,14 +1275,43 @@ mod tests {
     }
 
     #[test]
+    fn intro_covers_the_beginning_of_the_song() {
+        // Beats reichen bis zum Anfang, auch wenn der erste erkannte spät kommt.
+        let beats = from_start(vec![5.2, 5.7, 6.2]);
+        assert!((beats[0] - 0.2).abs() < 1e-9 && beats.len() == 13);
+        assert!(from_start(Vec::new()).is_empty());
+
+        for (period, bar) in [0.3, 0.47, 0.69, 1.0].into_iter().flat_map(|period| (0..4).map(move |bar| (period, bar))) {
+            let beats: Vec<f64> = (0..60).map(|i| 0.2 + i as f64 * period).collect();
+            let counts = intro_beats(period);
+            let lead = counts.iter().sum();
+            let cut = first_cut(bar, lead);
+            assert!(cut % 4 == bar && (lead..lead + 4).contains(&cut));
+            let speeds = intro_speeds(&[&[0.0], &beats[1..=cut]].concat(), stretch_intro(counts, cut));
+            // Das Intro füllt genau die Zeit von null bis zum ersten Schnitt.
+            assert!((speeds.iter().map(|(length, _)| length).sum::<f64>() - beats[cut]).abs() < 1e-9);
+            assert!((source_at(&speeds, beats[cut]) - INTRO_MARKS[4]).abs() < 1e-6);
+            assert!(speeds.iter().all(|(_, speed)| (0.4..=1.7).contains(speed)), "{period}/{bar}: {speeds:?}");
+        }
+    }
+
+    #[test]
     fn drop_after_a_quiet_part_is_chosen() {
         let energy: Vec<f64> = (0..6000).map(|i| if (3000..4500).contains(&i) { 1.0 } else { 0.1 }).collect();
-        let music = Music { beats: (0..120).map(|i| i as f64 * 0.5).collect(), energy, bar: 0 };
+        let music = Music { beats: (0..120).map(|i| i as f64 * 0.5).collect(), strength: Vec::new(), energy, bar: 0 };
         assert_eq!(music.beats[find_drop(&music, 15.0, 10)], 30.0);
         // Nur auf einer Eins.
-        assert_eq!(find_drop(&Music { bar: 2, beats: music.beats.clone(), energy: music.energy.clone() }, 15.0, 10) % 4, 2);
+        assert_eq!(find_drop(&Music { bar: 2, beats: music.beats.clone(), strength: Vec::new(), energy: music.energy.clone() }, 15.0, 10) % 4, 2);
         // Lied kürzer als gewünscht: gleich nach dem Platz fürs Intro.
         assert_eq!(find_drop(&music, 300.0, 10), 12);
+    }
+
+    #[test]
+    fn song_starts_at_its_beginning_only_with_a_beat() {
+        assert!(has_beat(&[3.0; 100], 8));
+        // Ruhiger Anfang, der Beat setzt erst bei 32 ein.
+        let late: Vec<f64> = (0..100).map(|i| if i < 32 { 1.0 } else { 4.0 }).collect();
+        assert!(!has_beat(&late, 8));
     }
 
     #[test]
