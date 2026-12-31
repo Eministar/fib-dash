@@ -165,7 +165,7 @@ pub struct Encoder {
 /// In dieser Reihenfolge ausprobiert – Hardware zuerst, die CPU nur als Notlösung.
 static ENCODERS: [Encoder; 4] = [
     Encoder { codec: "h264_nvenc", label: "NVIDIA (NVENC)", filter: "", args: &["-preset", "p1", "-tune", "ll", "-rc", "cbr", "-bf", "0"], hardware: true },
-    Encoder { codec: "h264_amf", label: "AMD (AMF)", filter: "", args: &["-usage", "lowlatency", "-rc", "cbr"], hardware: true },
+    Encoder { codec: "h264_amf", label: "AMD (AMF)", filter: ",hwdownload,format=bgra,format=nv12", args: &["-usage", "lowlatency", "-rc", "cbr"], hardware: true },
     Encoder { codec: "h264_qsv", label: "Intel (Quick Sync)", filter: ",hwmap=derive_device=qsv,format=qsv", args: &["-preset", "veryfast"], hardware: true },
     Encoder { codec: "libx264", label: "Prozessor (langsam)", filter: ",hwdownload,format=bgra,scale=-2:{height}:flags=fast_bilinear,format=yuv420p", args: &["-preset", "ultrafast", "-tune", "zerolatency"], hardware: false },
 ];
