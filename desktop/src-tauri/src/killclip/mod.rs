@@ -652,13 +652,7 @@ fn process(app: &AppHandle, started_with: &Target, status: &Arc<Mutex<Status>>, 
             }
         };
         // Kills und Tode, die in diesem Video zu sehen sind.
-        let shown: Vec<&Kill> = session
-            .kills
-            .iter()
-            .zip(&kills)
-            .filter(|(_, at)| output.ranges.iter().any(|(a, b)| **at >= *a && **at <= *b))
-            .map(|(kill, _)| kill)
-            .collect();
+        let shown: Vec<&Kill> = plan::kills_shown(&kills, &output.ranges).into_iter().map(|i| &session.kills[i]).collect();
         let names = |death| shown.iter().filter(|kill| kill.death == death).filter_map(|kill| kill.name.clone()).collect::<Vec<_>>();
         let deaths = shown.iter().filter(|kill| kill.death).count();
         let clip = review::Clip {

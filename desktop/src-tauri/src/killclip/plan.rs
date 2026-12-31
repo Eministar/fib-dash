@@ -91,6 +91,18 @@ pub fn plan(kills: &[f64], clip_len: f64, pre: f64, post: f64, limit_bytes: u64)
         .collect()
 }
 
+/// Welche Kills zu einem Video gehören (Positionen in `kills`). Liegt keiner genau darin – die
+/// Aufnahme hinkt hinterher, oder ein Teil zeigt nur den Vorlauf –, zählt der nächstgelegene:
+/// Ohne Kill und Tod lehnt das Dashboard den Clip ab.
+pub fn kills_shown(kills: &[f64], ranges: &[(f64, f64)]) -> Vec<usize> {
+    let distance = |kill: f64| ranges.iter().map(|(a, b)| (a - kill).max(kill - b).max(0.0)).fold(f64::MAX, f64::min);
+    let inside: Vec<usize> = (0..kills.len()).filter(|&i| distance(kills[i]) == 0.0).collect();
+    if !inside.is_empty() {
+        return inside;
+    }
+    (0..kills.len()).min_by(|&a, &b| distance(kills[a]).total_cmp(&distance(kills[b]))).into_iter().collect()
+}
+
 /// Geschätzte Dateigröße eines Videos in Bytes.
 #[cfg(test)]
 pub fn estimated_bytes(output: &Output) -> f64 {
@@ -121,6 +133,18 @@ mod tests {
     #[test]
     fn kills_at_clip_edges_are_clamped() {
         assert_eq!(ranges(&[1.0, 59.0], 60.0, 3.0, 3.0), vec![(0.0, 4.0), (56.0, 60.0)]);
+    }
+
+    #[test]
+    fn every_video_shows_at_least_one_kill() {
+        assert_eq!(kills_shown(&[10.0, 30.0, 50.0], &[(7.0, 13.0), (47.0, 53.0)]), [0, 2]);
+        // Aufnahme endet vor dem Kill.
+        let late = plan(&[20.0, 61.5], 60.0, 6.0, 3.0, 50 * MB);
+        assert_eq!(kills_shown(&[61.5], &late[0].ranges[1..]), [0]);
+        // Langer Vorlauf: Im ersten Teil ist noch kein Kill.
+        let split = plan(&[40.0], 60.0, 13.0, 3.0, 10 * MB);
+        assert!(split.len() > 1);
+        assert!(split.iter().all(|o| kills_shown(&[40.0], &o.ranges) == [0]));
     }
 
     #[test]

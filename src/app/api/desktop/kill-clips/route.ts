@@ -61,7 +61,7 @@ const bodySchema = z.object({
       codec: z.string().trim().min(1).max(20).optional(),
     })
     .optional(),
-}).refine((body) => body.kills + body.deaths > 0)
+}).refine((body) => body.kills + body.deaths > 0, 'weder Kill noch Tod im Video')
 
 /** Übernimmt einen fertigen Upload, postet ihn in Discord und trägt ihn in den Katalog ein. */
 export async function POST(request: Request) {
@@ -70,7 +70,11 @@ export async function POST(request: Request) {
     const auth = await getCurrentAuth()
     if (!auth) return unauthorized()
     const parsed = bodySchema.safeParse(await request.json().catch(() => null))
-    if (!parsed.success) return badRequest('Ungültige Angaben zum Kill-Clip')
+    if (!parsed.success) {
+      console.error('[KillClips] Ungültige Angaben:', parsed.error.issues)
+      const details = parsed.error.issues.map((issue) => `${issue.path.join('.') || 'Clip'}: ${issue.message}`).join(', ')
+      return badRequest(`Ungültige Angaben zum Kill-Clip (${details})`)
+    }
     const meta = parsed.data
 
     const agent = await ownAgent(auth.user)
