@@ -165,7 +165,7 @@ pub struct Encoder {
 /// In dieser Reihenfolge ausprobiert – Hardware zuerst, die CPU nur als Notlösung.
 static ENCODERS: [Encoder; 4] = [
     Encoder { codec: "h264_nvenc", label: "NVIDIA (NVENC)", filter: "", args: &["-preset", "p1", "-tune", "ll", "-rc", "cbr", "-bf", "0"], hardware: true },
-    Encoder { codec: "h264_amf", label: "AMD (AMF)", filter: ",hwdownload,format=bgra,format=nv12", args: &["-usage", "lowlatency", "-rc", "cbr"], hardware: true },
+    Encoder { codec: "h264_amf", label: "AMD (AMF)", filter: ",hwdownload,format=bgra,format=nv12", args: &["-usage", "transcoding", "-rc", "cbr", "-bf", "0", "-force_key_frames", "expr:gte(t,n_forced*2)"], hardware: true },
     Encoder { codec: "h264_qsv", label: "Intel (Quick Sync)", filter: ",hwmap=derive_device=qsv,format=qsv", args: &["-preset", "veryfast"], hardware: true },
     Encoder { codec: "libx264", label: "Prozessor (langsam)", filter: ",hwdownload,format=bgra,scale=-2:{height}:flags=fast_bilinear,format=yuv420p", args: &["-preset", "ultrafast", "-tune", "zerolatency"], hardware: false },
 ];
@@ -1011,7 +1011,11 @@ impl Recorder {
 
         let video = video_settings(config, encoder.hardware);
         let Video { fps, bitrate_mbps: bitrate, height } = video;
-        let filter = encoder.filter.replace("{height}", &height.to_string());
+        let mut filter = encoder.filter.replace("{height}", &height.to_string());
+        // AMF setzt Keyframes nur bei fester Bildrate zuverlässig, sonst entstehen keine Segmente.
+        if encoder.codec == "h264_amf" {
+            filter.push_str(&format!(",fps={fps}"));
+        }
         let buffer = config.buffer_seconds.clamp(15, 600);
         // Reserve, damit beim Warten und Zusammenfügen nichts Benötigtes überschrieben wird.
         let wrap = buffer / SEGMENT_SECONDS + 10;
@@ -1462,6 +1466,7 @@ mod tests {
     }
 
     /// Echte Aufnahme: ffmpeg aus `FIB_FFMPEG`, 10 s aufnehmen, die letzten 6 s speichern.
+    /// `FIB_ENCODER=h264_amf` erzwingt einen Encoder.
     #[test]
     #[ignore]
     fn records_and_saves_the_last_seconds() {
@@ -1469,6 +1474,9 @@ mod tests {
         let base = std::env::temp_dir().join("fib-selfclip-test");
         let _ = std::fs::remove_dir_all(&base);
         let recorder = Recorder::default();
+        if let Ok(codec) = std::env::var("FIB_ENCODER") {
+            *recorder.encoder.lock().unwrap() = Some(ENCODERS.iter().find(|e| e.codec == codec).expect("unbekannter Encoder"));
+        }
         let config = Config { buffer_seconds: 30, ..Config::default() };
         let started = Instant::now();
         recorder.spawn_with(&ffmpeg, &base.join("puffer"), &config).unwrap();
