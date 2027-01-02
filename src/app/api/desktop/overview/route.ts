@@ -97,7 +97,7 @@ export async function GET() {
         .map((task) => ({
           id: task.id,
           title: task.title,
-          detail: `${agentTaskModules[task.list.module].label} · ${task.list.title}`,
+          detail: `${agentTaskModules[task.list.module as keyof typeof agentTaskModules].label} · ${task.list.title}`,
           kind: 'task' as const,
           dueDate: task.dueDate?.toISOString() ?? null,
           canComplete: false,

@@ -132,7 +132,6 @@
 .os-tool-workspace[data-category='admin'] { --module-backdrop: #151a22; --module-heading: #222b38; }
 .os-tool-workspace[data-category='units'] { --module-backdrop: #191f2b; --module-heading: #222c3e; }
 .os-tool-content { min-width: 0; max-width: 1380px; margin-inline: auto; padding: clamp(13px, 2.4cqw, 30px); }
-.os-tool-workspace[data-canvas='true'] .os-tool-content { max-width: none; }
 .os-tool-workspace .workspace-page-heading { padding: 12px 16px; border-block: 1px solid var(--module-rule); background: var(--module-heading); }
 .os-tool-workspace .workspace-page-heading h1 { font-size: 23px; letter-spacing: -.02em; }
 .os-tool-workspace .workspace-page-heading p { color: #b6c4d7; }

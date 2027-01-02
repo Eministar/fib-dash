@@ -26,7 +26,6 @@ const VIEWS: Record<string, ComponentType> = {
   '/corruption-checks': load(() => import('@/components/corruption/corruption-workspace').then((module) => module.CorruptionWorkspace)),
   '/quality-checks': load(() => import('@/components/quality/qc-workspace').then((module) => module.QualityChecksWorkspace)),
   '/kummerkasten': load(() => import('@/app/(dashboard)/kummerkasten/page')),
-  '/map': load(() => import('@/components/map/map-workspace').then((module) => module.MapWorkspace)),
   '/publications': load(() => import('@/app/(dashboard)/publications/page')),
   '/leadership/groups': load(() => import('@/app/(dashboard)/leadership/groups/page')),
   '/leadership/storage': load(() => import('@/components/leadership/storage-logs-workspace').then((module) => module.StorageLogsWorkspace)),
@@ -52,7 +51,6 @@ const VIEWS: Record<string, ComponentType> = {
   '/internal-affairs': load(() => import('@/components/internal-affairs/internal-affairs-workspace').then((module) => module.InternalAffairsWorkspace)),
   '/internal-affairs/investigations': load(() => import('@/components/internal-affairs/internal-affairs-investigations').then((module) => module.InternalAffairsInvestigations)),
   '/internal-affairs/terminations': load(() => import('@/components/internal-affairs/internal-affairs-terminations-page').then((module) => module.InternalAffairsTerminationsPage)),
-  '/lad': load(() => import('@/components/legal-affairs/legal-affairs-workspace').then((module) => module.LegalAffairsWorkspace)),
 }
 
 const QualityDetail = load(() => import('@/components/quality/qc-detail').then((module) => module.QualityCheckDetail))
@@ -73,12 +71,11 @@ const DETAILS = [
   { pattern: /^\/form-tests\/manage\/([^/]+)\/responses$/, parent: '', label: 'Testergebnisse', render: (id: string) => <TestResponses testId={id} /> },
 ]
 
-export function ToolWindow({ app, title, back, children, canvas = false, detail = false, nav }: {
+export function ToolWindow({ app, title, back, children, detail = false, nav }: {
   app?: OsAppDefinition | null
   title: string
   back?: string
   children: ReactNode
-  canvas?: boolean
   /** Detailansicht: die Seite trägt ihren eigenen, spezifischeren Titel. */
   detail?: boolean
   nav?: ReactNode
@@ -91,7 +88,7 @@ export function ToolWindow({ app, title, back, children, canvas = false, detail 
         toolbar={nav}
         flush
       >
-        <div className="hr-legacy os-tool-workspace" data-category={app?.category} data-app={app?.id} data-canvas={canvas} data-detail={detail}>
+        <div className="hr-legacy os-tool-workspace" data-category={app?.category} data-app={app?.id} data-detail={detail}>
           {children}
         </div>
       </HrWindow>
@@ -111,7 +108,6 @@ export function ModuleApp() {
       app={app}
       title={details?.label ?? app?.name ?? 'Dokument'}
       back={details?.parent || undefined}
-      canvas={path === '/map'}
       detail={Boolean(details)}
       nav={hasUnitNavigation ? (
         <nav className="os-module-tabs" aria-label="Module der Unit">

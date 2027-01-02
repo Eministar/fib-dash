@@ -316,10 +316,6 @@ button.chip:hover { background: var(--subtle-hover); }
   .case-row .case-meta { display: none; }
 }
 
-/* Einsatzorte im Reiter „Verknüpfungen“ */
-.case-places { gap: 12px; }
-.case-map { height: 340px; }
-
 /* Anlass der Akte (Korruptionskontrolle) im Kopf */
 .case-reason {
   display: grid;

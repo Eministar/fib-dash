@@ -52,40 +52,17 @@
 .family-title-text h1 { margin: 0; overflow-wrap: anywhere; }
 .command-bar fluent-button[data-action='delete'] { --colorNeutralForeground1: var(--colorPaletteRedForeground1); }
 
-.family-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.family-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .two-col.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Akten-Zeilen: Akte · Status · Einsatzorte · Aktionen */
-.family-case-row { grid-template-columns: minmax(0, 1.6fr) auto minmax(0, 1.2fr) auto; gap: 12px; }
-.family-case-row.highlighted { background: var(--subtle-selected); box-shadow: inset 3px 0 0 var(--colorBrandBackground); }
-.family-case-places { min-width: 0; }
-.family-case-places .chip { max-width: 100%; }
+.family-case-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; }
 .family-member-row { grid-template-columns: 40px minmax(0, 1fr) auto auto; }
 
-/* Einsatzkarte */
-.family-map-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 12px; align-items: start; }
-.family-map-card { display: flex; flex-direction: column; overflow: hidden; }
-.family-map { height: min(640px, calc(100vh - 300px)); min-height: 420px; border-radius: var(--radius) var(--radius) 0 0; }
-.family-map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 12px; border-top: 1px solid var(--card-stroke); }
-.family-map-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-.legend-ring { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
-.legend-ring.own { background: #2dd4bf; }
-.legend-ring.case { background: #e5484d; }
-.family-map-side { gap: 8px; }
-.family-map-side .family-case-row { grid-template-columns: minmax(0, 1fr) auto; }
-.family-map-side .family-case-row .family-case-places { grid-column: 1 / -1; }
-.family-map-side .family-case-row .row-actions { grid-row: 1; grid-column: 2; }
-.family-map-side .family-case-row .case-badges { grid-column: 1; }
-.family-map-cases { max-height: min(600px, calc(100vh - 340px)); overflow-y: auto; }
-.family-focus { gap: 4px; }
-.family-focus .section-header { gap: 8px; min-height: 28px; }
-
 @media (max-width: 1100px) {
-  .family-map-layout, .two-col.even { grid-template-columns: 1fr; }
-  .family-map-cases { max-height: none; }
+  .two-col.even { grid-template-columns: 1fr; }
   .family-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .family-case-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .family-case-row .family-case-places { grid-column: 1 / -1; }
 }

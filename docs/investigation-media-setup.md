@@ -61,17 +61,3 @@ stattdessen ist `uploadedById` gesetzt.
 Grenzen: 20 MB pro Bild, Formate JPG, PNG, WebP und GIF. Der Typ wird an
 den Magic Bytes erkannt, ein abweichender `Content-Type` oder eine
 umbenannte Datei ändert daran nichts.
-
-## Kartenpunkte an Akten
-
-Familienakten und Einsatzakten verknüpfen Kartenpunkte (`/map`). Bei
-Familienakten sind das die Routen, Sammler und Anwesen einer Familie; bei
-Einsatzakten die Orte, an denen der Einsatz stattfand.
-
-Der Punkt selbst bleibt für alle mit `map:view` sichtbar. Gefiltert werden
-nur die Verknüpfungen: eine Verschlusssache erscheint im Kartenpunkt-Dialog
-nur für Berechtigte.
-
-Einen neuen Punkt direkt aus einer Akte heraus zu setzen erfordert
-`map:manage`. Ohne dieses Recht bietet der Picker nur die Auswahl
-bestehender Punkte an.

@@ -21,9 +21,7 @@ import { ActionMenu, type ActionMenuItem } from '@/components/ui/action-menu'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterBar, SearchInput } from '@/components/ui/filter-bar'
 import { SectionCard } from '@/components/ui/section-card'
-import { SpotPickerField, type PickedSpot } from '@/components/map/spot-picker'
 import { Wizard, type WizardStep } from '@/components/ui/wizard'
-import { mapCategory } from '@/lib/investigations/map-spots'
 import { PhotoField, PhotoPicker, type CatalogPhoto } from './photo-catalog'
 import { ImageLightbox, LightboxThumb } from '@/components/ui/image-lightbox'
 import { PriorityBadge, StatusBadge } from './investigation-badges'
@@ -45,8 +43,7 @@ type Dossier = {
   persons?: (PersonRef & { personNumber: string })[];
   investigations?: { id: string; title: string; caseNumber: string; status: InvestigationStatusKey; priority: InvestigationPriorityKey; updatedAt: string; createdBy?: { displayName: string } | null }[];
   vehicles?: { id: string; vehicleNumber: string; plate: string | null; model: string | null }[];
-  mapSpots?: PickedSpot[];
-  _count?: { persons: number; investigations: number; vehicles: number; mapSpots: number };
+  _count?: { persons: number; investigations: number; vehicles: number; };
 }
 
 /** Die drei Aktenarten, die eine Familienakte als Register zusammenfasst. */
@@ -266,20 +263,13 @@ function DossierDetail({ id, dossier, error, manage, onEdit, onChanged }: {
           </ul>
         </SectionCard>
 
-        <SectionCard title="Fahrzeuge & Orte" count={(dossier.vehicles?.length ?? 0) + (dossier.mapSpots?.length ?? 0)} empty="Keine Fahrzeuge oder Kartenpunkte verknüpft."
+        <SectionCard title="Fahrzeuge" count={dossier.vehicles?.length ?? 0} empty="Keine Fahrzeuge verknüpft."
           action={manage ? <Button size="sm" variant="ghost" onClick={() => setQuick('vehicles')}><Plus size={13} />Fahrzeug verknüpfen</Button> : null}>
           <ul className="flex flex-wrap gap-1.5">
             {dossier.vehicles?.map(vehicle => <li key={vehicle.id}>
               <Link href="/investigations/vehicles" className="inline-flex items-center gap-1.5 rounded-full border border-[#38383a] px-3 py-1.5 text-[12.5px] text-[#d4d4d4] hover:border-[#a78bfa]">
                 <Car size={12} className="text-[#8e8e93]" aria-hidden />
                 {[vehicle.plate, vehicle.model].filter(Boolean).join(' · ') || vehicle.vehicleNumber}
-              </Link>
-            </li>)}
-            {dossier.mapSpots?.map(spot => <li key={spot.id}>
-              <Link href={`/map?spot=${encodeURIComponent(spot.id)}`} className="inline-flex items-center gap-1.5 rounded-full border border-[#38383a] px-3 py-1.5 text-[12.5px] text-[#d4d4d4] hover:border-[#a78bfa]">
-                <span className="h-2 w-2 rounded-full" style={{ background: mapCategory(spot.category).hex }} aria-hidden />
-                {spot.title}
-                <span className="text-[#8e8e93]">{mapCategory(spot.category).label}</span>
               </Link>
             </li>)}
           </ul>
@@ -331,7 +321,6 @@ function RelationPicker({ label, options, value, onChange, single }: { label: st
 }
 
 function DossierEditor({ existing, onClose, onSaved }: { existing?: Dossier; onClose: () => void; onSaved: () => void }) {
-  const { user } = useAuth()
   const router = useRouter()
   const [title, setTitle] = useState(existing?.title ?? '')
   const [leaderId, setLeaderId] = useState<string | null>(existing?.leaderId ?? null)
@@ -342,7 +331,6 @@ function DossierEditor({ existing, onClose, onSaved }: { existing?: Dossier; onC
   const [personIds, setPersonIds] = useState(existing?.persons?.map(p => p.id) ?? [])
   const [investigationIds, setInvestigationIds] = useState(existing?.investigations?.map(i => i.id) ?? [])
   const [vehicleIds, setVehicleIds] = useState(existing?.vehicles?.map(v => v.id) ?? [])
-  const [mapSpots, setMapSpots] = useState<PickedSpot[]>(existing?.mapSpots ?? [])
   const [failure, setFailure] = useState('')
   const persons = useRegisterOptions('persons')
   const cases = useRegisterOptions('investigations')
@@ -367,7 +355,6 @@ function DossierEditor({ existing, onClose, onSaved }: { existing?: Dossier; onC
           // Der Leiter wird serverseitig ohnehin als Mitglied geführt.
           personIds: leaderId ? [...new Set([...personIds, leaderId])] : personIds,
           investigationIds, vehicleIds,
-          mapSpotIds: mapSpots.map(spot => spot.id),
         }),
       })
       onSaved()
@@ -404,15 +391,6 @@ function DossierEditor({ existing, onClose, onSaved }: { existing?: Dossier; onC
       </div>,
     },
     {
-      id: 'karte',
-      label: 'Kartenpunkte',
-      optional: true,
-      content: <div className="space-y-3">
-        <p className="text-[12.5px] text-[#98989d]">Routen, Sammler und Orte, die zu dieser Familie gehören.</p>
-        <SpotPickerField initialLayer="estates" value={mapSpots} onChange={setMapSpots} canCreate={hasPermission(user, 'map:manage')} />
-      </div>,
-    },
-    {
       id: 'verknuepfungen',
       label: 'Mitglieder & Akten',
       optional: true,
@@ -434,7 +412,6 @@ function DossierEditor({ existing, onClose, onSaved }: { existing?: Dossier; onC
           ['Familie', title || '—'],
           ['Fraktionsleiter', labelFor(leaderId) ?? '—'],
           ['Anwesen', address || '—'],
-          ['Kartenpunkte', mapSpots.length ? mapSpots.map(spot => spot.title).join(', ') : 'Keine'],
           ['Mitglieder', String(new Set([...personIds, ...(leaderId ? [leaderId] : [])]).size)],
           ['Einsatzakten', String(investigationIds.length)],
           ['Fahrzeuge', String(vehicleIds.length)],

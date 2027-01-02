@@ -8,7 +8,7 @@ export interface DashboardArea {
 
 /** Reihenfolge im Menü. Ein Eintrag mit `category` nimmt alle Werkzeuge dieser Kategorie auf. */
 const AREAS: { id: string; label: string; apps: string[]; category?: OsAppDefinition['category'] }[] = [
-  { id: 'dienst', label: 'Dienst', apps: ['duty', 'calendar', 'map', 'notes', 'statistics'] },
+  { id: 'dienst', label: 'Dienst', apps: ['duty', 'calendar', 'notes', 'statistics'] },
   { id: 'personal', label: 'Personal', apps: ['personnel', 'rank-changes', 'probations', 'sanctions', 'agreements', 'terminations'] },
   { id: 'ermittlungen', label: 'Ermittlungen', apps: ['investigations', 'bodycam', 'corruption', 'quality', 'kummerkasten', 'leadership-groups'] },
   { id: 'dokumente', label: 'Dokumente', apps: ['ordnungen', 'uploads', 'publications'] },

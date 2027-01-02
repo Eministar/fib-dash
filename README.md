@@ -18,7 +18,7 @@ Abgemeldet ist die Seite die öffentliche Website des FIB: Pressemitteilungen, S
 
 | Bereich | Inhalt |
 | --- | --- |
-| **Dienst** | Dienstzeiten, Kalender, Lagekarte, Notizen, Statistik |
+| **Dienst** | Dienstzeiten, Kalender, Notizen, Statistik |
 | **Personal** | Personalakten, Rangänderungen, Probezeiten, Sanktionen, Vereinbarungen, Kündigungen |
 | **Ermittlungen** | Ermittlungsakten, Bodycams, Korruptions- und Qualitätskontrollen, Kummerkasten, Ermittlungsgruppen |
 | **Dokumente** | Dienstvorschriften, Schreiben und Dateien, Aushänge |
@@ -114,7 +114,7 @@ API-Tokens legst du unter **Verwaltung → API-Tokens** an. Ein Token hat nie me
 curl https://nerovfib.de/api/agents -H "Authorization: Bearer fib_DEIN_TOKEN"
 ```
 
-Die Beschreibung der Schnittstelle liegt als OpenAPI unter `/api/v1/openapi.json`.
+Einstieg für Entwickler und KI ist `/llms.txt`, maschinenlesbar ist `/api/v1/openapi.json`. Beides entsteht aus dem Code. Die Anleitung für andere Behörden ist [API.md](API.md). Nach neuen oder geänderten Routen `npm run api:routes` ausführen.
 
 ## Dokumentation
 

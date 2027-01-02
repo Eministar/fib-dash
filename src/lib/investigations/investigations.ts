@@ -190,6 +190,7 @@ export const investigationDetailInclude = {
     orderBy: [{ createdAt: 'asc' }],
     include: { vehicle: { include: { ownerPerson: true } } },
   },
+  // Die Karte ist ausgebaut. Das Feld bleibt, weil ältere Desktop-Apps ohne es abstürzen.
   mapSpots: {
     orderBy: [{ title: 'asc' }],
     select: { id: true, title: true, category: true, icon: true, x: true, y: true },

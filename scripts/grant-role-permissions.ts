@@ -18,7 +18,7 @@ function usage() {
     'Rechte einer Discord-Rolle zuweisen (zaehlt automatisch als Login-Rolle).',
     '',
     'Beispiele:',
-    '  npx tsx scripts/grant-role-permissions.ts 1548003570081861732 map:view map:manage',
+    '  npx tsx scripts/grant-role-permissions.ts 1548003570081861732 notes:view notes:manage',
     '  npx tsx scripts/grant-role-permissions.ts 1548003570081861732 --remove',
     '  npx tsx scripts/grant-role-permissions.ts --list',
     '',

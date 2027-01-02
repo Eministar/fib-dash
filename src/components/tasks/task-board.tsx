@@ -45,7 +45,7 @@ import { displayBadgeNumber } from '@/lib/agents/badge-number'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { matchesAgent } from '@/lib/core/search-match'
 
-type TaskModule = 'ACADEMY' | 'HR' | 'SRU' | 'AIR_SUPPORT' | 'DETECTIVE' | 'INTERNAL_AFFAIRS' | 'LAD'
+type TaskModule = 'ACADEMY' | 'HR' | 'SRU' | 'AIR_SUPPORT' | 'DETECTIVE' | 'INTERNAL_AFFAIRS'
 type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'COMPLETED'
 type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT'
 

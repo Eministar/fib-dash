@@ -24,16 +24,16 @@ test('Dossiers accept fixed categories and reject invalid or unbounded fields', 
   }
 })
 
-test('Dossiers nehmen Kartenpunkte an und begrenzen ihre Zahl', () => {
-  const parsed = dossierSchema.parse({ title: 'Familie Moretti', kind: 'FAMILY', mapSpotIds: ['spot-1', 'spot-2'] })
-  assert.deepEqual(parsed.mapSpotIds, ['spot-1', 'spot-2'])
-  assert.equal(dossierSchema.safeParse({ title: 'A', kind: 'FAMILY', mapSpotIds: Array(201).fill('x') }).success, false)
-  assert.equal(dossierSchema.safeParse({ title: 'A', kind: 'FAMILY', mapSpotIds: [''] }).success, false)
+test('Dossiers nehmen Fahrzeuge an und begrenzen ihre Zahl', () => {
+  const parsed = dossierSchema.parse({ title: 'Familie Moretti', kind: 'FAMILY', vehicleIds: ['car-1', 'car-2'] })
+  assert.deepEqual(parsed.vehicleIds, ['car-1', 'car-2'])
+  assert.equal(dossierSchema.safeParse({ title: 'A', kind: 'FAMILY', vehicleIds: Array(201).fill('x') }).success, false)
+  assert.equal(dossierSchema.safeParse({ title: 'A', kind: 'FAMILY', vehicleIds: [''] }).success, false)
 })
 
 test('Dauerakten führen weder eine Elternakte noch Bodycams', () => {
   // Der Aktenbaum und die Bodycam-Kuratierung sind entfallen: eine Dauerakte
-  // führt Personen-, Einsatz- und Fahrzeugakten sowie Kartenpunkte und Bilder.
+  // führt Personen-, Einsatz- und Fahrzeugakten sowie Bilder.
   assert.equal(dossierSchema.safeParse({ title: 'A', kind: 'FAMILY', parentId: 'x' }).success, false)
   assert.equal(dossierSchema.safeParse({ title: 'A', kind: 'FAMILY', clipIds: ['x'] }).success, false)
 })

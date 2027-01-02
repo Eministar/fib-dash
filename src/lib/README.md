@@ -18,7 +18,7 @@ Direkt hier liegen nur die Dateien, die fast überall gebraucht werden:
 | `mdt/` | MDT von Nero-V über den Mirror: Personen, Strafakten, Fahrzeuge, Haftbefehle (nur lesend) |
 | `media/` | Uploads, Bodycam-Clips, Komprimierung |
 | `lspd/` | LSPD-Anbindung, Qualitäts- und Korruptionskontrollen |
-| `publications/` | Ordnungen, Pressemitteilungen, Veröffentlichungen, Klagen |
+| `publications/` | Ordnungen, Pressemitteilungen, Veröffentlichungen |
 | `storage-logs/` | Lagerlogs und Warnungen |
 | `audit/` | Audit-Log und Änderungsverlauf |
 | `core/` | Einstellungen, Setup, Suche, Benachrichtigungen, API-Tokens, Backups |

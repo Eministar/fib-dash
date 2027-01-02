@@ -7,13 +7,10 @@ import { icon, type IconName } from '../icons'
 import { can, navigation, onStateChange, state } from '../store'
 import { openForm, confirmAction } from '../ui/form-dialog'
 import { toast } from '../ui/toast'
-import { createCityMap, type CityMap, type MapPin } from '../ui/city-map'
-import { pickMapSpots, spotPin } from '../ui/map-picker'
 import { personOptions, vehicleOptions, lookups } from '../investigations/lookups'
 import { openCase } from '../investigations/detail'
 import { badgeHtml } from '../investigations/list'
-import { PRIORITY, PRIORITY_TONE, STATUS, STATUS_TONE, type MapSpotRef } from '../investigations/model'
-import { mapCategory } from '../../../src/lib/investigations/map-spots'
+import { PRIORITY, PRIORITY_TONE, STATUS, STATUS_TONE } from '../investigations/model'
 import { DOSSIER_SORTS, OPEN_INVESTIGATION_STATUSES } from '../../../src/lib/investigations/dossiers'
 
 type StatusKey = keyof typeof STATUS
@@ -21,17 +18,16 @@ type PriorityKey = keyof typeof PRIORITY
 interface Person { id: string; firstName: string; lastName: string; personNumber?: string }
 interface Case {
   id: string; caseNumber: string; title: string; status: StatusKey; priority: PriorityKey; updatedAt: string
-  mapSpots?: MapSpotRef[]
 }
 interface Family {
   id: string; title: string; description: string | null; address: string | null; leaderId: string | null
   leader: Person | null; photo?: { id: string } | null; createdAt: string; updatedAt: string
   openInvestigations?: number; lastActivityAt?: string
-  persons?: Person[]; mapSpots?: MapSpotRef[]; investigations?: Case[]
+  persons?: Person[]; investigations?: Case[]
   vehicles?: { id: string; vehicleNumber: string; plate: string | null; model: string | null }[]
-  _count?: { persons: number; investigations: number; mapSpots: number; vehicles: number }
+  _count?: { persons: number; investigations: number; vehicles: number }
 }
-type Tab = 'overview' | 'map' | 'cases' | 'members'
+type Tab = 'overview' | 'cases' | 'members'
 
 const PAGE_SIZE = 30
 const base = '/api/investigations/dossiers'
@@ -44,13 +40,9 @@ let revision = 0
 let timer: number | undefined
 let busy = false
 let account: string | undefined
-let familyMap: CityMap | null = null
-/** Auf der Einsatzkarte gewählter Ort; hebt die Akten an diesem Ort hervor. */
-let focusedSpot: string | null = null
 
 const name = (person: Person) => `${person.firstName} ${person.lastName}`
 const manage = () => can('investigations:manage')
-const canPick = () => manage() && can('map:view')
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 function command(action: string, iconName: IconName, label: string, primary = false, id = '') {
@@ -167,7 +159,6 @@ function tile(item: Family) {
       <span class="family-tile-stats type-caption muted">
         <span>${icon('peopleTeam')}${item._count?.persons ?? 0}</span>
         <span>${icon('documentSearch')}${item._count?.investigations ?? 0}</span>
-        <span>${icon('location')}${item._count?.mapSpots ?? 0}</span>
         <span class="spacer"></span>
         ${item.lastActivityAt ? `<span>${esc(formatAgo(new Date(item.lastActivityAt)))}</span>` : ''}
       </span>
@@ -176,7 +167,6 @@ function tile(item: Family) {
 
 async function loadList() {
   current = null
-  familyMap = null
   showView(false)
   $('families-content').className = ''
   const request = ++revision
@@ -207,7 +197,7 @@ async function loadList() {
 export async function openFamily(id: string, resetTab = true) {
   window.clearTimeout(timer)
   const request = ++revision
-  if (resetTab || current?.id !== id) { tab = 'overview'; focusedSpot = null }
+  if (resetTab || current?.id !== id) tab = 'overview'
   showView(true)
   if (current?.id !== id) {
     $('families-detail-header').innerHTML = ''
@@ -230,7 +220,6 @@ function renderDetail() {
   const open = cases.filter((entry) => OPEN.has(entry.status)).length
   const tabs: [Tab, string, number][] = [
     ['overview', 'Übersicht', 0],
-    ['map', 'Einsatzkarte', placesOf(item).length],
     ['cases', 'Einsatzakten', cases.length],
     ['members', 'Mitglieder & Fahrzeuge', (item.persons?.length ?? 0) + (item.vehicles?.length ?? 0)],
   ]
@@ -265,25 +254,19 @@ function renderDetail() {
 function renderBody() {
   const item = current
   if (!item) return
-  familyMap = null
   const body = $('families-content')
   body.className = 'detail-body'
-  body.innerHTML = { overview: overviewHtml, map: mapHtml, cases: casesHtml, members: membersHtml }[tab](item)
-  if (tab === 'map') mountFamilyMap(body, item)
+  body.innerHTML = { overview: overviewHtml, cases: casesHtml, members: membersHtml }[tab](item)
 }
 
 function caseRow(entry: Case, actions = '') {
-  const places = entry.mapSpots ?? []
   return `
-    <div class="list-row family-case-row${focusedSpot && places.some((spot) => spot.id === focusedSpot) ? ' highlighted' : ''}" data-case="${esc(entry.id)}">
+    <div class="list-row family-case-row" data-case="${esc(entry.id)}">
       <button class="agent-name link-button" data-action="case" data-id="${esc(entry.id)}">
         <span class="type-caption muted">${esc(entry.caseNumber)} · ${esc(formatAgo(new Date(entry.updatedAt)))}</span>
         <span class="type-body-strong truncate">${esc(entry.title)}</span>
       </button>
       <span class="case-badges">${statusPill(entry.status)}${entry.priority !== 'NORMAL' ? badgeHtml(PRIORITY[entry.priority], PRIORITY_TONE[entry.priority]) : ''}</span>
-      <span class="chips family-case-places">${places.length
-        ? places.map((spot) => `<button class="chip" data-action="focus-spot" data-id="${esc(spot.id)}"><span class="map-dot" style="background:${mapCategory(spot.category).hex}"></span>${esc(spot.title)}</button>`).join('')
-        : '<span class="type-caption muted">Kein Einsatzort</span>'}</span>
       <span class="row-actions">${actions}</span>
     </div>`
 }
@@ -296,7 +279,6 @@ function overviewHtml(item: Family) {
     ['vehicle', item.vehicles?.length ?? 0, 'Fahrzeuge', 'members'],
     ['documentSearch', cases.length, 'Einsatzakten', 'cases'],
     ['warning', open, 'Offen', 'cases'],
-    ['location', placesOf(item).length, 'Orte auf der Karte', 'map'],
   ]
   return `
     <div class="stat-strip family-stats">
@@ -329,82 +311,12 @@ function overviewHtml(item: Family) {
     </div>`
 }
 
-/** Alle Punkte der Familie: eigene Orte (Anwesen …) und Einsatzorte ihrer Akten. */
-function placesOf(item: Family) {
-  const places = new Map<string, { spot: MapSpotRef; own: boolean; cases: Case[] }>()
-  for (const spot of item.mapSpots ?? []) places.set(spot.id, { spot, own: true, cases: [] })
-  for (const entry of item.investigations ?? []) {
-    for (const spot of entry.mapSpots ?? []) {
-      const place = places.get(spot.id) ?? { spot, own: false, cases: [] }
-      place.cases.push(entry)
-      places.set(spot.id, place)
-    }
-  }
-  return [...places.values()]
-}
-
-function mapHtml(item: Family) {
-  const cases = item.investigations ?? []
-  const places = placesOf(item)
-  const focused = places.find((place) => place.spot.id === focusedSpot)
-  const located = cases.filter((entry) => entry.mapSpots?.length).length
-  return `
-    <div class="family-map-layout">
-      <div class="card family-map-card">
-        <div class="family-map" data-family-map></div>
-        <div class="family-map-legend type-caption muted">
-          <span><span class="legend-ring own"></span>Familienorte (Anwesen, Routen …)</span>
-          <span><span class="legend-ring case"></span>Einsatzorte aus Akten</span>
-          <span class="spacer"></span>
-          ${canPick() ? `<fluent-button appearance="subtle" size="small" data-action="family-spots">${icon('homePerson').replace('<i ', '<i slot="start" ')}Familienorte bearbeiten</fluent-button>` : ''}
-        </div>
-      </div>
-      <div class="col family-map-side">
-        ${focused ? `
-          <div class="card pad family-focus">
-            <div class="section-header"><span class="map-dot" style="background:${mapCategory(focused.spot.category).hex}"></span><h2 class="type-body-strong truncate">${esc(focused.spot.title)}</h2><span class="spacer"></span>${iconButton('clear-focus', 'dismiss', 'Auswahl aufheben')}</div>
-            <span class="type-caption muted">${esc(mapCategory(focused.spot.category).label)}${focused.own ? ' · Familienort' : ''} · ${plural(focused.cases.length, 'Einsatzakte', 'Einsatzakten')}</span>
-          </div>` : ''}
-        ${sectionHeader(`Einsätze · ${located} von ${cases.length} verortet`)}
-        <div class="card list family-map-cases">
-          ${cases.length ? cases.map((entry) => caseRow(entry, canPick() ? iconButton('case-spots', 'location', 'Einsatzort auf Karte wählen', entry.id) : '')).join('') : empty('Noch keine Einsatzakte zugeordnet.', 'documentSearch')}
-        </div>
-      </div>
-    </div>`
-}
-
-function mountFamilyMap(root: HTMLElement, item: Family) {
-  const host = root.querySelector<HTMLElement>('[data-family-map]')
-  if (!host) return
-  familyMap = createCityMap(host, {
-    onPin: (id) => {
-      focusedSpot = focusedSpot === id ? null : id
-      renderBody()
-      root.querySelector('.family-case-row.highlighted')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-    },
-  })
-  const pins: MapPin[] = placesOf(item).map(({ spot, own, cases }) => {
-    const pin = spotPin(spot, spot.id === focusedSpot)
-    return { ...pin, glyph: own ? pin.glyph : String(cases.length), label: `${spot.title}${cases.length ? ` · ${plural(cases.length, 'Akte', 'Akten')}` : ''}`, color: own ? pin.color : caseColor(cases) }
-  })
-  familyMap.setPins(pins)
-  if (focusedSpot) requestAnimationFrame(() => familyMap?.focus(focusedSpot!))
-}
-
-/** Einsatzorte färben nach der dringlichsten Akte am Ort. */
-function caseColor(cases: Case[]) {
-  if (cases.some((entry) => entry.status === 'ACTIVE')) return '#e5484d'
-  if (cases.some((entry) => OPEN.has(entry.status))) return '#f5a524'
-  return '#8b8d98'
-}
-
 function casesHtml(item: Family) {
   const cases = item.investigations ?? []
   return `
     ${sectionHeader(`Einsatzakten · ${cases.length}`, manage() ? command('add-case', 'link', 'Akte zuordnen', true) : '')}
     <div class="card list">
       ${cases.length ? cases.map((entry) => caseRow(entry, [
-        canPick() ? iconButton('case-spots', 'location', 'Einsatzort auf Karte wählen', entry.id) : '',
         manage() ? iconButton('remove-case', 'dismiss', 'Zuordnung lösen', entry.id) : '',
       ].join(''))).join('') : empty('Dieser Familie ist noch keine Einsatzakte zugeordnet.', 'documentSearch')}
     </div>`
@@ -487,32 +399,6 @@ async function addTo(field: 'personIds' | 'vehicleIds' | 'investigationIds', tit
   if (saved && chosen) await save({ [field]: [...ids, chosen] }, 'Zugeordnet')
 }
 
-async function caseSpots(caseId: string) {
-  const entry = current?.investigations?.find((c) => c.id === caseId)
-  if (!entry) return
-  const ids = await pickMapSpots({
-    title: `Einsatzort für ${entry.caseNumber}`,
-    description: `${entry.title} – Ort auf der Karte wählen oder per Klick neu anlegen.`,
-    selected: (entry.mapSpots ?? []).map((spot) => spot.id),
-  })
-  if (!ids) return
-  await api.patch(`/api/investigations/${encodeURIComponent(entry.id)}`, { mapSpotIds: ids })
-  toast('Einsatzort gespeichert')
-  focusedSpot = ids[0] ?? null
-  await openFamily(current!.id, false)
-}
-
-async function familySpots() {
-  const item = current!
-  const ids = await pickMapSpots({
-    title: `Orte der Familie ${item.title}`,
-    description: 'Anwesen, Routen, Verarbeiter oder Treffpunkte der Familie. Abgewählte Punkte bleiben auf der Stadtkarte erhalten.',
-    selected: (item.mapSpots ?? []).map((spot) => spot.id),
-    defaultCategory: 'estate',
-  })
-  if (ids) await save({ mapSpotIds: ids }, 'Familienorte gespeichert')
-}
-
 async function action(key: string, id: string) {
   const item = current
   switch (key) {
@@ -533,13 +419,6 @@ async function action(key: string, id: string) {
     case 'edit': return edit(item)
     case 'dashboard': return backend.openDashboard(`/investigations/dossiers?id=${encodeURIComponent(item.id)}`)
     case 'goto-members': tab = 'members'; return renderDetail()
-    case 'focus-spot':
-      focusedSpot = id
-      if (tab !== 'map') { tab = 'map'; return renderDetail() }
-      return renderBody()
-    case 'clear-focus': focusedSpot = null; return renderBody()
-    case 'case-spots': return caseSpots(id)
-    case 'family-spots': return familySpots()
     case 'add-case': {
       const cases = await lookups.cases()
       return addTo('investigationIds', 'Einsatzakte zuordnen', 'Einsatzakte', cases.map((c) => ({ value: c.id, label: `${c.caseNumber} · ${c.title}` })), (item.investigations ?? []).map((c) => c.id))
@@ -557,7 +436,7 @@ async function action(key: string, id: string) {
       return save({ vehicleIds: (item.vehicles ?? []).filter((v) => v.id !== id).map((v) => v.id) }, 'Fahrzeug entfernt')
     case 'delete':
       if (!can('investigations:delete')) return
-      if (await confirmAction('Familienakte löschen?', `„${item.title}“ wird gelöscht. Verknüpfte Kartenpunkte und Einsatzakten bleiben erhalten.`)) {
+      if (await confirmAction('Familienakte löschen?', `„${item.title}“ wird gelöscht. Verknüpfte Einsatzakten bleiben erhalten.`)) {
         await api.del(`${base}/${encodeURIComponent(item.id)}`)
         toast('Familienakte gelöscht')
         return loadList()

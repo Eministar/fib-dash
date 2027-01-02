@@ -47,14 +47,12 @@ import { InvestigationLinks } from '@/components/investigations/investigation-li
 import { CorruptionCheckSelect, CorruptionReason } from '@/components/investigations/corruption-check-select'
 import { InvestigationVehicles } from '@/components/investigations/investigation-vehicles'
 import { InvestigationDossiers } from '@/components/investigations/dossiers-workspace'
-import { SpotPickerField } from '@/components/map/spot-picker'
 import { InvestigationHistory } from '@/components/investigations/investigation-history'
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/action-menu'
 import { ImageLightbox, LightboxThumb } from '@/components/ui/image-lightbox'
 import { SectionCard } from '@/components/ui/section-card'
 import { TabBar, resolveTab, type TabItem } from '@/components/ui/tab-bar'
 import { PhotoPicker } from '@/components/investigations/photo-catalog'
-import { mapCategory } from '@/lib/investigations/map-spots'
 import {
   EntryKindBadge,
   PriorityBadge,
@@ -133,7 +131,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
   const [handoverOpen, setHandoverOpen] = useState(false)
   const [chargesOpen, setChargesOpen] = useState(false)
   const [aiEntriesOpen, setAiEntriesOpen] = useState(false)
-  const [linkOpen, setLinkOpen] = useState<'spots' | 'photos' | null>(null)
+  const [linkOpen, setLinkOpen] = useState(false)
   const [lightboxId, setLightboxId] = useState<string | null>(null)
 
   if (!canView) return <UnauthorizedContent />
@@ -172,7 +170,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
     {
       id: 'verknuepfungen',
       label: 'Verknüpfungen',
-      count: investigation.mapSpots.length + investigation.linksFrom.length + investigation.linksTo.length,
+      count: investigation.linksFrom.length + investigation.linksTo.length,
     },
     { id: 'verlauf', label: 'Verlauf' },
   ]
@@ -554,7 +552,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
             empty="Noch keine Bilder zu dieser Akte."
             action={
               canManage ? (
-                <Button variant="ghost" size="sm" onClick={() => setLinkOpen('photos')}>
+                <Button variant="ghost" size="sm" onClick={() => setLinkOpen(true)}>
                   <ImageIcon className="h-3.5 w-3.5" />
                   Bilder verwalten
                 </Button>
@@ -603,34 +601,6 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
 
       {activeTab === 'verknuepfungen' && (
         <>
-          <SectionCard
-            title="Kartenpunkte"
-            count={investigation.mapSpots.length}
-            empty="Keine Kartenpunkte zu dieser Akte."
-            action={
-              canManage ? (
-                <Button variant="ghost" size="sm" onClick={() => setLinkOpen('spots')}>
-                  <MapPin className="h-3.5 w-3.5" />
-                  Verknüpfen
-                </Button>
-              ) : null
-            }
-          >
-            <ul className="flex flex-wrap gap-1.5">
-              {investigation.mapSpots.map((spot) => (
-                <li key={spot.id}>
-                  <Link
-                    href="/map"
-                    className="flex items-center gap-1.5 rounded-full border border-[#38383a] px-3 py-1.5 text-[12px] text-[#d4d4d4] hover:border-[#a78bfa]"
-                  >
-                    <span className="h-2 w-2 rounded-full" style={{ background: mapCategory(spot.category).hex }} />
-                    {spot.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </SectionCard>
-
           <InvestigationLinks
             investigationId={investigationId}
             linksFrom={investigation.linksFrom}
@@ -651,25 +621,12 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
       <ImageLightbox images={photoImages} startId={lightboxId} onClose={() => setLightboxId(null)} />
 
       <Modal
-        open={linkOpen !== null}
-        onClose={() => setLinkOpen(null)}
-        title={linkOpen === 'photos' ? 'Bilder verknüpfen' : 'Kartenpunkte verknüpfen'}
+        open={linkOpen}
+        onClose={() => setLinkOpen(false)}
+        title="Bilder verknüpfen"
         size="xl"
       >
-        {linkOpen === 'spots' && (
-          <SpotPickerField
-            value={investigation.mapSpots}
-            canCreate={hasPermission(user, 'map:manage')}
-            onChange={async (spots) => {
-              await execute(`/api/investigations/${investigationId}`, {
-                method: 'PATCH',
-                body: JSON.stringify({ mapSpotIds: spots.map((spot) => spot.id) }),
-              })
-              await refetch()
-            }}
-          />
-        )}
-        {linkOpen === 'photos' && (
+        {linkOpen && (
           <PhotoPicker
             value={photoImages}
             onChange={async (photos) => {
@@ -682,7 +639,7 @@ export function InvestigationDetail({ investigationId }: { investigationId: stri
           />
         )}
         <div className="mt-5 flex justify-end border-t border-[#2c2c2e] pt-4">
-          <Button onClick={() => setLinkOpen(null)}>Fertig</Button>
+          <Button onClick={() => setLinkOpen(false)}>Fertig</Button>
         </div>
       </Modal>
 

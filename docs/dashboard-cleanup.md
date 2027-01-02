@@ -22,7 +22,6 @@ Bestehende FIB-Farbwelt beibehalten: Hintergrund #181818, Flächen #1b1b1b, Tren
 | S.R.U. | Dokumentstruktur und eigene Aufgaben bleiben erhalten; Aufgabenwerkzeug wird bedarfsweise geladen. |
 | Detective / Air Support / Press | Gemeinsamer ModuleWorkspace lädt Dokumente, Aufgaben und Kalender erst bei Auswahl. |
 | Internal Affairs | Dokumente und Durchsuchungen bleiben fachlich getrennte Ansichten; beide laden bedarfsweise. |
-| Legal Affairs | Rechtsdokumente und Klagen bleiben getrennte Ansichten; beide laden bedarfsweise. |
 | Individuelle Units | Bestehende, berechtigungsgefilterte Navigation bleibt erhalten. |
 | Korruptionskontrollen / Karte | Unter Ermittlungen & Disziplin eingeordnet; eigene Berichte bzw. geografische Ansicht bleiben erhalten. |
 | Ermittlungsgruppen | Leadership-Zugriff unverändert; kein Zusammenlegen mit Aktenberechtigungen. |

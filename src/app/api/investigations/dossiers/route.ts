@@ -41,7 +41,7 @@ export async function GET(req: Request) {
         leader: { select: { id: true, firstName: true, lastName: true } },
         createdBy: { select: { id: true, displayName: true } },
         investigations: { where: investigationVisibilityWhere(user), select: { status: true, updatedAt: true } },
-        _count: { select: { persons: true, vehicles: true, mapSpots: true } },
+        _count: { select: { persons: true, vehicles: true } },
       },
     })
     const open = new Set<string>(OPEN_INVESTIGATION_STATUSES)

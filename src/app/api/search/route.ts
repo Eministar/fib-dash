@@ -6,7 +6,6 @@ import { hasPermission } from '@/lib/permissions'
 import { prisma } from '@/lib/prisma'
 import { investigationVisibilityWhere } from '@/lib/investigations/investigations'
 import { routeError } from '@/lib/investigations/investigations-server'
-import { mapCategory } from '@/lib/investigations/map-spots'
 import { SEARCH_LIMIT_PER_GROUP, excerpt, isSearchable, type SearchHit } from '@/lib/core/global-search'
 import { agentMatchScore, matchesAgent, tokenizedWhere } from '@/lib/core/search-match'
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
@@ -31,12 +30,11 @@ export async function GET(req: NextRequest) {
     const canSeeInvestigations = hasPermission(user, 'investigations:view')
     const canSeeAgents = hasPermission(user, 'agents:view')
     const visible = investigationVisibilityWhere(user)
-    const canSeeMap = hasPermission(user, 'map:view')
     // Jedes Suchwort muss in irgendeinem Feld stehen („Max Mustermann“, „Vinewood Bank“).
     const words = <T,>(fields: (token: string) => T[]) => tokenizedWhere(term, fields) ?? {}
     const none = <T,>() => Promise.resolve([] as T[])
 
-    const [agents, investigations, dossiers, persons, vehicles, entries, mapSpots] = await Promise.all([
+    const [agents, investigations, dossiers, persons, vehicles, entries] = await Promise.all([
       // Agents sind wenige – geladen wird alles, gefiltert mit derselben Logik
       // wie in der Agent-Liste (Dienstnummer ohne Präfix, Discord-ID am Konto …).
       canSeeAgents
@@ -110,14 +108,6 @@ export async function GET(req: NextRequest) {
         orderBy: { occurredAt: 'desc' },
         take,
       }),
-      canSeeMap && canSeeInvestigations
-        ? prisma.mapSpot.findMany({
-            where: words((token) => [{ title: { contains: token } }, { description: { contains: token } }]),
-            select: { id: true, title: true, category: true, description: true },
-            orderBy: { updatedAt: 'desc' },
-            take,
-          })
-        : Promise.resolve([]),
     ])
 
     // Sanktionskatalog und Ordnungen darf jeder Angemeldete lesen (wie ihre eigenen Seiten).
@@ -187,14 +177,6 @@ export async function GET(req: NextRequest) {
         title: row.model || row.vehicleNumber,
         hint: row.color ?? undefined,
         href: `/investigations/vehicles?vehicle=${encodeURIComponent(row.id)}`,
-      })),
-      ...mapSpots.map((row) => ({
-        id: row.id,
-        group: 'mapSpots' as const,
-        code: mapCategory(row.category).label,
-        title: row.title,
-        hint: excerpt(row.description, term),
-        href: '/map',
       })),
       ...entries.map((row) => ({
         id: row.id,

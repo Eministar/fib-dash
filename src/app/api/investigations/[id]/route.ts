@@ -1,3 +1,4 @@
+import { keepsDeletedFiles } from '@/lib/audit/change-history-context'
 import { NextRequest } from 'next/server'
 
 import { error, forbidden, notFound, success } from '@/lib/api-response'
@@ -143,16 +144,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       }
     }
 
-    if (body.mapSpotIds !== undefined) {
-      const mapSpotIds = validateIdList(body.mapSpotIds)
-      if (mapSpotIds.length && (await prisma.mapSpot.count({ where: { id: { in: mapSpotIds } } })) !== mapSpotIds.length) {
-        return notFound('Kartenpunkt')
-      }
-      // `set` genügt: Kartenpunkte sind nicht sichtbarkeitsbeschränkt, ein
-      // Update kann also nichts trennen, was der Bearbeiter nicht sieht.
-      data.mapSpots = { set: mapSpotIds.map((id) => ({ id })) }
-    }
-
     let addedPhotoIds: string[] = []
     if (body.photoIds !== undefined) {
       const photoIds = validateIdList(body.photoIds)
@@ -241,7 +232,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       await tx.investigation.delete({ where: { id } })
       return deleted
     }, { isolationLevel: 'Serializable' })
-    for (const clip of deletedClips) {
+    for (const clip of (await keepsDeletedFiles()) ? [] : deletedClips) {
       for (const filename of new Set([clip.filename, clip.compressionSource, clip.compressionOutput])) {
         if (filename) await deleteClipFile(filename)
       }

@@ -192,7 +192,6 @@ export type ListItem = {
   _count: { entries: number; clips: number; persons: number }
 }
 
-export type MapSpotRef = { id: string; title: string; category: string; icon: string | null; x: number; y: number }
 
 export type CorruptionCheckRef = {
   id: string
@@ -215,7 +214,6 @@ export type Detail = Omit<ListItem, '_count' | 'assignees'> & {
   photos: { id: string; title: string; createdAt: string }[]
   linksFrom: { id: string; note: string | null; to?: LinkedCase }[]
   linksTo: { id: string; note: string | null; from?: LinkedCase }[]
-  mapSpots: MapSpotRef[]
   /** Anlass der Akte, falls sie aus einer Korruptionskontrolle hervorgeht. */
   corruptionCheck: CorruptionCheckRef | null
   crossHits?: unknown

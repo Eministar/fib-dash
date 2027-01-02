@@ -8,10 +8,7 @@ import { can, navigation, state } from '../store'
 import { confirmAction, openForm, type Field } from '../ui/form-dialog'
 import { toast } from '../ui/toast'
 import { playClip } from '../ui/clip-player'
-import { createCityMap } from '../ui/city-map'
-import { pickMapSpots, spotPin } from '../ui/map-picker'
 import { badgeHtml, loadList } from './list'
-import { mapCategory } from '../../../src/lib/investigations/map-spots'
 import { agentOptions, corruptionCheckLabel, corruptionCheckOptions, corruptionField, invalidate, lookups, personOptions, vehicleOptions } from './lookups'
 import {
   agentAvatar,
@@ -149,7 +146,7 @@ function tabCount(d: Detail, id: Tab) {
     evidence: d.evidence.length,
     media: d.clips.length + d.photos.length,
     team: d.assignees.length + (d.leadAgent ? 1 : 0),
-    links: d.linksFrom.length + d.linksTo.length + d.mapSpots.length,
+    links: d.linksFrom.length + d.linksTo.length,
   }[id as string]
   return count ? `<span class="tab-count">${count}</span>` : ''
 }
@@ -650,15 +647,6 @@ async function handover() {
 
 function renderLinks(d: Detail) {
   const manage = canManage()
-  const pickSpots = manage && can('map:view')
-  const places = `
-    ${sectionHeader(`Einsatzorte · ${d.mapSpots.length}`, pickSpots ? commandButton('pick-spots', 'location', 'Ort auf Karte wählen', !d.mapSpots.length) : '')}
-    <div class="card pad case-places">
-      ${d.mapSpots.length ? `
-        <div class="case-map" data-case-map></div>
-        <div class="chips">${d.mapSpots.map((spot) => `<button class="chip" data-action="focus-spot" data-id="${spot.id}"><span class="map-dot" style="background:${mapCategory(spot.category).hex}"></span>${escapeHtml(spot.title)}</button>`).join('')}</div>`
-        : empty(pickSpots ? 'Noch kein Einsatzort. Wählen Sie den Ort direkt auf der Karte.' : 'Noch kein Einsatzort hinterlegt.')}
-    </div>`
   const linked = [
     ...d.linksFrom.filter((l) => l.to).map((l) => ({ id: l.id, note: l.note, other: l.to! })),
     ...d.linksTo.filter((l) => l.from).map((l) => ({ id: l.id, note: l.note, other: l.from! })),
@@ -676,28 +664,8 @@ function renderLinks(d: Detail) {
           <span class="case-badges">${badgeHtml(STATUS[l.other.status], STATUS_TONE[l.other.status])}</span>
           <span class="row-actions">${manage ? actionButton('remove-link', 'dismiss', 'Verknüpfung lösen', l.id) : ''}</span>
         </div>`).join('') : empty('Keine verknüpften Akten.')}
-    </div>
-    ${places}`
+    </div>`
 }
-
-let caseMap: ReturnType<typeof createCityMap> | null = null
-
-function mountCaseMap(container: HTMLElement) {
-  const host = container.querySelector<HTMLElement>('[data-case-map]')
-  caseMap = host && detail ? createCityMap(host) : null
-  caseMap?.setPins(detail!.mapSpots.map((spot) => spotPin(spot)))
-}
-
-async function pickSpots() {
-  const d = detail!
-  const ids = await pickMapSpots({
-    title: `Einsatzort für ${d.caseNumber}`,
-    description: 'Wählen Sie einen oder mehrere Orte. Neue Orte erscheinen auch auf der Stadtkarte im Dashboard.',
-    selected: d.mapSpots.map((spot) => spot.id),
-  })
-  if (ids) await mutate(() => api.patch(base(), { mapSpotIds: ids }), 'Einsatzorte gespeichert')
-}
-
 
 async function addLink() {
   const cases = (await lookups.cases()).filter((c) => c.id !== detail!.id)
@@ -749,7 +717,6 @@ function renderTab() {
     team: renderTeam,
     links: renderLinks,
   }[tab](d)
-  if (tab === 'links') mountCaseMap(container)
   void loadPhotos(container)
 }
 
@@ -904,10 +871,6 @@ async function handleAction(action: string, id: string) {
       return mutate(() => api.del(`/api/investigations/assignees/${id}`), 'Aus dem Team entfernt')
     case 'add-link':
       return addLink()
-    case 'pick-spots':
-      return pickSpots()
-    case 'focus-spot':
-      return caseMap?.focus(id)
     case 'open-corruption':
       return backend.openDashboard(`/corruption-checks?official=${encodeURIComponent(id)}`)
     case 'remove-link':

@@ -20,7 +20,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         select: { id: true, title: true, status: true, dueDate: true, list: { select: { title: true, module: true } } }, orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }] }),
     ])
     const items: AgentOpenTask[] = [
-      ...tasks.sort((a, b) => (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity)).map(task => ({ id: task.id, title: task.title, detail: `${agentTaskModules[task.list.module].label} · ${task.list.title}`, kind: 'task' as const, dueDate: task.dueDate?.toISOString() ?? null, canComplete: hasPermission(user, agentTaskModules[task.list.module].manage), inProgress: task.status === 'IN_PROGRESS', overdue: !!task.dueDate && task.dueDate.getTime() < Date.now() })),
+      ...tasks.sort((a, b) => (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity)).map(task => ({ id: task.id, title: task.title, detail: `${agentTaskModules[task.list.module as keyof typeof agentTaskModules].label} · ${task.list.title}`, kind: 'task' as const, dueDate: task.dueDate?.toISOString() ?? null, canComplete: hasPermission(user, agentTaskModules[task.list.module as keyof typeof agentTaskModules].manage), inProgress: task.status === 'IN_PROGRESS', overdue: !!task.dueDate && task.dueDate.getTime() < Date.now() })),
       ...contracts.map(contract => ({ id: contract.id, title: contract.title, detail: contract.status === 'DRAFT' ? 'Vertrag noch nicht versendet' : 'Unterschrift ausstehend', kind: 'contract' as const, dueDate: null, canComplete: false })),
       ...missingAgentTrainings(agent, trainings),
     ]

@@ -37,7 +37,6 @@ import { ImportCodeDialog } from '@/components/investigations/import-code-dialog
 import { EmptyState } from '@/components/ui/empty-state'
 import { FilterBar, SearchInput } from '@/components/ui/filter-bar'
 import { Wizard, type WizardStep } from '@/components/ui/wizard'
-import { SpotPickerField, type PickedSpot } from '@/components/map/spot-picker'
 import { PhotoPicker, type CatalogPhoto } from '@/components/investigations/photo-catalog'
 import { PersonPicker, PickedPerson } from '@/components/investigations/person-picker'
 import type { DirectoryPerson } from '@/lib/mdt/mdt'
@@ -98,7 +97,6 @@ type CreateForm = {
   assigneeIds: string[]
   /** Beteiligte aus MDT oder eigenen Akten. */
   persons: { person: DirectoryPerson; role: string }[]
-  mapSpots: PickedSpot[]
   photos: CatalogPhoto[]
   /** Straftatbestände aus dem Gesetzbuch des FJD. */
   charges: Charge[]
@@ -119,7 +117,6 @@ function emptyForm(): CreateForm {
     leadAgentId: '',
     assigneeIds: [],
     persons: [],
-    mapSpots: [],
     photos: [],
     charges: [],
     entries: [],
@@ -134,7 +131,6 @@ export function InvestigationsWorkspace() {
 
   const canView = hasPermission(user, 'investigations:view')
   const canManage = hasPermission(user, 'investigations:manage')
-  const canPlaceSpots = hasPermission(user, 'map:manage')
 
   const [status, setStatus] = useUrlState<InvestigationViewFilters['status']>('status', 'OPEN_ONLY', STATUS_FILTER_OPTIONS.map((item) => item.value) as InvestigationViewFilters['status'][])
   const [priority, setPriority] = useUrlState<InvestigationViewFilters['priority']>('priority', 'ALL', PRIORITY_FILTER_OPTIONS.map((item) => item.value) as InvestigationViewFilters['priority'][])
@@ -218,7 +214,6 @@ export function InvestigationsWorkspace() {
           leadAgentId: form.leadAgentId || null,
           assigneeIds: form.assigneeIds,
           persons: form.persons.map(({ person, role }) => ({ personId: person.personId, identifier: person.identifier, role })),
-          mapSpotIds: form.mapSpots.map((spot) => spot.id),
           photoIds: form.photos.map((photo) => photo.id),
           charges: form.charges,
           entries: form.entries,
@@ -459,23 +454,6 @@ export function InvestigationsWorkspace() {
       ),
     },
     {
-      id: 'karte',
-      label: 'Kartenpunkte',
-      optional: true,
-      content: (
-        <div className="space-y-3">
-          <p className="text-[12.5px] text-[#98989d]">
-            Fand der Einsatz an einer bekannten Route, einem Sammler oder einem Anwesen statt? Verknüpfen Sie hier die zugehörigen Kartenpunkte.
-          </p>
-          <SpotPickerField
-            value={form.mapSpots}
-            onChange={(mapSpots) => setForm((prev) => ({ ...prev, mapSpots }))}
-            canCreate={canPlaceSpots}
-          />
-        </div>
-      ),
-    },
-    {
       id: 'bilder',
       label: 'Bilder',
       optional: true,
@@ -510,7 +488,6 @@ export function InvestigationsWorkspace() {
             ['Fallführung', agentOptions.find((option) => option.value === form.leadAgentId)?.label ?? 'Keine Fallführung'],
             ['Ermittler', form.assigneeIds.length ? `${form.assigneeIds.length} zugewiesen` : 'Keine'],
             ['Beteiligte', form.persons.length ? form.persons.map(({ person }) => `${person.firstName} ${person.lastName}`).join(', ') : 'Keine'],
-            ['Kartenpunkte', form.mapSpots.length ? form.mapSpots.map((spot) => spot.title).join(', ') : 'Keine'],
             ['Bilder', form.photos.length ? `${form.photos.length} ausgewählt` : 'Keine'],
           ] as [string, string][]).map(([label, value]) => (
             <div key={label} className="flex flex-wrap gap-x-3 border-b border-[#1c1c1e] pb-2">

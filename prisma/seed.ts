@@ -171,7 +171,6 @@ async function main() {
     { key: 'SRU', name: 'S.W.U.', sortOrder: 5, color: '#dc2626' },
     { key: 'AIR_SUPPORT', name: 'Air-Support Division', sortOrder: 6, color: '#38bdf8' },
 { key: 'INTERNAL_AFFAIRS', name: 'Internal Affairs', sortOrder: 7, color: '#0ea5e9' },
-    { key: 'LAD', name: 'Legal Affairs Division', sortOrder: 8, color: '#8b5cf6' },
   ]
 
   for (const unit of units) {

@@ -35,7 +35,6 @@ function resolveBuildId(): string {
 }
 
 const resolvedBuildId = resolveBuildId();
-const mapVersion = createHash('sha256').update(readFileSync(path.join(__dirname, 'src/assets/map.png'))).digest('hex').slice(0, 16);
 
 const nextConfig: NextConfig = {
   turbopack: {
@@ -65,7 +64,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: '/((?!_next/static|api/map/image|icon.png|apple-icon.png|favicon.ico|shield.webp|logo.webp|logo-og.png|op-image.png|opengraph-image|twitter-image|uploads).*)',
+        source: '/((?!_next/static|icon.png|apple-icon.png|favicon.ico|shield.webp|logo.webp|logo-og.png|op-image.png|opengraph-image|twitter-image|uploads).*)',
         headers: [
           { key: 'Cache-Control', value: 'no-store, max-age=0' },
         ],
@@ -74,7 +73,6 @@ const nextConfig: NextConfig = {
   },
   env: {
     NEXT_PUBLIC_BUILD_ID: resolvedBuildId,
-    NEXT_PUBLIC_MAP_VERSION: mapVersion,
     NEXT_PUBLIC_COMMIT_SHA: resolvedBuildId,
   },
 };

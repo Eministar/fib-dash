@@ -10,7 +10,6 @@ export const SEARCH_GROUPS = {
   dossiers: 'Familienakten',
   persons: 'Personen',
   vehicles: 'Fahrzeuge',
-  mapSpots: 'Kartenpunkte',
   entries: 'Chronologie-Einträge',
   sanctions: 'Sanktionskatalog',
   ordnungen: 'Ordnungen',

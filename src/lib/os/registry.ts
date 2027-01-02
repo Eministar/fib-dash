@@ -13,7 +13,7 @@ import { hasAnyPermission, hasPermission, type Permission } from '@/lib/permissi
 
 export type OsIconKey =
   | 'overview' | 'calendar' | 'duty' | 'notes' | 'agents' | 'rank' | 'termination'
-  | 'probation' | 'sanction' | 'corruption' | 'quality' | 'investigation' | 'bodycam' | 'kummerkasten' | 'map'
+  | 'probation' | 'sanction' | 'corruption' | 'quality' | 'investigation' | 'bodycam' | 'kummerkasten'
   | 'agreement' | 'upload' | 'ordnung' | 'publication' | 'leadership' | 'storage' | 'logs' | 'ranks'
   | 'trainings' | 'units-admin' | 'users' | 'groups' | 'api-tokens' | 'exports' | 'admin-settings'
   | 'templates' | 'account' | 'releases' | 'desktop-app' | 'settings' | 'document' | 'statistics'
@@ -156,11 +156,6 @@ export const STATIC_APPS: OsAppDefinition[] = [
   {
     id: 'kummerkasten', name: 'Kummerkasten', description: 'Anonyme Hinweise und Beschwerden.',
     icon: 'kummerkasten', tint: 'slate', category: 'investigations', path: '/kummerkasten', permissions: ['kummerkasten:view'],
-  },
-  {
-    id: 'map', name: 'Lagekarte', description: 'Stadtkarte mit Orten, Beobachtungen und Akten.',
-    icon: 'map', tint: 'olive', category: 'investigations', path: '/map', permissions: ['map:view'],
-    keywords: ['karte', 'orte', 'spots'],
   },
   {
     id: 'ordnungen', name: 'Dienstvorschriften', description: 'Ordnungen und Dienstvorschriften des FIB.',

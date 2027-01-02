@@ -8,7 +8,6 @@ export const agentTaskModules = {
   AIR_SUPPORT: { permission: 'air-support:view', manage: 'air-support:manage', label: 'Air Support' },
   DETECTIVE: { permission: 'detective:view', manage: 'detective:manage', label: 'Detective' },
   INTERNAL_AFFAIRS: { permission: 'internal-affairs:view', manage: 'internal-affairs:manage', label: 'Internal Affairs' },
-  LAD: { permission: 'lad:view', manage: 'lad:manage', label: 'LAD' },
 } satisfies Record<string, { permission: Permission; manage: Permission; label: string }>
 
 export function visibleAgentTaskModules(user: { permissions?: string[] | null }) {

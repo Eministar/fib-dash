@@ -18,7 +18,7 @@ import { cn, toLocalDateTimeInput } from '@/lib/utils'
 import { displayBadgeNumber } from '@/lib/agents/badge-number'
 import { useUrlState } from '@/hooks/use-url-state'
 
-export type ModuleCalendarKey = 'ACADEMY' | 'HR' | 'SRU' | 'AIR_SUPPORT' | 'DETECTIVE' | 'INTERNAL_AFFAIRS' | 'LAD'
+export type ModuleCalendarKey = 'ACADEMY' | 'HR' | 'SRU' | 'AIR_SUPPORT' | 'DETECTIVE' | 'INTERNAL_AFFAIRS'
 
 interface Agent { id: string; firstName: string; lastName: string; badgeNumber: string }
 

@@ -11,7 +11,7 @@ import { navigation, state } from '../store'
 // Akten, Personen, Fahrzeuge, Chronologie, Sanktionskatalog und Ordnungen. Agents und
 // Akten öffnen sich in der App, alles andere im Dashboard.
 
-type Group = 'agents' | 'investigations' | 'dossiers' | 'persons' | 'vehicles' | 'mapSpots' | 'entries' | 'sanctions' | 'ordnungen'
+type Group = 'agents' | 'investigations' | 'dossiers' | 'persons' | 'vehicles' | 'entries' | 'sanctions' | 'ordnungen'
 
 interface Hit {
   id: string
@@ -29,7 +29,6 @@ const GROUPS: Record<Group, string> = {
   dossiers: 'Familienakten',
   persons: 'Personen',
   vehicles: 'Fahrzeuge',
-  mapSpots: 'Kartenpunkte',
   entries: 'Chronologie-Einträge',
   sanctions: 'Sanktionskatalog',
   ordnungen: 'Ordnungen',
