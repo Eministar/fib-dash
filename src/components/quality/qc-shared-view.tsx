@@ -170,7 +170,7 @@ function Register({ officers, onOpen }: { officers: QcOfficerStats[]; onOpen: (i
                   <span className="text-[#e5e5ea]">
                     {officer.total}
                     <span className="text-[#8e8e93] sm:hidden"> Kontrollen</span>
-                    {officer.running > 0 && <span className="ml-1.5 text-[#64d2ff]">({officer.running} läuft)</span>}
+                    {officer.running > 0 && <span className="ml-1.5 text-[#64d2ff]">({officer.running} {officer.running === 1 ? 'läuft' : 'laufen'})</span>}
                   </span>
                   <span className="font-mono">
                     <span className="text-[#8e8e93] sm:hidden">Ø </span>
@@ -222,7 +222,7 @@ function SharedOfficer({ url, stats }: { url: string; stats?: QcOfficerStats }) 
         </div>
         {stats && (
           <dl className="flex gap-6 text-sm">
-            <Fact label="Kontrollen" value={`${stats.total}${stats.running ? ` (${stats.running} läuft)` : ''}`} />
+            <Fact label="Kontrollen" value={`${stats.total}${stats.running ? ` (${stats.running} ${stats.running === 1 ? 'läuft' : 'laufen'})` : ''}`} />
             <Fact label="Ø Note" value={<AverageGrade value={stats.gradeAverage} />} />
             <Fact
               label="Bewertungen"

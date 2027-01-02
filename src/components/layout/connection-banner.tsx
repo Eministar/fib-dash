@@ -35,7 +35,7 @@ export function ConnectionBanner() {
   return (
     <div
       role="status"
-      className="print:hidden mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 border border-[var(--r-warn-line)] bg-[var(--r-hover)] px-4 py-2.5 text-[12.5px] text-[var(--r-ink)]"
+      className="print:hidden flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--r-warn-line)] bg-[var(--r-hover)] px-4 py-2.5 text-[12.5px] text-[var(--r-ink)]"
     >
       <WifiOff size={15} className="shrink-0 text-[var(--r-warn)]" />
       <span className="min-w-0 flex-1">

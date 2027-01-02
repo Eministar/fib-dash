@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button'
 import { useFetch } from '@/hooks/use-fetch'
 import { isPublicPath } from '@/lib/public-paths'
 import { visitorRedirectTarget, type BodycamAnswer } from '@/lib/core/visitor-routing'
-import { ConnectionBanner } from '@/components/layout/connection-banner'
 import { DashboardContent } from '@/components/dashboard-frame/dashboard-content'
 import { DashboardFrame } from '@/components/dashboard-frame/dashboard-frame'
 import { OsProvider } from '@/components/os/core/os-context'
@@ -178,7 +177,6 @@ export function DashboardShell({ hasSession, children }: { hasSession: boolean; 
   return (
     <OsProvider key={user.id} user={user}>
       <DashboardFrame>
-        <ConnectionBanner />
         <DashboardContent>{children}</DashboardContent>
       </DashboardFrame>
     </OsProvider>

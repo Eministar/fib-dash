@@ -127,12 +127,12 @@ function OfficersTab() {
                   )}
                   {row.stats ? (
                     <span className="hidden shrink-0 text-right text-[11.5px] text-[#98989d] sm:block">
-                      {row.stats.total} Kontrollen · zuletzt {formatDate(row.stats.lastCheckAt)}
+                      {row.stats.total} {row.stats.total === 1 ? 'Kontrolle' : 'Kontrollen'} · zuletzt {formatDate(row.stats.lastCheckAt)}
                       <span className="mt-0.5 flex justify-end gap-2 font-mono">
                         <span className="text-[#30d158]">{row.stats.ratings.POSITIVE}↑</span>
                         <span className="text-[#d4d4d4]">{row.stats.ratings.NEUTRAL}→</span>
                         <span className="text-[#ff453a]">{row.stats.ratings.NEGATIVE}↓</span>
-                        {row.stats.running > 0 && <span className="text-[#64d2ff]">{row.stats.running} läuft</span>}
+                        {row.stats.running > 0 && <span className="text-[#64d2ff]">{row.stats.running} {row.stats.running === 1 ? 'läuft' : 'laufen'}</span>}
                       </span>
                     </span>
                   ) : (
@@ -205,7 +205,7 @@ function ChecksTab() {
           </Card>
           {data.total > data.pageSize && (
             <div className="flex items-center justify-between text-[12px] text-[#8e8e93]">
-              <span>{data.total} Kontrollen · Seite {data.page} von {Math.ceil(data.total / data.pageSize)}</span>
+              <span>{data.total} {data.total === 1 ? 'Kontrolle' : 'Kontrollen'} · Seite {data.page} von {Math.ceil(data.total / data.pageSize)}</span>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Zurück</Button>
                 <Button size="sm" variant="outline" disabled={page * data.pageSize >= data.total} onClick={() => setPage(page + 1)}>Weiter</Button>

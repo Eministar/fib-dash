@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 
+import { ConnectionBanner } from '@/components/layout/connection-banner'
 import { GlobalSearch } from '@/components/layout/global-search'
 import { NotificationBell } from '@/components/layout/notification-bell'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
@@ -69,6 +70,8 @@ export function DashboardFrame({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
+        {/* Nicht in .dash-main: Werkzeuge füllen dort 100 % und würden unten aus dem Rahmen ragen. */}
+        <ConnectionBanner />
         <div className="dash-columns">
           <aside id="dash-menu" className="dash-sidebar" data-open={menuPath === pathname}>
             <nav aria-label="Dashboard">
