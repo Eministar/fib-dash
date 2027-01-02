@@ -46,6 +46,7 @@ export function VisitorPortal({ section, pressId }: { section: Section; pressId?
         <h2 className="public-retro-band">Anmeldung zum Bewerbungsverfahren</h2>
         <div className="public-retro-box">
           <p className="mb-3">Ihre Bewerbung wird mit Ihrem Discord-Konto verknüpft. So können Sie den Bearbeitungsstand später wieder aufrufen.</p>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- API-Route, leitet zu Discord weiter */}
           <a href="/api/auth/discord/login?mode=application&remember=1" className="public-retro-button">Mit Discord fortfahren</a>
         </div>
       </> : <>
