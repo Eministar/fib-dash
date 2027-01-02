@@ -19,8 +19,8 @@ test('Embed: Container mit Überschrift, Angaben und dem Video', () => {
   const { message, parts, text } = build({ endedAt: new Date('2026-10-25T01:00:30Z'), kills: 2, victims: ['NV | Aki | FIB [865]', 'Max_Muster'] })
   assert.equal(message.flags, 1 << 15)
   assert.deepEqual(message.allowed_mentions, { parse: [] })
-  assert.deepEqual(parts.map((part) => part.type), [12, 10, 12, 14, 10])
-  assert.equal(parts[2].items![0].media.url, 'attachment://clip.mp4')
+  assert.deepEqual(parts.map((part) => part.type), [10, 12, 14, 10])
+  assert.equal(parts[1].items![0].media.url, 'attachment://clip.mp4')
   assert.match(text, /^# :fib_clips_01: Kill-Clip · 2 Kills$/m)
   assert.match(text, /^\*\*Agent Perez\*\* \(01\)$/m)
   assert.ok(text.includes(`<t:${s}:D> · <t:${s}:T> – <t:${s + 44}:T> (<t:${s}:R>)`), text)
@@ -83,7 +83,7 @@ test('Video-Adresse aus Anhang oder Embed, nur von Discord', () => {
   assert.equal(messageVideoUrl({ attachments: [{ url }] }), url)
   assert.equal(messageVideoUrl({ attachments: [], components: [{ components: [{}, { items: [{ media: { url } }] }] }] }), url)
   assert.equal(messageVideoUrl({ components: [{ items: [{ media: { url: 'https://boese.example/clip.mp4' } }] }] }), null)
-  // Neue Meldungen tragen oben das Banner, das Video kommt danach.
+  // Ältere Meldungen tragen oben ein Banner, das Video kommt danach.
   assert.equal(messageVideoUrl({ components: [{ components: [{ items: [{ media: { url: 'https://nerovfib.de/discord/banners/fib_clips_01.webp?v=1' } }] }, { items: [{ media: { url } }] }] }] }), url)
   assert.equal(messageVideoUrl({}), null)
 })

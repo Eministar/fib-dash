@@ -57,7 +57,7 @@ export function linkButton(label: string, url: string): DiscordMessageComponent 
 
 /**
  * Meldung in einem Container. Das Motiv liefert das Banner ganz oben; `null` nur
- * für reine Fortsetzungen direkt unter einer Meldung, die schon ein Banner hat.
+ * für Kill-Clips und für Fortsetzungen direkt unter einer Meldung mit Banner.
  */
 export function componentMessage(
   design: DesignId | null,

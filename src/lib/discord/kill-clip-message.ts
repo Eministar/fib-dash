@@ -68,7 +68,8 @@ export function killClipMessage(input: KillClipMessageInput, filename: string) {
   const killers = nameList(input.killers)
   const recording = recordingLabel(input.recording)
 
-  return componentMessage(design, [
+  // Bewusst ohne Banner: Clips kommen in schneller Folge, das Video steht im Vordergrund.
+  return componentMessage(null, [
     textDisplay([
       title,
       `**${escapeDiscord(input.agentName)}** (${escapeDiscord(input.badge)})`,
