@@ -77,7 +77,7 @@ export function useFetch<T>(url: string | null, refreshInterval = LIVE_REFRESH_I
       if (connectionProblem) reportConnection(false)
       // Ein Aussetzer beim stillen Nachladen darf vorhandene Daten nicht durch
       // eine Fehlerseite ersetzen – das Verbindungs-Banner zeigt das Problem an.
-      const keepShowingData = options?.silent && hasDataRef.current && connectionProblem
+      const keepShowingData = options?.silent && hasDataRef.current && (connectionProblem || (status !== undefined && status >= 500))
       if (requestIdRef.current === requestId && !keepShowingData) {
         setError(connectionProblem
           ? 'Keine Verbindung zum Server. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.'

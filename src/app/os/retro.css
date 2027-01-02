@@ -45,7 +45,9 @@
 }
 .fibos[data-app-content='light'] .hr :is(.os-form-workspace, .os-case-app, .os-reading-room, .os-personnel) { background: var(--r-paper); }
 .fibos[data-app-content='light'][data-accent='blue'] { --os-accent: var(--r-link); --os-accent-strong: var(--r-accent); --os-accent-ink: #ffffff; }
-.fibos[data-app-content='light'] :focus-visible { outline: 2px solid var(--r-gold); outline-offset: 2px; border-radius: 0; }
+.fibos[data-app-content='light'] :focus-visible { outline: 2px solid var(--r-gold); outline-offset: 2px; border-radius: 0; --tw-ring-shadow: 0 0 #0000; }
+/* Reiterleisten scrollen seitlich und schneiden einen äußeren Rahmen ab. */
+.fibos[data-app-content='light'] [role='tab']:focus-visible { outline-offset: -2px; }
 .fibos[data-app-content='light'] [tabindex='-1']:focus-visible { outline: none; }
 
 /* ───────── Fensterleiste ───────── */

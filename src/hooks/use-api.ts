@@ -45,7 +45,8 @@ export function useApi<T = unknown>(): UseApiResult<T> {
         reportConnection(false)
         throw new Error('Keine Verbindung zum Server. Ihre Eingaben sind erhalten geblieben. Bitte versuchen Sie es erneut.')
       }
-      if (res.status >= 502) reportConnection(false)
+      // Mit JSON hat unser Server selbst geantwortet, dann fehlt nur ein Fremdsystem.
+      if (res.status >= 502 && !res.headers.get('content-type')?.includes('json')) reportConnection(false)
 
       // Robuste Fehlerbehandlung: manche Endpunkte oder Fehlerseiten liefern
       // kein JSON (z.B. Next.js Fehlerseiten). Versuche JSON zu parsen, und

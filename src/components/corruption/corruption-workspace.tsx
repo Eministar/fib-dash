@@ -193,7 +193,7 @@ function Workspace({ officialId, initialTab }: { officialId: string | null; init
                 <span className="block truncate text-[12px] text-[#8e8e93]">{person.agency}{person.badgeNumber ? ` · DN ${person.badgeNumber}` : ''}</span>
               </span>
               <span className="hidden text-right text-[12px] text-[#8e8e93] sm:block">
-                {person._count?.checks ?? 0} Kontrollen
+                {person._count?.checks ?? 0} {person._count?.checks === 1 ? 'Kontrolle' : 'Kontrollen'}
                 {person.checks?.[0] && <span className="block">zuletzt {formatDateTime(person.checks[0].conductedAt)}</span>}
               </span>
               {person.checks?.[0] && <ResultBadge result={person.checks[0].result} />}
@@ -218,7 +218,7 @@ function OfficialHeader({ official, onChanged }: { official: { data: Official | 
         <div>
           <p className="font-mono text-xs text-[#98989d]">{officialNumber(person.id)}</p>
           <h2 className="mt-1 text-xl font-semibold text-white">{person.firstName} {person.lastName}</h2>
-          <p className="mt-1 text-sm text-[#98989d]">{person.agency}{person.badgeNumber ? ` · Dienstnummer ${person.badgeNumber}` : ''} · {person._count?.checks ?? 0} Kontrollen</p>
+          <p className="mt-1 text-sm text-[#98989d]">{person.agency}{person.badgeNumber ? ` · Dienstnummer ${person.badgeNumber}` : ''} · {person._count?.checks ?? 0} {person._count?.checks === 1 ? 'Kontrolle' : 'Kontrollen'}</p>
           {!!person.mergedFrom?.length && <p className="mt-1 text-xs text-[#8e8e93]">Zusammengeführte Nummern: {person.mergedFrom.map(p => officialNumber(p.id)).join(', ')}</p>}
         </div>
         <div className="flex flex-wrap gap-2"><EditOfficial official={person} onSaved={onChanged} /><MergeOfficial source={person} /></div>
@@ -308,7 +308,7 @@ function CheckForm({ initialOfficial, agents, agentsError, onClose, onSaved }: {
             {matches.loading && !matches.data && <p className="p-3 text-[12.5px] text-[#8e8e93]">Suche läuft …</p>}
             {(matches.data?.items ?? []).map(item => <button type="button" key={item.id} onClick={() => setPerson(item)} className="flex w-full items-center gap-3 border-b border-[#2c2c2e] px-3 py-2.5 text-left last:border-0 hover:bg-[#2c2c2e]">
               <span className="w-[88px] shrink-0 font-mono text-[11.5px] text-[#8e8e93]">{officialNumber(item.id)}</span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-[13px] text-white">{item.firstName} {item.lastName}</span><span className="block truncate text-[12px] text-[#8e8e93]">{item.agency} · {item._count?.checks ?? 0} Kontrollen</span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[13px] text-white">{item.firstName} {item.lastName}</span><span className="block truncate text-[12px] text-[#8e8e93]">{item.agency} · {item._count?.checks ?? 0} {item._count?.checks === 1 ? 'Kontrolle' : 'Kontrollen'}</span></span>
             </button>)}
             {matches.data && !matches.data.items.length && <p className="p-3 text-[12.5px] text-[#8e8e93]">Kein Treffer.</p>}
           </div>

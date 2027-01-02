@@ -34,8 +34,11 @@ export function reportConnection(ok: boolean) {
   window.dispatchEvent(new Event(EVENT))
 }
 
-/** Fehler, die auf Netz oder Server hindeuten (kein JSON, fetch abgebrochen, 5xx). */
+/**
+ * Fehler, die auf Netz oder Server hindeuten (kein JSON, fetch abgebrochen, 500).
+ * 502–504 mit lesbarer Antwort heißt: unser Server läuft, nur ein Fremdsystem (z. B. das LSPD-Panel) fehlt.
+ */
 export function isConnectionError(cause: unknown, status?: number): boolean {
-  if (status !== undefined && status >= 500) return true
+  if (status === 500) return true
   return cause instanceof TypeError || cause instanceof SyntaxError
 }
