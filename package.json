@@ -20,6 +20,7 @@
     "test:db": "node scripts/run-tests.mjs --db",
     "test:all": "node scripts/run-tests.mjs --all",
     "check": "npm run typecheck && npm run lint && npm test",
+    "api:routes": "node scripts/generate-api-routes.mjs",
     "db:generate": "npx prisma generate",
     "db:push": "npm run db:backup && npx prisma db push",
     "db:migrate": "npx prisma migrate dev",

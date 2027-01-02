@@ -1,3 +1,4 @@
+import { keepsDeletedFiles } from '@/lib/audit/change-history-context'
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { error, notFound, success, unauthorized } from '@/lib/api-response'
@@ -18,7 +19,7 @@ export async function DELETE(
     if (!resource) return notFound('Ressource')
 
     await prisma.academyResource.delete({ where: { id } })
-    if (resource.storedFilename) {
+    if (resource.storedFilename && !(await keepsDeletedFiles())) {
       await deleteUploadedFile(resource.storedFilename).catch((uploadError) => {
         console.error('[AcademyResources] Datei konnte nicht gelöscht werden:', uploadError)
       })

@@ -18,6 +18,7 @@ import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ApiChanges } from './api-changes'
 
 interface ApiToken {
   id: string
@@ -490,6 +491,8 @@ export default function ApiTokensPage() {
           </div>
         )}
       </Modal>
+
+      {isAdmin && <ApiChanges />}
 
       {/* Token Detail */}
       <TokenDetailModal token={detailToken} onClose={() => setDetailToken(null)} />

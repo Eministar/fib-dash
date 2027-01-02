@@ -1166,8 +1166,11 @@ model AuditLog {
 
 model ChangeSet {
   id                     String    @id
-  userId                 String
-  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                 String?
+  user                   User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Gesetzt bei Änderungen per API-Token. Solche Einträge werden nie automatisch gelöscht.
+  apiTokenId             String?
+  apiTokenName           String?
   label                  String
   method                 String
   path                   String    @db.Text
@@ -1181,6 +1184,7 @@ model ChangeSet {
   targets   ChangeSetTarget[]
   entries   ChangeSetEntry[]
 
+  @@index([apiTokenId, createdAt])
   @@index([userId, status, createdAt])
 }
 

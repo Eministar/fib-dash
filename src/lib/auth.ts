@@ -8,7 +8,8 @@ import { isDiscordUserAdmin } from './discord/discord-integration'
 import { createHash } from 'node:crypto'
 import { resolveUserDisplayName } from './agents/user-display-name'
 import { agentUnitKeys } from './agents/agent-units'
-import { activateChangeTracking } from './audit/change-history-context'
+import { after } from 'next/server'
+import { activateChangeTracking, CHANGE_SET_HEADER, finishApiChange, isApiChangeRegistered, registerApiChange } from './audit/change-history-context'
 import { describeTrackedChange, pathHasExternalSideEffects } from './audit/change-history-tracking'
 
 /**
@@ -113,6 +114,44 @@ function extractBearer(authorization: string | null | undefined): string | null 
   return match ? match[1] : null
 }
 
+/**
+ * Sichert alles, was ein API-Token in diesem Request ändert. Die Änderungs-ID
+ * vergibt ausschließlich der Proxy (src/proxy.ts), Aufrufer können sie nicht abschalten.
+ */
+async function trackApiChange(auth: CurrentAuth, headerStore: { get(name: string): string | null }): Promise<CurrentAuth> {
+  const changeSetId = headerStore.get(CHANGE_SET_HEADER)
+  if (!changeSetId || !auth.api || isApiChangeRegistered(changeSetId)) return auth
+
+  const method = headerStore.get('x-change-method') ?? 'POST'
+  const path = (headerStore.get('x-change-path') ?? '/api').slice(0, 2_000)
+  const userId = auth.user.id
+  registerApiChange({ changeSetId, userId, api: true })
+  try {
+    await prisma.changeSet.create({
+      data: {
+        id: changeSetId,
+        userId,
+        apiTokenId: auth.api.tokenId,
+        apiTokenName: auth.api.tokenName,
+        method,
+        path,
+        label: describeTrackedChange(method, path),
+        hasExternalSideEffects: pathHasExternalSideEffects(path),
+      },
+    })
+    after(async () => {
+      finishApiChange(changeSetId)
+      const { commitChangeSet } = await import('./audit/change-history')
+      // Scheitert der Abschluss, bleibt der gesicherte Stand als PENDING erhalten.
+      await commitChangeSet(changeSetId, userId, true).catch((cause) => console.error('[API] Änderung nicht abgeschlossen:', changeSetId, cause))
+    })
+  } catch (cause) {
+    finishApiChange(changeSetId)
+    throw cause
+  }
+  return auth
+}
+
 async function attachRequestedChangeTracking(
   auth: CurrentAuth,
   headerStore: { get(name: string): string | null },
@@ -207,6 +246,10 @@ export async function getCurrentAuth(trackChanges = true): Promise<CurrentAuth |
 
       if (!effectiveUser) return null
 
+      // Raw-SQL, damit die Zählung nicht im Änderungsverlauf landet. Ein Fehler darf den Request nicht stoppen.
+      void prisma.$executeRaw`UPDATE ApiToken SET usageCount = usageCount + 1, lastUsedAt = ${new Date()} WHERE id = ${row.id}`
+        .catch((e: unknown) => console.error('[API] Tokennutzung nicht gespeichert:', e))
+
       const resolvedAuth: CurrentAuth = {
         kind: 'api',
         user: effectiveUser,
@@ -219,7 +262,8 @@ export async function getCurrentAuth(trackChanges = true): Promise<CurrentAuth |
         },
         impersonation,
       }
-      return trackChanges ? attachRequestedChangeTracking(resolvedAuth, headerStore) : resolvedAuth
+      // Auch vertrauliche Module: Über die API muss jede Änderung zurücknehmbar sein.
+      return trackApiChange(resolvedAuth, headerStore)
     }
     return null
   }

@@ -1,5 +1,8 @@
 import { NextRequest } from 'next/server'
-import { buildOpenApiSpec } from '@/lib/core/openapi-spec'
+import { endpointsFor } from '@/lib/core/api-docs'
+import { buildOpenApiSpec, CATEGORIES } from '@/lib/core/openapi-spec'
+import { error } from '@/lib/api-response'
+import { resolveBaseUrl } from '@/lib/site'
 
 /**
  * OpenAPI 3.1 als YAML. Wird zur Compile-Time aus dem JSON-Spec generiert.
@@ -49,10 +52,11 @@ function toYaml(value: unknown, indent = 0): string {
 }
 
 export async function GET(req: NextRequest) {
-  const url = new URL(req.url)
-  const base = `${url.protocol}//${url.host}`
-  const spec = buildOpenApiSpec(base)
-  const yaml = toYaml(spec)
+  const endpoints = endpointsFor(req.nextUrl.searchParams.get('category'))
+  if (!endpoints) return error(`Unbekannter Bereich. Möglich: ${CATEGORIES.join(', ')}`, 404)
+  const spec = buildOpenApiSpec(resolveBaseUrl(req), endpoints)
+  // Entfernt undefined-Felder, die sonst als ungültiges `null` erscheinen.
+  const yaml = toYaml(JSON.parse(JSON.stringify(spec)))
   return new Response(yaml, {
     headers: {
       'Content-Type': 'application/yaml; charset=utf-8',

@@ -29,11 +29,28 @@ function applyCors(req: NextRequest, res: NextResponse): NextResponse {
     )
     res.headers.set(
       'Access-Control-Expose-Headers',
-      'X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After, X-Request-Id',
+      'X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After, X-Request-Id, X-Change-Id',
     )
     res.headers.set('Access-Control-Max-Age', '600')
   }
   return res
+}
+
+/**
+ * Gibt jeder schreibenden Anfrage mit API-Token eine eigene Änderungs-ID, unter der
+ * der alte Stand gesichert wird. Mitgeschickte Werte des Aufrufers zählen nicht.
+ */
+function apiChangeHeaders(req: NextRequest): Headers | null {
+  if (!/^Bearer\s+fib_/i.test(req.headers.get('authorization')?.trim() ?? '')) return null
+  const headers = new Headers(req.headers)
+  for (const name of ['x-change-set-id', 'x-change-method', 'x-change-path']) headers.delete(name)
+  const { pathname } = req.nextUrl
+  if (!['GET', 'HEAD'].includes(req.method) && !pathname.startsWith('/api/change-history')) {
+    headers.set('x-change-set-id', crypto.randomUUID())
+    headers.set('x-change-method', req.method)
+    headers.set('x-change-path', pathname)
+  }
+  return headers
 }
 
 export function proxy(req: NextRequest) {
@@ -44,7 +61,10 @@ export function proxy(req: NextRequest) {
     return applyCors(req, new NextResponse(null, { status: 204 }))
   }
 
-  const res = NextResponse.next()
+  const changeHeaders = apiChangeHeaders(req)
+  const res = changeHeaders ? NextResponse.next({ request: { headers: changeHeaders } }) : NextResponse.next()
+  const changeId = changeHeaders?.get('x-change-set-id')
+  if (changeId) res.headers.set('X-Change-Id', changeId)
   applyCors(req, res)
   return res
 }

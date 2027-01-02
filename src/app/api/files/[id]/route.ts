@@ -1,3 +1,4 @@
+import { keepsDeletedFiles } from '@/lib/audit/change-history-context'
 import type { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth'
@@ -70,7 +71,7 @@ export async function DELETE(_req: NextRequest, { params }: Context) {
     // Liste einen Eintrag ohne Inhalt — andersherum liegt eine verwaiste
     // Datei ohne jeden Verweis auf der Platte.
     await prisma.fileUpload.delete({ where: { id } })
-    await deleteStoredFile(upload.filename)
+    if (!(await keepsDeletedFiles())) await deleteStoredFile(upload.filename)
     await createAuditLog({ action: 'FILE_UPLOAD_DELETED', userId: user.id, details: `${upload.title} (${id})` })
     return success({ deleted: true })
   } catch (cause) {

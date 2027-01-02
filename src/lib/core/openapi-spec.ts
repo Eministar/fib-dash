@@ -1,14 +1,43 @@
 /**
- * OpenAPI 3.1 Specification für die FIB HR Public API.
+ * OpenAPI 3.1 Specification für die FIB API.
  *
- * Diese Spec ist manuell kuratiert (nicht auto-generiert), damit die Docs
- * wirklich gut sind: aussagekräftige Beschreibungen, Beispiele, Fehlerszenarien.
- *
- * Wenn du Endpoints änderst: bitte auch hier spiegeln.
+ * Welche Endpunkte es gibt und welches Recht sie verlangen, kommt aus dem
+ * Routenkatalog (`npm run api:routes`). Die Einträge hier ergänzen ihn um
+ * Beschreibungen, Parameter und Beispiele.
  */
+import catalog from './api-routes.generated.json'
 
+export type JsonSchema = {
+  type?: string | string[]
+  format?: string
+  description?: string
+  enum?: unknown[]
+  properties?: Record<string, JsonSchema>
+  required?: string[]
+  items?: JsonSchema
+  additionalProperties?: JsonSchema
+  anyOf?: JsonSchema[]
+}
 
-export const API_VERSION = '1.0.0'
+/** Aus dem Code gelesene Route, siehe scripts/generate-api-routes.mjs. */
+export interface ApiRoute {
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+  path: string
+  /** `none`: kein API-Token nötig (öffentlich, per Link oder mit eigenem Schlüssel geschützt). */
+  auth: 'token' | 'none'
+  permissions: string[]
+  description?: string
+  query: string[]
+  form?: string[]
+  body?: JsonSchema
+  status: number
+  response: JsonSchema | null
+  errors: Record<string, string[]>
+}
+
+export const API_ROUTES = catalog as unknown as ApiRoute[]
+
+export const API_VERSION = '2.0.0'
 
 export interface ParamSpec {
   name: string
@@ -27,6 +56,7 @@ export interface FieldSpec {
   enumValues?: string[]
 }
 
+/** Von Hand gepflegte Ergänzung zu einer Route. */
 export interface EndpointSpec {
   id: string
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
@@ -43,7 +73,7 @@ export interface EndpointSpec {
   notes?: string[]
 }
 
-export const ENDPOINTS: EndpointSpec[] = [
+const DOCUMENTED: EndpointSpec[] = [
   // ============ Agents ============
   {
     id: 'list-agents',
@@ -142,16 +172,6 @@ export const ENDPOINTS: EndpointSpec[] = [
     category: 'Agents',
     summary: 'Agent-Timeline',
     description: 'Personalakte als Zeitstrahl: Einstellung, Beförderungen, Sanktionen, Ausbildungen, Abmeldungen, Notizen, Akteneinträge, Kündigungen, Probezeit, Termine, Dienstzeiten, Audit-Logs. Jeder Eintrag hat `category`, `tone`, `title`, `description`, `occurredAt` und beschriftete `details` (`label`/`value`). `type` und `createdAt` bleiben aus Kompatibilitätsgründen erhalten.',
-    scope: 'agents:view',
-    params: [{ name: 'id', in: 'path', required: true, description: 'Agent-ID', schema: { type: 'string' } }],
-  },
-  {
-    id: 'agent-trainings',
-    method: 'GET',
-    path: '/agents/{id}/trainings',
-    category: 'Trainings',
-    summary: 'Ausbildungen eines Agents',
-    description: 'Liefert alle Ausbildungen inkl. Status (completed).',
     scope: 'agents:view',
     params: [{ name: 'id', in: 'path', required: true, description: 'Agent-ID', schema: { type: 'string' } }],
   },
@@ -724,15 +744,6 @@ export const ENDPOINTS: EndpointSpec[] = [
     scope: 'agents:write',
   },
   {
-    id: 'update-absence',
-    method: 'PATCH',
-    path: '/absences/{id}',
-    category: 'Absences',
-    summary: 'Abwesenheit aktualisieren',
-    scope: 'agents:write',
-    params: [{ name: 'id', in: 'path', required: true, description: 'Abwesenheits-ID', schema: { type: 'string' } }],
-  },
-  {
     id: 'delete-absence',
     method: 'DELETE',
     path: '/absences/{id}',
@@ -841,15 +852,6 @@ export const ENDPOINTS: EndpointSpec[] = [
     scope: 'academy:manage',
   },
   {
-    id: 'list-tasks',
-    method: 'GET',
-    path: '/task-lists/{id}/tasks',
-    category: 'Tasks',
-    summary: 'Tasks einer Liste',
-    scope: 'academy:view',
-    params: [{ name: 'id', in: 'path', required: true, description: 'Task-Listen-ID', schema: { type: 'string' } }],
-  },
-  {
     id: 'create-task',
     method: 'POST',
     path: '/task-lists/{id}/tasks',
@@ -876,16 +878,6 @@ export const ENDPOINTS: EndpointSpec[] = [
     scope: 'academy:manage',
     params: [{ name: 'id', in: 'path', required: true, description: 'Task-ID', schema: { type: 'string' } }],
   },
-  {
-    id: 'assign-task',
-    method: 'POST',
-    path: '/tasks/{id}/assignees',
-    category: 'Tasks',
-    summary: 'Task zuweisen',
-    scope: 'academy:manage',
-    params: [{ name: 'id', in: 'path', required: true, description: 'Task-ID', schema: { type: 'string' } }],
-    body: { description: 'Assignee', fields: [{ name: 'agentId', type: 'string', required: true, description: 'Agent-ID' }] },
-  },
 
   // ============ SRU ============
   {
@@ -903,14 +895,6 @@ export const ENDPOINTS: EndpointSpec[] = [
     category: 'SRU',
     summary: 'SRU-Ordner anlegen',
     scope: 'sru:manage',
-  },
-  {
-    id: 'list-sru-documents',
-    method: 'GET',
-    path: '/sru/documents',
-    category: 'SRU',
-    summary: 'SRU-Dokumente auflisten',
-    scope: 'sru:view',
   },
   {
     id: 'create-sru-document',
@@ -1062,27 +1046,6 @@ export const ENDPOINTS: EndpointSpec[] = [
       'Liefert `404`, wenn kein User mit dieser Discord-ID existiert.',
     ],
   },
-  {
-    id: 'discord-id-impersonation',
-    method: 'GET',
-    path: '/agents',
-    category: 'Auth',
-    summary: '🔀 Discord-ID-Impersonation (X-Discord-Id Header)',
-    description:
-      'Wenn ein API-Token-Request den `X-Discord-Id` Header trägt, werden die ' +
-      'effektiven Rechte auf die **Schnittmenge** aus Token-Scopes und den Rechten ' +
-      'des impersonierten Users beschränkt. Der User-Audit-Log-Eintrag zeigt den ' +
-      'impersonierten User als Aktor; die `details` enthalten zusätzlich Token-Name ' +
-      'und Discord-ID des Aufrufers.\n\n' +
-      '**Sicherheit:** Die effektiven Rechte sind `min(Token-Scopes, User-Permissions)`. ' +
-      'Ein Token kann also nie mehr Rechte ausüben, als der impersonierte User tatsächlich hat. ' +
-      'Umgekehrt werden Rechte, die der User hat, aber der Token nicht, ebenfalls blockiert.',
-    notes: [
-      'Funktioniert nur, wenn ein gültiger Bearer-Token + `X-Discord-Id` Header gesetzt sind.',
-      'Wenn die Discord-ID im Dashboard unbekannt ist, gibt der Server `401` zurück.',
-      'Kombiniere mit `GET /api/users/by-discord/{discordId}`, um vorab die effektiven Rechte zu prüfen.',
-    ],
-  },
 
   // ============ API Tokens ============
   {
@@ -1175,21 +1138,82 @@ export const ENDPOINTS: EndpointSpec[] = [
   },
 ]
 
+const METHOD_SUMMARY = { GET: 'abrufen', POST: 'anlegen oder ausführen', PUT: 'setzen', PATCH: 'ändern', DELETE: 'löschen' }
+
+const routeKey = (method: string, path: string) => `${method} ${path.replace(/\{[^}]+\}/g, '{}')}`
+
+/** Bereich einer Route, zugleich Wert für `?category=`. */
+export const categoryOf = (path: string) => path.split('/')[1]
+
+export interface ApiEndpoint extends ApiRoute {
+  id: string
+  category: string
+  summary: string
+  notes: string[]
+  params: ParamSpec[]
+}
+
+/** Übernimmt gepflegte Feldbeschreibungen in das aus dem Code gelesene Schema. */
+function describeFields(schema: JsonSchema | null | undefined, fields: FieldSpec[] = []): JsonSchema | null {
+  if (!schema) return null
+  if (schema.type === 'array' && schema.items) return { ...schema, items: describeFields(schema.items, fields) ?? {} }
+  if (!schema.properties) return schema
+  const byName = new Map(fields.map((f) => [f.name, f]))
+  const properties = Object.fromEntries(Object.entries(schema.properties).map(([name, value]) => {
+    const field = byName.get(name)
+    if (!field) return [name, value]
+    return [name, { ...(Object.keys(value).length ? value : fieldToSchema(field)), description: field.description }]
+  }))
+  // Ohne Zod kennt der Code keine Pflichtfelder, dann gelten die gepflegten.
+  const required = schema.required ?? fields.filter((f) => f.required && properties[f.name]).map((f) => f.name)
+  return { ...schema, properties, ...(required.length ? { required } : {}) }
+}
+
+/** Alle vorhandenen Routen, angereichert um die gepflegten Beschreibungen. */
+export const ENDPOINTS: ApiEndpoint[] = (() => {
+  const documented = new Map(DOCUMENTED.map((e) => [routeKey(e.method, e.path), e]))
+  return API_ROUTES.map((route) => {
+    const entry = documented.get(routeKey(route.method, route.path))
+    const names = route.path.split('/').filter((part) => part && !part.startsWith('{'))
+    const params = [...(entry?.params ?? [])]
+    const addParam = (name: string, location: 'path' | 'query') => {
+      if (params.some((p) => p.in === location && p.name === name)) return
+      params.push({ name, in: location, required: location === 'path', description: '', schema: { type: 'string' } })
+    }
+    for (const [, name] of route.path.matchAll(/\{([^}]+)\}/g)) addParam(name, 'path')
+    for (const name of route.query) addParam(name, 'query')
+    const body = describeFields(route.body, entry?.body?.fields)
+    return {
+      ...route,
+      id: `${route.method.toLowerCase()}-${route.path.replace(/[{}]/g, '').split('/').filter(Boolean).join('-')}`,
+      category: categoryOf(route.path),
+      summary: entry?.summary ?? `${names.join(' / ')} ${METHOD_SUMMARY[route.method]}`,
+      description: entry?.description ?? route.description,
+      notes: entry?.notes ?? [],
+      params,
+      ...(body ? { body } : {}),
+      response: describeFields(route.response, entry?.responseFields),
+    }
+  })
+})()
+
+export const CATEGORIES = [...new Set(ENDPOINTS.map((e) => e.category))]
+
 /**
  * Baut ein OpenAPI-3.1-konformes Spec-Objekt aus der Endpoint-Liste.
  */
-export function buildOpenApiSpec(serverUrl: string) {
+export function buildOpenApiSpec(serverUrl: string, endpoints: ApiEndpoint[] = ENDPOINTS) {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'FIB HR Dashboard API',
+      title: 'FIB API',
       version: API_VERSION,
       description:
-        'Vollständige Public API für das FIB HR Dashboard. Alle Dashboard-Funktionen sind programmatisch verfügbar. Authentifizierung via Bearer-Token (siehe "Authentication").',
-      contact: { name: 'FIB HR' },
+        'Schnittstelle des FIB-Dashboards für andere Behörden und Programme. Jeder Endpunkt nennt unter `x-required-permissions` die Rechte, von denen eines genügt. Ist die Liste leer, genügt ein gültiger Token, oder die Route prüft den Zugriff selbst. Anmeldung per Bearer-Token. Mit \`?category=agents\` kommt nur ein Bereich.',
+      contact: { name: 'FIB' },
     },
-    servers: [{ url: serverUrl, description: 'Aktueller Server' }],
-    tags: Array.from(new Set(ENDPOINTS.map((e) => e.category))).map((name) => ({ name })),
+    servers: [{ url: `${serverUrl}/api`, description: 'FIB-Dashboard' }],
+    tags: [...new Set(endpoints.map((e) => e.category))].map((name) => ({ name })),
     components: {
       securitySchemes: {
         BearerAuth: {
@@ -1207,144 +1231,63 @@ export function buildOpenApiSpec(serverUrl: string) {
             'OPTIONAL: Discord-Snowflake des Users, als der gehandelt werden soll. ' +
             'Nur in Kombination mit BearerAuth wirksam. Die effektiven Rechte ergeben ' +
             'sich aus der Schnittmenge der Token-Scopes und der Rechte des impersonierten Users. ' +
-            'Siehe Sektion „Auth → Discord-ID-Impersonation" für Details.',
+            'Unbekannte Discord-IDs werden mit `401` abgelehnt.',
         },
       },
-      schemas: buildComponentSchemas(),
+      schemas: {
+        Error: {
+          type: 'object',
+          properties: { success: { type: 'boolean', enum: [false] }, error: { type: 'string' } },
+          required: ['success', 'error'],
+        },
+      },
     },
     security: [{ BearerAuth: [] }],
-    paths: buildOpenApiPaths(),
+    paths: buildOpenApiPaths(endpoints),
   }
 }
 
-function buildComponentSchemas() {
-  return {
-    Agent: {
-      type: 'object',
-      properties: {
-        id: { type: 'string' },
-        badgeNumber: { type: 'string' },
-        firstName: { type: 'string' },
-        lastName: { type: 'string' },
-        rank: { $ref: '#/components/schemas/Rank' },
-        status: { type: 'string', enum: ['ACTIVE', 'AWAY', 'ON_LEAVE', 'INACTIVE', 'TERMINATED'] },
-        discordId: { type: ['string', 'null'] },
-        unit: { type: ['string', 'null'] },
-        flag: { type: ['string', 'null'], enum: ['RED', 'ORANGE', 'YELLOW', 'BLUE', 'PURPLE', null] },
-      },
-    },
-    Rank: {
-      type: 'object',
-      properties: {
-        id: { type: 'string' },
-        name: { type: 'string' },
-        sortOrder: { type: 'integer' },
-        color: { type: 'string' },
-      },
-    },
-    Sanction: {
-      type: 'object',
-      properties: {
-        id: { type: 'string' },
-        agentId: { type: ['string', 'null'] },
-        reason: { type: 'string' },
-        penalGrade: { type: 'string', enum: ['1', '2', '3', '4', '5', '6'] },
-        level: { type: 'string', enum: ['01', '02', '03', '04', '05', '06', '07'] },
-        violationCode: { type: ['string', 'null'] },
-        penalty: { type: ['string', 'null'] },
-        status: { type: 'string', enum: ['ISSUED', 'EXECUTED', 'IN_COURT', 'UPHELD', 'REVOKED'] },
-        suspendedUntil: { type: ['string', 'null'], format: 'date-time' },
-        executedAt: { type: ['string', 'null'], format: 'date-time' },
-        confirmedAt: { type: ['string', 'null'], format: 'date-time' },
-        repeatOfSanctionId: { type: ['string', 'null'] },
-      },
-    },
-    ApiToken: {
-      type: 'object',
-      properties: {
-        id: { type: 'string' },
-        name: { type: 'string' },
-        prefix: { type: 'string' },
-        scopes: { type: 'array', items: { type: 'string' } },
-        expiresAt: { type: ['string', 'null'], format: 'date-time' },
-        revokedAt: { type: ['string', 'null'], format: 'date-time' },
-        createdAt: { type: 'string', format: 'date-time' },
-      },
-    },
-    Error: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', enum: [false] },
-        error: { type: 'string' },
-      },
-      required: ['success', 'error'],
-    },
-    Success: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', enum: [true] },
-        data: {},
-      },
-      required: ['success'],
-    },
-  }
-}
-
-function buildOpenApiPaths(): Record<string, Record<string, unknown>> {
+function buildOpenApiPaths(endpoints: ApiEndpoint[]): Record<string, Record<string, unknown>> {
   const paths: Record<string, Record<string, unknown>> = {}
-  for (const ep of ENDPOINTS) {
-    if (!paths[ep.path]) paths[ep.path] = {}
-    const parameters = (ep.params ?? []).map((p) => ({
-      name: p.name,
-      in: p.in,
-      required: p.required ?? false,
-      description: p.description,
-      schema: p.schema,
-    }))
+  for (const ep of endpoints) {
+    const json = (schema: unknown) => ({ 'application/json': { schema } })
+    const requestBody = ep.form
+      ? { required: true, content: { 'multipart/form-data': { schema: { type: 'object', properties: Object.fromEntries(ep.form.map((name) => [name, {}])) } } } }
+      : ep.body ? { required: Boolean(ep.body.required?.length), content: json(ep.body) } : undefined
+    const errors: Record<string, string[]> = ep.auth === 'token' ? { '401': ['Nicht autorisiert'], '403': ['Keine Berechtigung'], ...ep.errors } : ep.errors
+    const details = [ep.description, ...ep.notes.map((note) => `- ${note}`)].filter(Boolean).join('\n')
 
-    const requestBody = ep.body
-      ? {
-          required: true,
-          content: {
-            'application/json': {
-              schema: { type: 'object', required: ep.body.fields.filter((f) => f.required).map((f) => f.name), properties: Object.fromEntries(ep.body.fields.map((f) => [f.name, fieldToSchema(f)])) },
-              description: ep.body.description,
-            },
-          },
-        }
-      : undefined
-
-    const successSchema = ep.responseFields && ep.responseFields.length > 0
-      ? {
-          type: 'object',
-          required: ep.responseFields.filter((f) => f.required).map((f) => f.name),
-          properties: Object.fromEntries(ep.responseFields.map((f) => [f.name, fieldToSchema(f)])),
-        }
-      : undefined
-
+    paths[ep.path] ??= {}
     paths[ep.path][ep.method.toLowerCase()] = {
       tags: [ep.category],
       summary: ep.summary,
-      description: ep.description + (ep.notes ? '\n\n**Hinweise:**\n' + ep.notes.map((n) => `- ${n}`).join('\n') : ''),
+      ...(details ? { description: details } : {}),
       operationId: ep.id,
-      parameters,
-      requestBody,
+      'x-required-permissions': ep.permissions,
+      ...(ep.auth === 'none' ? { security: [] } : {}),
+      parameters: ep.params.map((p) => ({ name: p.name, in: p.in, required: p.in === 'path' || (p.required ?? false), ...(p.description ? { description: p.description } : {}), schema: p.schema })),
+      ...(requestBody ? { requestBody } : {}),
       responses: {
-        '200': { description: 'OK', content: { 'application/json': { schema: successSchema ?? { $ref: '#/components/schemas/Success' } } } },
-        '201': { description: 'Created', content: { 'application/json': { schema: successSchema ?? { $ref: '#/components/schemas/Success' } } } },
-        '400': { description: 'Bad Request', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
-        '401': { description: 'Unauthorized', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
-        '403': { description: 'Forbidden — fehlende Scopes', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
-        '404': { description: 'Not Found', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
-        '409': { description: 'Conflict — Daten wurden zwischenzeitlich verändert', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
-        '500': { description: 'Server Error', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+        [ep.status]: ep.response
+          ? { description: 'Erfolg', content: json({ type: 'object', required: ['success', 'data'], properties: { success: { type: 'boolean', enum: [true] }, data: ep.response } }) }
+          : { description: 'Erfolg. Die Antwort ist eine Datei oder folgt keinem festen Schema.' },
+        ...Object.fromEntries(Object.entries(errors).map(([code, messages]) => [code, { description: messages.join(' | '), content: json({ $ref: '#/components/schemas/Error' }) }])),
       },
     }
   }
   return paths
 }
 
-function fieldToSchema(f: FieldSpec): Record<string, unknown> {
-  if (f.enumValues) return { type: f.type, enum: f.enumValues, description: f.description }
-  return { type: f.type, description: f.description, example: f.example }
+function fieldToSchema(f: FieldSpec): JsonSchema {
+  if (f.enumValues) return { type: 'string', enum: f.enumValues, description: f.description }
+  const nullable = f.type.endsWith(' | null')
+  const name = f.type.replace(' | null', '')
+  const isArray = name.endsWith('[]') || name.startsWith('Array<')
+  const primitive = ['string', 'integer', 'number', 'boolean', 'object', 'array'].includes(name)
+  // Eigene Typnamen wie `Rank` oder `AgentStatus` sind keine gültigen JSON-Schema-Typen.
+  const type = isArray ? 'array' : primitive ? name : undefined
+  return {
+    ...(type ? { type: nullable ? [type, 'null'] : type } : {}),
+    description: type === name ? f.description : `${f.description} (${f.type})`,
+  }
 }
